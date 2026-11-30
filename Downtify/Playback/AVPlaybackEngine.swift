@@ -187,6 +187,9 @@ final class AVPlaybackEngine: PlaybackEngining {
         let start = fading.volume
         outgoingFade = Task { [weak self] in
             await Self.ramp(over: seconds) { fading.volume = start * CrossfadeCurve.fadeOut($0) }
+            // The next song's fade-in starts once it has loaded, so it can still be rising here.
+            // Release the faded song only after it reaches full volume.
+            if let fadeIn = self?.fadeIn { await fadeIn.value }
             guard !Task.isCancelled else { return }
             self?.finishOutgoing()
         }
