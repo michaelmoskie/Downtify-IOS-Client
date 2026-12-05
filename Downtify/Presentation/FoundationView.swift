@@ -287,21 +287,38 @@ private final class ConnectionFlowModel: ObservableObject {
             cooldownSeconds = 0
         }
     }
-    private static func message(_ error: Error) -> String {
+    private static func message(_ error: Error) -> String { SetupErrorMessage.text(for: error) }
+}
+
+/// Maps setup failures to specific, localized, user-actionable text. Never includes URLs, hosts or secrets.
+enum SetupErrorMessage {
+    static func text(for error: Error) -> String {
         switch error {
-        case ConnectionError.invalidPairingPayload: return "That pairing code is invalid. Check it and try again."
-        case ConnectionError.differentServer: return "The server identity changed. Verify the address and try again."
-        case ConnectionError.wrongCode: return "That pairing code was not accepted. Check it and try again."
-        case ConnectionError.wrongCredentials: return "The username or password is incorrect."
-        case ConnectionError.passwordSignInUnavailable: return "This server does not support password sign-in. Use a pairing code instead."
-        case ConnectionError.rateLimited(let delay): return "Too many attempts. Wait about \(Int(delay.rounded(.up))) seconds and try again."
-        case APIError.invalidAddress: return "Enter a valid server address, such as https://music.example.com."
-        case APIError.insecureTransportConsentRequired: return "Confirm the unencrypted HTTP connection before signing in."
-        case APIError.transportFailure: return "Could not reach this server. Check the address and network connection."
-        case APIError.insecureConnectionBlocked: return "This connection was blocked because it isn't encrypted. Use an https:// address if your server supports it."
-        case APIError.untrustedCertificate: return "This server's HTTPS certificate isn't trusted on this device. For a self-signed or private certificate, install its certificate authority's profile, then turn on full trust in Settings > General > About > Certificate Trust Settings."
-        case APIError.secureConnectionFailed: return "Could not make a secure connection. Check that this address and port serve HTTPS, or use http:// if your server doesn't have a certificate."
-        default: return "Could not connect. Check the server address and try again."
+        case ConnectionError.invalidPairingPayload: return String(localized: "That pairing code is invalid. Check it and try again.")
+        case ConnectionError.differentServer: return String(localized: "The server identity changed. Verify the address and try again.")
+        case ConnectionError.wrongCode: return String(localized: "That pairing code was not accepted. Check it and try again.")
+        case ConnectionError.wrongCredentials: return String(localized: "The username or password is incorrect.")
+        case ConnectionError.passwordSignInUnavailable: return String(localized: "This server does not support password sign-in. Use a pairing code instead.")
+        case ConnectionError.rateLimited(let delay): return String(localized: "Too many attempts. Wait about \(Int(delay.rounded(.up))) seconds and try again.")
+        case APIError.invalidAddress: return String(localized: "Enter a valid server address, such as https://music.example.com.")
+        case APIError.insecureTransportConsentRequired: return String(localized: "Confirm the unencrypted HTTP connection before signing in.")
+        case APIError.transportFailure: return String(localized: "Could not reach this server. Check the address and network connection.")
+        case APIError.insecureConnectionBlocked: return String(localized: "This connection was blocked because it isn't encrypted. Use an https:// address if your server supports it.")
+        case APIError.untrustedCertificate: return String(localized: "This server's HTTPS certificate isn't trusted on this device. For a self-signed or private certificate, install its certificate authority's profile, then turn on full trust in Settings > General > About > Certificate Trust Settings.")
+        case APIError.secureConnectionFailed: return String(localized: "Could not make a secure connection. Check that this address and port serve HTTPS, or use http:// if your server doesn't have a certificate.")
+        case APIError.httpStatus(let status, _) where (300..<400).contains(status):
+            return String(localized: "The server redirected the request elsewhere. Check the address, including whether it should start with https://.")
+        case APIError.httpStatus(let status, _) where status == 401 || status == 403:
+            return String(localized: "Access was refused. A proxy or access gateway in front of the server may be blocking the app.")
+        case APIError.httpStatus(404, _), APIError.incompatibleProduct:
+            return String(localized: "This address doesn't look like a Downtify server. Check the address and any path.")
+        case APIError.httpStatus(let status, _) where status >= 500:
+            return String(localized: "The server reported an internal problem. Try again in a moment.")
+        case APIError.unsupportedAPIVersion:
+            return String(localized: "This server is newer than this version of the app supports. Update the app.")
+        case APIError.decodingFailure, APIError.invalidResponse:
+            return String(localized: "The server gave an unexpected response. Check the address and that no proxy is altering it.")
+        default: return String(localized: "Could not connect. Check the server address and try again.")
         }
     }
 }

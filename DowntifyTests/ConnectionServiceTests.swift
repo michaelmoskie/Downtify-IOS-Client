@@ -248,6 +248,32 @@ private final class MemorySessionStore: DeviceSessionStoring {
     func clear() throws { session = nil }
 }
 
+final class SetupErrorMessageTests: XCTestCase {
+    func testServerAndProxyFailuresGetSpecificMessagesInsteadOfTheGenericOne() {
+        let generic = SetupErrorMessage.text(for: URLError(.unknown))
+        let specific: [Error] = [
+            APIError.httpStatus(301, retryAfter: nil), APIError.httpStatus(302, retryAfter: nil),
+            APIError.httpStatus(401, retryAfter: nil), APIError.httpStatus(403, retryAfter: nil),
+            APIError.httpStatus(404, retryAfter: nil), APIError.httpStatus(502, retryAfter: nil),
+            APIError.incompatibleProduct("Other"), APIError.unsupportedAPIVersion(9),
+            APIError.decodingFailure, APIError.invalidResponse
+        ]
+        for error in specific {
+            XCTAssertNotEqual(SetupErrorMessage.text(for: error), generic, "\(error)")
+        }
+    }
+
+    func testMessagesDoNotLeakAddressesOrSecrets() {
+        let errors: [Error] = [APIError.httpStatus(302, retryAfter: nil), APIError.transportFailure,
+                               ConnectionError.rateLimited(retryAfter: 12), ConnectionError.differentServer]
+        for error in errors {
+            let text = SetupErrorMessage.text(for: error)
+            XCTAssertFalse(text.contains("://music"), text)
+            XCTAssertFalse(text.lowercased().contains("token"), text)
+        }
+    }
+}
+
 private final class ScriptedConnectionTransport: HTTPDataLoading {
     struct Response {
         var status = 200
