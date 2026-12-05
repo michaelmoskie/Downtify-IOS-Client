@@ -674,6 +674,42 @@ final class PlaybackTests: XCTestCase {
     }
 
     @MainActor
+    func testNetworkFailureRetriesAfterBackoffWhenPathStillAvailable() async throws {
+        let fixture = PlaybackFixture()
+        await fixture.controller.updateSession(deviceSession()) { [] }
+        let starts = expectation(description: "Initial playback")
+        fixture.engine.onPlay = { starts.fulfill() }
+        fixture.controller.replaceQueue([track("retry")])
+        await fulfillment(of: [starts], timeout: 3)
+        fixture.engine.onEvent?(.position(10, duration: 100))
+
+        let retried = expectation(description: "Retry after backoff")
+        fixture.engine.onPlay = { retried.fulfill() }
+        fixture.network.update?(.cellular)
+        fixture.engine.onEvent?(.failed(.network))
+        await fulfillment(of: [retried], timeout: 5)
+        XCTAssertEqual(fixture.engine.loads.last, 10)
+    }
+
+    @MainActor
+    func testPauseCancelsPendingNetworkRetry() async throws {
+        let fixture = PlaybackFixture()
+        await fixture.controller.updateSession(deviceSession()) { [] }
+        let starts = expectation(description: "Initial playback")
+        fixture.engine.onPlay = { starts.fulfill() }
+        fixture.controller.replaceQueue([track("pause-retry")])
+        await fulfillment(of: [starts], timeout: 3)
+        fixture.engine.onEvent?(.position(10, duration: 100))
+
+        fixture.network.update?(.cellular)
+        fixture.engine.onPlay = { XCTFail("Pause must cancel the pending retry") }
+        fixture.engine.onEvent?(.failed(.network))
+        fixture.remote.onCommand?(.pause)
+        try await Task.sleep(for: .seconds(3))
+        XCTAssertEqual(fixture.controller.phase, .paused)
+    }
+
+    @MainActor
     func testMissingPreloadFileFallsBackToNetwork() async throws {
         let session = deviceSession()
         let item = PlaybackItem.library(track("evicted"))

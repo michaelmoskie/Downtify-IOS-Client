@@ -70,7 +70,12 @@ final class PlaybackController: ObservableObject {
     private var wantsPlayback = false
     private var isInterrupted = false
     private var resumeAfterInterruption = false
-    private var resumeAfterNetworkFailure = false
+    private var resumeAfterNetworkFailure = false {
+        didSet { if !resumeAfterNetworkFailure { cancelNetworkRetry() } }
+    }
+    private var networkRetryTask: Task<Void, Never>?
+    private var networkRetryAttempts = 0
+    private static let networkRetryDelays: [Duration] = [.seconds(2), .seconds(5), .seconds(15)]
     private var lastConnectedNetwork: PlaybackNetwork = .wifiOrWired
     private var queueReadyForPersistence = false
     private var lastSavedPosition: TimeInterval = 0
@@ -896,6 +901,29 @@ final class PlaybackController: ObservableObject {
         return true
     }
 
+    /// Retries a network-failed song a bounded number of times while the network still looks available.
+    /// Reconnecting still resumes immediately through `networkChanged`.
+    private func scheduleNetworkRetry() {
+        guard podcast == nil, resumeAfterNetworkFailure, network != .unavailable, networkRetryTask == nil,
+              networkRetryAttempts < Self.networkRetryDelays.count else { return }
+        let delay = Self.networkRetryDelays[networkRetryAttempts]
+        networkRetryAttempts += 1
+        let generation = loadGeneration
+        networkRetryTask = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.networkRetryTask = nil
+            guard self.resumeAfterNetworkFailure, self.loadGeneration == generation,
+                  self.network != .unavailable else { return }
+            self.play()
+        }
+    }
+
+    private func cancelNetworkRetry() {
+        networkRetryTask?.cancel()
+        networkRetryTask = nil
+    }
+
     private func fail(_ failure: PlaybackFailure) {
         if recoverStream(failure) { return }
         Task {
@@ -910,6 +938,7 @@ final class PlaybackController: ObservableObject {
         persist()
         publishMetadata()
         prefetchUpcoming()
+        scheduleNetworkRetry()
         if failure == .unauthorized, let session {
             Task { await verifySession(session) }
         }
@@ -941,6 +970,7 @@ final class PlaybackController: ObservableObject {
             if let actualDuration, actualDuration.isFinite, actualDuration > 0 { duration = actualDuration }
             position = boundedPosition(elapsed)
             if phase == .playing {
+                networkRetryAttempts = 0
                 if position - recoveryPosition >= 30 { recoveryAttempts = 0 }
                 recordListen(at: position)
             }
