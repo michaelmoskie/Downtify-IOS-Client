@@ -724,3 +724,4 @@
 "This server is newer than this version of the app supports. Update the app." = "Bu sunucu, uygulamanın bu sürümünün desteklediğinden daha yeni. Uygulamayı güncelleyin.";
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "Sunucu beklenmeyen bir yanıt verdi. Adresi ve hiçbir proxy'nin yanıtı değiştirmediğini kontrol edin.";
 "Could not connect. Check the server address and try again." = "Bağlanılamadı. Sunucu adresini kontrol edip tekrar deneyin.";
+"The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "QR kodu, bu telefonun erişemediği %@ adresini gösteriyor. Telefonun bu adrese bağlanabildiğini kontrol edin.";

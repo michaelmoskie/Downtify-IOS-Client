@@ -231,7 +231,7 @@ private final class ConnectionFlowModel: ObservableObject {
         }
     }
     func acceptPairingPayload(_ value: String) {
-        do { accept(try PairingPayload(value)) } catch { self.error = Self.message(error) }
+        do { accept(try PairingPayload(value)) } catch { self.error = message(error) }
     }
     private func accept(_ payload: PairingPayload) {
         scannedPayload = payload
@@ -249,7 +249,7 @@ private final class ConnectionFlowModel: ObservableObject {
     }
     func probeAddress() {
         let input: ServerInput
-        do { input = try ServerInput(address) } catch { self.error = Self.message(error); return }
+        do { input = try ServerInput(address) } catch { self.error = message(error); return }
         switch input {
         case .pairing(let payload): accept(payload)
         case .address(let resolved, let cleaned):
@@ -271,7 +271,7 @@ private final class ConnectionFlowModel: ObservableObject {
                                         usesInsecureHTTP: probed.address.usesInsecureHTTP)
             address = probed.address.baseURL.absoluteString
         }
-            catch { self.error = Self.message(error) }
+            catch { self.error = message(error) }
             isWorking = false }
     }
     func signIn() { guard let target = connectionTarget else { return }; let username = self.username, password = self.password, deviceName = self.deviceName, connection = self.connection, consent = consentToInsecureHTTP; authenticate { try await connection.signIn(username: username, password: password, at: target, deviceName: deviceName, consentingTo: consent ? target.address : nil) } }
@@ -293,7 +293,7 @@ private final class ConnectionFlowModel: ObservableObject {
         isWorking = true; error = nil
         Task { do { _ = try await action(); password = ""; pairingCode = "" }
             catch {
-                self.error = Self.message(error)
+                self.error = message(error)
                 if case ConnectionError.rateLimited(let delay) = error { beginCooldown(seconds: delay) }
             }; isWorking = false }
     }
@@ -312,11 +312,29 @@ private final class ConnectionFlowModel: ObservableObject {
             cooldownSeconds = 0
         }
     }
-    private static func message(_ error: Error) -> String { SetupErrorMessage.text(for: error) }
+    private func message(_ error: Error) -> String {
+        if let payload = scannedPayload, SetupErrorMessage.isUnreachable(error),
+           let host = payload.address.baseURL.host() {
+            return SetupErrorMessage.unreachableQRCode(host: host)
+        }
+        return SetupErrorMessage.text(for: error)
+    }
 }
 
 /// Maps setup failures to specific, localized, user-actionable text. Never includes URLs, hosts or secrets.
 enum SetupErrorMessage {
+    /// Transport-level failures where a scanned QR's address is the likely culprit.
+    static func isUnreachable(_ error: Error) -> Bool {
+        switch error {
+        case APIError.transportFailure, APIError.secureConnectionFailed, APIError.insecureConnectionBlocked: return true
+        default: return false
+        }
+    }
+
+    static func unreachableQRCode(host: String) -> String {
+        String(localized: "The QR code points to \(host), which this phone can't reach. Check that the phone can connect to that address.")
+    }
+
     static func text(for error: Error) -> String {
         switch error {
         case ConnectionError.invalidPairingPayload: return String(localized: "That pairing code is invalid. Check it and try again.")

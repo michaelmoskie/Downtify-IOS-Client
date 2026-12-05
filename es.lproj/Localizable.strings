@@ -680,3 +680,4 @@
 "This server is newer than this version of the app supports. Update the app." = "Este servidor es más reciente de lo que admite esta versión de la app. Actualiza la app.";
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "El servidor dio una respuesta inesperada. Comprueba la dirección y que ningún proxy la altere.";
 "Could not connect. Check the server address and try again." = "No se pudo conectar. Comprueba la dirección del servidor e inténtalo de nuevo.";
+"The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "El código QR apunta a %@, al que este teléfono no puede acceder. Comprueba que el teléfono pueda conectarse a esa dirección.";

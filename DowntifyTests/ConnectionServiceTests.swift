@@ -354,6 +354,17 @@ final class SetupErrorMessageTests: XCTestCase {
         }
     }
 
+    func testUnreachableQRNamesTheHostForTransportFailuresOnly() {
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.transportFailure))
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.secureConnectionFailed))
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.insecureConnectionBlocked))
+        XCTAssertFalse(SetupErrorMessage.isUnreachable(APIError.httpStatus(403, retryAfter: nil)))
+        XCTAssertFalse(SetupErrorMessage.isUnreachable(ConnectionError.wrongCode))
+        let text = SetupErrorMessage.unreachableQRCode(host: "music.lan")
+        XCTAssertTrue(text.contains("music.lan"), text)
+        XCTAssertNotEqual(text, SetupErrorMessage.text(for: APIError.transportFailure))
+    }
+
     func testMessagesDoNotLeakAddressesOrSecrets() {
         let errors: [Error] = [APIError.httpStatus(302, retryAfter: nil), APIError.transportFailure,
                                ConnectionError.rateLimited(retryAfter: 12), ConnectionError.differentServer]
