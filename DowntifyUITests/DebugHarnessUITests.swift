@@ -217,6 +217,28 @@ final class DebugHarnessUITests: XCTestCase {
     }
 
     /// Issue 57: Like, Add to Playlist, Queue and Up Next are visible and work from Now Playing.
+    func testAlbumPageInsideNowPlayingKeepsTransportControls() throws {
+        let app = DowntifyUITestSupport.launch()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) {
+            $0.sessionActive && $0.libraryTrackCount == 2
+        })
+        DowntifyUITestSupport.openLibrarySongs(app)
+        let row = DowntifyUITestSupport.element(app, "library.trackRow.fixture-track-2")
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.tap()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.playbackPhase == "playing" })
+        DowntifyUITestSupport.element(app, "player.dock").tap()
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "player.full").waitForExistence(timeout: 10))
+
+        let album = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Album")).firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 10))
+        album.tap()
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "nowPlaying.albumPage").waitForExistence(timeout: 10))
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "nowPlaying.sheetTransport").waitForExistence(timeout: 10),
+                      "album page inside Now Playing must keep the transport controls visible")
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "nowPlaying.sheetTransport.playPause").waitForExistence(timeout: 5))
+    }
+
     func testNowPlayingActionsAreDiscoverable() throws {
         let app = DowntifyUITestSupport.launch()
         XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) {

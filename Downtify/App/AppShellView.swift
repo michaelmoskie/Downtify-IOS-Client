@@ -442,6 +442,7 @@ private struct NowPlayingView: View {
                                             serverDownloads: serverDownloads)
                     }
                 }
+                .safeAreaInset(edge: .bottom) { SheetTransportBar(playback: playback) }
                 .toolbarBackground(palette.background, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
