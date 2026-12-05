@@ -32,6 +32,34 @@ struct PairingPayload: Equatable, CustomDebugStringConvertible {
     }
 }
 
+/// What a user typed or pasted into the server field: a server address or a `downtify://pair` link.
+enum ServerInput: Equatable {
+    /// `cleaned` is true when query, fragment or stray characters were dropped to reach the address.
+    case address(ServerAddress, cleaned: Bool)
+    case pairing(PairingPayload)
+
+    private static let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}")
+
+    init(_ raw: String) throws {
+        let stripped = String(raw.unicodeScalars.filter {
+            !Self.invisible.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0)
+        })
+        guard !stripped.isEmpty else { throw APIError.invalidAddress }
+        if stripped.lowercased().hasPrefix("downtify://") {
+            self = .pairing(try PairingPayload(stripped))
+            return
+        }
+        let candidate = stripped.contains("://") ? stripped : "https://\(stripped)"
+        guard var components = URLComponents(string: candidate) else { throw APIError.invalidAddress }
+        let hadExtras = components.query != nil || components.fragment != nil
+        components.query = nil
+        components.fragment = nil
+        guard let cleanedString = components.string else { throw APIError.invalidAddress }
+        let trimmedRaw = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        self = .address(try ServerAddress(cleanedString), cleaned: hadExtras || stripped != trimmedRaw)
+    }
+}
+
 enum ConnectionError: Error, Equatable {
     case invalidPairingPayload
     case differentServer
