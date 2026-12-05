@@ -679,3 +679,5 @@
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "The server gave an unexpected response. Check the address and that no proxy is altering it.";
 "Could not connect. Check the server address and try again." = "Could not connect. Check the server address and try again.";
 "The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address.";
+"Copy details" = "Copy details";
+"Copies technical details without your server address, to include in a bug report" = "Copies technical details without your server address, to include in a bug report";
