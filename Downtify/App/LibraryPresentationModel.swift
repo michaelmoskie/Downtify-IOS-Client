@@ -63,6 +63,10 @@ final class LibraryPresentationModel: ObservableObject {
     }
     @Published private(set) var state: State = .loading
 
+    func shareLink(for track: LibraryTrack) -> TrackShareLink? {
+        session.map { TrackShareLink(serverID: $0.serverID, trackID: track.id) }
+    }
+
     private let repository: LibraryRepository
     private let sessionUpdates: @Sendable () async throws -> AsyncStream<DeviceSession?>
     private var observation: Task<Void, Never>?

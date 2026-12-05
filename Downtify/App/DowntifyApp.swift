@@ -11,7 +11,8 @@ struct DowntifyApp: App {
             AppShellView(name: container.displayName, presentation: container.sessionPresentation,
                          library: container.libraryPresentation, playback: container.playback,
                          serverDownloadQueue: container.serverDownloadQueue,
-                         serverDownloads: container.serverDownloads)
+                         serverDownloads: container.serverDownloads, shareLinks: container.shareLinks)
+                .onOpenURL { container.shareLinks.receive($0) }
                 .environmentObject(container.artwork)
                 .environmentObject(container.collections)
                 .environmentObject(container.catalogPresentation)

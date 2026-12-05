@@ -56,6 +56,7 @@ struct AppContainer {
     let serverDownloads: ServerDownloadPresentationModel
     let dataReset: AppDataReset
     let storageSettings: StorageSettingsModel
+    let shareLinks = ShareLinkInbox()
     #if DEBUG
     let harness: DebugHarness?
     #endif

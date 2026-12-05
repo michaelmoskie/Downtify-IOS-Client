@@ -4,6 +4,29 @@ Historical record of Downtify iOS releases (version 0.1.2), newest first. Each b
 
 Builds 0.1.2-7 and earlier predate the curated release notes; their entries are reconstructed from git history.
 
+## 0.1.2 (20) — 2026-12-05
+
+Release notes:
+- Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it
+- Server setup now shows a specific, plain-language reason when it can't connect, and a Copy details button for bug reports
+- Paste a pairing link or a browser-style address (including https upgrades) straight into the server field, or tap the new Paste button
+- Scanning a QR code that points to an address your phone can't reach now tells you so
+- Playback that stops because the connection dropped now retries by itself and resumes when you're back online
+- Album and artist pages opened from Now Playing keep play/pause and next controls on screen
+- The library no longer hammers your server with retries while you're offline
+- Songs no longer leave behind hidden download files that count toward storage
+- Crossfade releases the old song only after the next one reaches full volume
+- German is back, including the new connection messages (translations are still being reviewed)
+
+Changes:
+- Share a song: new `downtify://track?sid=<serverID>&id=<trackID>` link, a Share action in the library song menu, search menu and Now Playing, and an app-level handler that plays the linked song once signed in to the same server (wrong server or missing song shows an alert); the scheme is registered in Info.plist
+- Everything in build 19, unchanged
+
+Not in this build: #125 (waiting on reporter data), #137 and #42 (need on-device repro), CarPlay (#70).
+
+Contributors:
+- Michael Moskie (@michaelmoskie)
+
 ## 0.1.2 (19) — 2026-12-04
 
 Release notes:
