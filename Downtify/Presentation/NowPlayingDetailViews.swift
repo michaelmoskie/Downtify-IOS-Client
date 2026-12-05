@@ -179,6 +179,67 @@ struct NowPlayingArtistPage: View {
     }
 }
 
+/// Transport controls pinned to pages pushed inside the Now Playing sheet (artist and album pages),
+/// where the mini-player dock is not shown. Hidden when nothing is queued.
+struct SheetTransportBar: View {
+    @ObservedObject var playback: PlaybackController
+    @Environment(\.downtifyPalette) private var palette
+
+    private var isActive: Bool {
+        playback.phase == .playing || playback.phase == .buffering || playback.phase == .loading
+    }
+
+    private var titles: (title: String, subtitle: String)? {
+        if let podcast = playback.podcast { return (podcast.episode.title, podcast.show.name) }
+        if let item = playback.queue.current?.item {
+            return (item.title.isEmpty ? String(localized: "Unknown title") : item.title,
+                    item.artist.isEmpty ? String(localized: "Unknown artist") : item.artist)
+        }
+        return nil
+    }
+
+    var body: some View {
+        if let titles {
+            HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titles.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(titles.subtitle).font(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                if case .failed = playback.phase {
+                    Button { playback.play() } label: {
+                        Image(systemName: "arrow.clockwise").downtifyControlTarget()
+                    }
+                    .accessibilityLabel("Retry playback")
+                } else {
+                    Button { playback.togglePlayback() } label: {
+                        Image(systemName: isActive ? "pause.fill" : "play.fill").downtifyControlTarget()
+                    }
+                    .accessibilityLabel(isActive ? String(localized: "Pause") : String(localized: "Play"))
+                    .accessibilityIdentifier("nowPlaying.sheetTransport.playPause")
+                }
+                if playback.podcast == nil {
+                    Button { playback.skipNext() } label: {
+                        Image(systemName: "forward.end.fill").downtifyControlTarget()
+                    }
+                    .accessibilityLabel("Next track")
+                    .disabled(playback.queue.next(automatic: false) == nil)
+                }
+            }
+            .font(.body.weight(.semibold))
+            .buttonStyle(.borderless)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+            .padding(.horizontal, DowntifyStyle.Space.regular)
+            .padding(.bottom, DowntifyStyle.Space.small)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("nowPlaying.sheetTransport")
+        }
+    }
+}
+
 /// Album page opened from Now Playing: the provider's full tracklist merged with the library's copy.
 struct NowPlayingAlbumPage: View {
     let target: NowPlayingAlbumTarget
