@@ -678,3 +678,4 @@
 "This server is newer than this version of the app supports. Update the app." = "This server is newer than this version of the app supports. Update the app.";
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "The server gave an unexpected response. Check the address and that no proxy is altering it.";
 "Could not connect. Check the server address and try again." = "Could not connect. Check the server address and try again.";
+"The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address.";

@@ -680,3 +680,4 @@
 "This server is newer than this version of the app supports. Update the app." = "Αυτός ο διακομιστής είναι νεότερος από όσο υποστηρίζει αυτή η έκδοση της εφαρμογής. Ενημερώστε την εφαρμογή.";
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "Ο διακομιστής έδωσε μη αναμενόμενη απάντηση. Ελέγξτε τη διεύθυνση και ότι κανένας διακομιστής μεσολάβησης δεν την αλλοιώνει.";
 "Could not connect. Check the server address and try again." = "Δεν ήταν δυνατή η σύνδεση. Ελέγξτε τη διεύθυνση του διακομιστή και δοκιμάστε ξανά.";
+"The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "Ο κωδικός QR οδηγεί στο %@, στο οποίο αυτό το τηλέφωνο δεν έχει πρόσβαση. Ελέγξτε ότι το τηλέφωνο μπορεί να συνδεθεί σε αυτή τη διεύθυνση.";

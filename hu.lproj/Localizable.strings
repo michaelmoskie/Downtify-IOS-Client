@@ -680,3 +680,4 @@
 "This server is newer than this version of the app supports. Update the app." = "Ez a szerver újabb, mint amit az alkalmazás ezen verziója támogat. Frissítse az alkalmazást.";
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "A szerver váratlan választ adott. Ellenőrizze a címet, és hogy nem módosítja-e egy proxy.";
 "Could not connect. Check the server address and try again." = "Nem sikerült csatlakozni. Ellenőrizze a szerver címét, és próbálja újra.";
+"The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "A QR-kód a(z) %@ címre mutat, amelyet ez a telefon nem ér el. Ellenőrizze, hogy a telefon csatlakozni tud-e erre a címre.";
