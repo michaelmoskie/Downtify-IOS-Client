@@ -193,10 +193,21 @@ actor ConnectionService {
     }
 
     private func probe(_ address: ServerAddress) async throws -> ConnectionTarget {
-        let info = try await APIClient(session: transport).serverInfo(at: address)
+        let (info, finalURL) = try await APIClient(session: transport).serverInfoResolved(at: address)
         try Task.checkCancellation()
         guard !info.serverID.isEmpty else { throw APIError.invalidResponse }
-        return ConnectionTarget(address: address, info: info)
+        return ConnectionTarget(address: Self.upgradedAddress(address, answeredBy: finalURL), info: info)
+    }
+
+    /// After the public probe followed a same-host http->https redirect, pair and sign in over https.
+    private static func upgradedAddress(_ address: ServerAddress, answeredBy finalURL: URL?) -> ServerAddress {
+        guard address.usesInsecureHTTP, let finalURL, finalURL.scheme?.lowercased() == "https",
+              finalURL.host()?.lowercased() == address.baseURL.host()?.lowercased(),
+              var components = URLComponents(url: address.baseURL, resolvingAgainstBaseURL: false) else { return address }
+        components.scheme = "https"
+        components.port = finalURL.port
+        guard let string = components.string, let upgraded = try? ServerAddress(string) else { return address }
+        return upgraded
     }
 
     private func authenticate<Body: Encodable>(
@@ -518,11 +529,26 @@ actor NetworkOperationCoordinator {
     }
 }
 
+/// Redirects are refused (credentials must never follow them) except for the unauthenticated server-info probe,
+/// which may follow a same-host upgrade to https.
+enum RedirectPolicy {
+    static func allows(original: URLRequest?, redirect: URLRequest) -> Bool {
+        guard let from = original?.url, let to = redirect.url,
+              original?.httpMethod?.uppercased() ?? "GET" == "GET", redirect.httpMethod?.uppercased() ?? "GET" == "GET",
+              original?.value(forHTTPHeaderField: "Authorization") == nil,
+              redirect.value(forHTTPHeaderField: "Authorization") == nil,
+              from.path.hasSuffix(MobileAPIV1.serverInfoPath),
+              to.scheme?.lowercased() == "https",
+              from.host()?.lowercased() == to.host()?.lowercased() else { return false }
+        return true
+    }
+}
+
 private final class NoRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
     ) {
-        completionHandler(nil)
+        completionHandler(RedirectPolicy.allows(original: task.originalRequest, redirect: request) ? request : nil)
     }
 }

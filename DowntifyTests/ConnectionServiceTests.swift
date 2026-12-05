@@ -289,6 +289,56 @@ final class ServerInputTests: XCTestCase {
     }
 }
 
+final class ProbeRedirectTests: XCTestCase {
+    private func request(_ url: String, method: String = "GET", auth: Bool = false) -> URLRequest {
+        var value = URLRequest(url: URL(string: url)!)
+        value.httpMethod = method
+        if auth { value.setValue("Bearer secret", forHTTPHeaderField: "Authorization") }
+        return value
+    }
+
+    func testOnlySameHostHTTPSUpgradeOfTheProbeIsFollowed() {
+        let probe = request("http://music.local/api/server/info")
+        XCTAssertTrue(RedirectPolicy.allows(original: probe, redirect: request("https://music.local/api/server/info")))
+        XCTAssertTrue(RedirectPolicy.allows(original: probe, redirect: request("https://MUSIC.local:8443/api/server/info")))
+        XCTAssertFalse(RedirectPolicy.allows(original: probe, redirect: request("https://evil.example/api/server/info")))
+        XCTAssertFalse(RedirectPolicy.allows(original: probe, redirect: request("http://music.local/login")))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("https://music.local/api/server/info"),
+                                             redirect: request("http://music.local/api/server/info")))
+    }
+
+    func testCredentialedAndNonProbeRequestsNeverFollowRedirects() {
+        let https = request("https://music.local/x")
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/auth/pair", method: "POST"), redirect: https))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/auth/status", auth: true), redirect: https))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/server/info", auth: true),
+                                             redirect: request("https://music.local/api/server/info")))
+    }
+
+    func testProbeUpgradesSavedAddressToHTTPSAfterAnAllowedRedirect() async throws {
+        let service = ConnectionService(transport: RedirectedTransport(finalURL: "https://music.local/api/server/info"),
+                                        store: MemorySessionStore())
+        let target = try await service.probe("http://music.local")
+        XCTAssertEqual(target.address.baseURL.absoluteString, "https://music.local")
+    }
+
+    func testProbeKeepsAddressWhenNotRedirected() async throws {
+        let service = ConnectionService(transport: RedirectedTransport(finalURL: "http://music.local/api/server/info"),
+                                        store: MemorySessionStore())
+        let target = try await service.probe("http://music.local")
+        XCTAssertEqual(target.address.baseURL.absoluteString, "http://music.local")
+    }
+}
+
+private struct RedirectedTransport: HTTPDataLoading {
+    let finalURL: String
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let response = HTTPURLResponse(url: URL(string: finalURL)!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        let body = #"{"product":"Downtify","server_id":"server-id","name":"Server","api_version":1,"capabilities":{}}"#
+        return (Data(body.utf8), response)
+    }
+}
+
 final class SetupErrorMessageTests: XCTestCase {
     func testServerAndProxyFailuresGetSpecificMessagesInsteadOfTheGenericOne() {
         let generic = SetupErrorMessage.text(for: URLError(.unknown))
