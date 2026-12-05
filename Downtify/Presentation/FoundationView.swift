@@ -99,11 +99,20 @@ struct FoundationView: View {
                     }
                 }
 
-                TextField("https://music.example.com", text: $model.address)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .keyboardType(.URL).textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("connect.serverField")
-                    .accessibilityLabel("Server address")
+                HStack(spacing: DowntifyStyle.Space.regular) {
+                    TextField("https://music.example.com", text: $model.address)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .keyboardType(.URL).textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("connect.serverField")
+                        .accessibilityLabel("Server address")
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let pasted = strings.first else { return }
+                        Task { @MainActor in model.pasteAndConnect(pasted) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("connect.pasteButton")
+                    .disabled(model.isWorking)
+                }
                 Button { model.probeAddress() } label: {
                     if model.isWorking { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Connecting to server") }
                     else { Text("Connect to server").frame(maxWidth: .infinity) }
@@ -232,6 +241,11 @@ private final class ConnectionFlowModel: ObservableObject {
         error = nil
         let connection = self.connection
         run { try await connection.probe(payload.address.baseURL.absoluteString) }
+    }
+    /// Fills the field from the pasteboard and connects, so a copied address or pairing link works in one tap.
+    func pasteAndConnect(_ text: String) {
+        address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        probeAddress()
     }
     func probeAddress() {
         let input: ServerInput
