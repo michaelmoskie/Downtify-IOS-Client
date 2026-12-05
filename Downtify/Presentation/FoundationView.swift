@@ -145,7 +145,17 @@ struct FoundationView: View {
                         }
                     }
                 }
-                if let error = model.error { Text(error).foregroundStyle(DowntifyStyle.error).fixedSize(horizontal: false, vertical: true) }
+                if let error = model.error {
+                    Text(error).foregroundStyle(DowntifyStyle.error).fixedSize(horizontal: false, vertical: true)
+                    if let details = model.errorDetails {
+                        Button { UIPasteboard.general.string = details } label: {
+                            Label("Copy details", systemImage: "doc.on.doc")
+                        }
+                        .font(.footnote)
+                        .accessibilityHint("Copies technical details without your server address, to include in a bug report")
+                        .accessibilityIdentifier("connect.copyDetails")
+                    }
+                }
 
                 if let target = model.target {
                     Divider()
@@ -193,6 +203,7 @@ private final class ConnectionFlowModel: ObservableObject {
     @Published var pairingCode = ""
     @Published var target: ServerPresentation?
     @Published var error: String?
+    @Published var errorDetails: String?
     @Published var servers: [DiscoveredServer] = []
     @Published var isDiscovering = false
     @Published var isWorking = false
@@ -205,6 +216,8 @@ private final class ConnectionFlowModel: ObservableObject {
     private let deviceName: String
     private var connectionTarget: ConnectionTarget?
     private var scannedPayload: PairingPayload?
+    private var lastAddress: ServerAddress?
+    private var entrySource = "manual"
     private var discoveryTask: Task<Void, Never>?
     private var cooldownTask: Task<Void, Never>?
 
@@ -231,10 +244,12 @@ private final class ConnectionFlowModel: ObservableObject {
         }
     }
     func acceptPairingPayload(_ value: String) {
+        entrySource = "QR code"
         do { accept(try PairingPayload(value)) } catch { self.error = message(error) }
     }
     private func accept(_ payload: PairingPayload) {
         scannedPayload = payload
+        lastAddress = payload.address
         address = payload.address.baseURL.absoluteString
         pairingCode = payload.code
         consentToInsecureHTTP = false
@@ -251,17 +266,17 @@ private final class ConnectionFlowModel: ObservableObject {
         let input: ServerInput
         do { input = try ServerInput(address) } catch { self.error = message(error); return }
         switch input {
-        case .pairing(let payload): accept(payload)
+        case .pairing(let payload): entrySource = "pairing link"; accept(payload)
         case .address(let resolved, let cleaned):
-            scannedPayload = nil; consentToInsecureHTTP = false
+            scannedPayload = nil; lastAddress = resolved; entrySource = "address"; consentToInsecureHTTP = false
             if cleaned { address = resolved.baseURL.absoluteString }
             let connection = self.connection, text = resolved.baseURL.absoluteString
             run { try await connection.probe(text) }
         }
     }
-    func probe(_ server: DiscoveredServer) { scannedPayload = nil; consentToInsecureHTTP = false; let connection = self.connection; run { try await connection.probe(server) } }
+    func probe(_ server: DiscoveredServer) { scannedPayload = nil; lastAddress = server.address; entrySource = "discovery"; consentToInsecureHTTP = false; let connection = self.connection; run { try await connection.probe(server) } }
     private func run(_ action: @escaping () async throws -> ConnectionTarget) {
-        isWorking = true; error = nil; target = nil; connectionTarget = nil; consentToInsecureHTTP = false
+        isWorking = true; error = nil; errorDetails = nil; target = nil; connectionTarget = nil; consentToInsecureHTTP = false
         Task { do {
             let probed = try await action()
             connectionTarget = probed
@@ -313,11 +328,44 @@ private final class ConnectionFlowModel: ObservableObject {
         }
     }
     private func message(_ error: Error) -> String {
+        errorDetails = SetupDiagnostics.text(for: error, address: scannedPayload?.address ?? lastAddress, source: entrySource)
         if let payload = scannedPayload, SetupErrorMessage.isUnreachable(error),
            let host = payload.address.baseURL.host() {
             return SetupErrorMessage.unreachableQRCode(host: host)
         }
         return SetupErrorMessage.text(for: error)
+    }
+}
+
+/// Support details for a failed setup attempt. Deliberately contains no host, path, URL, token or code.
+enum SetupDiagnostics {
+    static func text(for error: Error, address: ServerAddress?, source: String,
+                     appVersion: String = Self.appVersion, systemVersion: String = UIDevice.current.systemVersion) -> String {
+        var lines = ["Downtify setup details", "error: \(category(error))"]
+        if case APIError.httpStatus(let status, _) = error { lines.append("http status: \(status)") }
+        if let address {
+            lines.append("scheme: \(address.baseURL.scheme ?? "unknown")")
+            lines.append("custom port: \(address.baseURL.port != nil ? "yes" : "no")")
+            lines.append("path prefix: \(address.baseURL.path.isEmpty ? "no" : "yes")")
+        }
+        lines.append("entered via: \(source)")
+        lines.append("app: \(appVersion)")
+        lines.append("iOS: \(systemVersion)")
+        return lines.joined(separator: "\n")
+    }
+
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+    }
+
+    static func category(_ error: Error) -> String {
+        switch error {
+        case let error as APIError: return "api." + String(String(describing: error).prefix { $0 != "(" })
+        case let error as ConnectionError: return "connection." + String(String(describing: error).prefix { $0 != "(" })
+        case let error as URLError: return "urlError.\(error.code.rawValue)"
+        default: return String(describing: type(of: error))
+        }
     }
 }
 

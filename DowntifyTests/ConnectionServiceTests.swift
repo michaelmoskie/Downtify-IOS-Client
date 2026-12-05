@@ -339,6 +339,28 @@ private struct RedirectedTransport: HTTPDataLoading {
     }
 }
 
+final class SetupDiagnosticsTests: XCTestCase {
+    func testDetailsDescribeTheFailureWithoutTheServerAddress() throws {
+        let address = try ServerAddress("https://secret-music.example.test:8443/private-path")
+        let text = SetupDiagnostics.text(for: APIError.httpStatus(403, retryAfter: nil), address: address,
+                                         source: "address", appVersion: "0.1.2 (19)", systemVersion: "27.0")
+        XCTAssertTrue(text.contains("error: api.httpStatus"), text)
+        XCTAssertTrue(text.contains("http status: 403"), text)
+        XCTAssertTrue(text.contains("scheme: https"), text)
+        XCTAssertTrue(text.contains("custom port: yes"), text)
+        XCTAssertTrue(text.contains("app: 0.1.2 (19)"), text)
+        XCTAssertFalse(text.contains("secret-music"), text)
+        XCTAssertFalse(text.contains("private-path"), text)
+        XCTAssertFalse(text.contains("8443"), text)
+    }
+
+    func testCategoriesAreStableAndFreeOfAssociatedValues() {
+        XCTAssertEqual(SetupDiagnostics.category(APIError.transportFailure), "api.transportFailure")
+        XCTAssertEqual(SetupDiagnostics.category(ConnectionError.rateLimited(retryAfter: 30)), "connection.rateLimited")
+        XCTAssertEqual(SetupDiagnostics.category(URLError(.timedOut)), "urlError.-1001")
+    }
+}
+
 final class SetupErrorMessageTests: XCTestCase {
     func testServerAndProxyFailuresGetSpecificMessagesInsteadOfTheGenericOne() {
         let generic = SetupErrorMessage.text(for: URLError(.unknown))

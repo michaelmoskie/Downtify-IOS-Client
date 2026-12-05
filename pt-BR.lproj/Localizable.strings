@@ -681,3 +681,5 @@
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "O servidor deu uma resposta inesperada. Verifique o endereço e se nenhum proxy a está alterando.";
 "Could not connect. Check the server address and try again." = "Não foi possível conectar. Verifique o endereço do servidor e tente novamente.";
 "The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "O código QR aponta para %@, que este telefone não consegue acessar. Verifique se o telefone consegue se conectar a esse endereço.";
+"Copy details" = "Copiar detalhes";
+"Copies technical details without your server address, to include in a bug report" = "Copia detalhes técnicos sem o endereço do seu servidor, para incluir em um relatório de erro";

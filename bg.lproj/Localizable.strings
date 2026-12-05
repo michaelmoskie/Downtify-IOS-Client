@@ -681,3 +681,5 @@
 "The server gave an unexpected response. Check the address and that no proxy is altering it." = "Сървърът върна неочакван отговор. Проверете адреса и дали прокси не го променя.";
 "Could not connect. Check the server address and try again." = "Не може да се свърже. Проверете адреса на сървъра и опитайте отново.";
 "The QR code points to %@, which this phone can't reach. Check that the phone can connect to that address." = "QR кодът сочи към %@, който този телефон не може да достигне. Проверете дали телефонът може да се свърже с този адрес.";
+"Copy details" = "Копиране на подробности";
+"Copies technical details without your server address, to include in a bug report" = "Копира технически подробности без адреса на сървъра, за добавяне към съобщение за грешка";
