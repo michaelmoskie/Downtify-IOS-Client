@@ -73,9 +73,10 @@ struct AppContainer {
         }
         let api = LibraryAPIClient(transport: environment.transport)
         let database = environment.databaseURL.map { LibraryDatabase(fileURL: $0) } ?? LibraryDatabase()
-        let repository = LibraryRepository(database: database, feed: api) {
+        let pathStatus = NetworkPathStatus()
+        let repository = LibraryRepository(database: database, feed: api, session: {
             try await connection.restoreSession()
-        }
+        }, pathAvailable: { pathStatus.isAvailable })
         library = repository
         let sessionUpdates: @Sendable () async throws -> AsyncStream<DeviceSession?> = { try await connection.sessionUpdates() }
         // Same transport as the library so harness fixture and staging guards also cover likes and playlists.

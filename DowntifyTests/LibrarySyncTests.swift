@@ -191,6 +191,37 @@ final class LibrarySyncTests: XCTestCase {
         XCTAssertEqual(durations, [.milliseconds(250), .seconds(7)])
     }
 
+    func testOfflinePathSkipsRetriesAndSyncsOnceWhenBack() async throws {
+        let (database, _) = try temporaryDatabase()
+        let session = testSession()
+        let waits = RecordedWaits()
+        let flag = PathFlag(false)
+        let feed = ScriptedLibraryFeed([
+            .failure(.transportFailure),
+            .page(10, full: true, tracks: [track("a")])
+        ])
+        let repository = LibraryRepository(
+            database: database, feed: feed, session: { session },
+            wait: { await waits.record($0) }, pathAvailable: { flag.value }
+        )
+
+        do {
+            _ = try await repository.sync()
+            XCTFail("Expected the transport failure")
+        } catch let error as APIError {
+            XCTAssertEqual(error, .transportFailure)
+        }
+        var requests = await feed.requests
+        XCTAssertEqual(requests.count, 1, "offline: no blind retries")
+        let durations = await waits.durations
+        XCTAssertTrue(durations.isEmpty)
+
+        flag.value = true
+        _ = try await repository.sync()
+        requests = await feed.requests
+        XCTAssertEqual(requests.count, 2)
+    }
+
     func testSameAccountKeepsItsCacheAcrossSignOutAndRePairing() async throws {
         let (database, _) = try temporaryDatabase()
         let session = testSession()
@@ -557,4 +588,15 @@ private final class TestDeviceSessionStore: DeviceSessionStoring {
     func load() throws -> DeviceSession? { session }
     func save(_ session: DeviceSession) throws { self.session = session }
     func clear() throws { session = nil }
+}
+
+
+private final class PathFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Bool
+    init(_ value: Bool) { stored = value }
+    var value: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return stored }
+        set { lock.lock(); stored = newValue; lock.unlock() }
+    }
 }
