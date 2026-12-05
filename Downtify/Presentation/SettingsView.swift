@@ -209,7 +209,7 @@ struct AboutView: View {
                 ForEach(Array(releaseNotes.enumerated()), id: \.offset) { _, note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•")
-                        Text(note)
+                        Text(LocalizedStringKey(note))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

@@ -19,14 +19,14 @@ Source: `release/0.1.2-19` plus the prep PR (build bump, notes). Previous build:
 4. **Offline library (#139).** With airplane mode on, pull to refresh the library. It should fail quickly with no repeated attempts, and sync normally once you're online.
 5. **Download storage (#128).** Delete downloads, then check Settings storage usage matches the Downloads list.
 6. **Crossfade (#120).** Turn on crossfade with two tracks; the first should not cut out early.
-7. **German (#115).** Set the phone language to German; check Start, Library, Search, Settings and the setup error messages. Report wrong or awkward wording.
+7. **About page and German (#115).** Settings > About shows "What's new in this build" in your language. **German:** Set the phone language to German; check Start, Library, Search, Settings and the setup error messages. Report wrong or awkward wording.
 
 ## Known issues / not in this build
 - #125 (edit playlists): waiting on reporter data.
 - #137 (resume after interruption) and #42 (background battery): need a device repro, not addressed.
 - #70 CarPlay: out of scope.
 - #122 custom headers: design note only, no feature.
-- German strings are not native-reviewed. Newer strings (Equalizer, Autoplay, "Made for you", etc.) are untranslated in every non-English locale (existing localization parity gap).
+- All non-English translations added in this build (German, plus the 51 previously missing strings and the About notes in every locale) are machine-assisted and not native-reviewed. The localization parity script now passes for all 9 locales.
 - Two fixture UI tests already fail on the base: `testRedesignThemeNavigation` and `SimilarUITests.testExtensionDoesNotInterruptPlayback` ("first page never loaded").
 
 ## Verification record
@@ -36,6 +36,6 @@ Source: `release/0.1.2-19` plus the prep PR (build bump, notes). Previous build:
 | Unit tests (454, iPhone 18 Pro simulator) | Pass |
 | Release build omits debug harness (`scripts/verify_release_omits_debug_hooks.sh Release`) | Pass |
 | Fixture UI tests (29, iPhone 18 Pro simulator) | 26 pass, 2 skipped, 1 test fails with 3 assertion failures: `testRedesignThemeNavigation` and `SimilarUITests.testExtensionDoesNotInterruptPlayback` fail identically on the pre-change base (`fdab645`), so neither comes from this build; both still need a fix |
-| Localization parity | `de` passes; other locales have pre-existing gaps (unrelated keys) |
+| Localization parity (`scripts/check_localization_parity.py`) | Pass, 731 keys across 9 locales |
 | Simulator checks | #135 transport bar, #141 retry, #139 offline fetch, #115 German confirmed |
 | Physical device smoke test | **Not done.** No hardware was used for this build; sign-in, library sync, playback and offline playback on a real iPhone remain unverified. #128 was verified by unit test only (the harness wipes the offline folder on launch). |

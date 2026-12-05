@@ -26,6 +26,7 @@ Changes:
 - Restore German (de.lproj) and translate the 21 connection-error strings added since it was removed (#115, PR #152)
 - Fade fix: release the faded song only once the next reaches full volume (#120, PR #121)
 - Design note for custom request headers, docs only (#122, PR #153)
+- Localize the About page release notes in all 9 locales, translate the 51 previously missing strings (equalizer, autoplay, Discover, themes) and wrap the autoplay ternary in String(localized:); the parity script now also checks the newest release notes; README lists languages and the new setup features
 
 Not in this build: #125 (waiting on reporter data), #137 and #42 (need on-device repro), CarPlay (#70).
 
