@@ -307,7 +307,7 @@ enum SetupErrorMessage {
         case APIError.untrustedCertificate: return String(localized: "This server's HTTPS certificate isn't trusted on this device. For a self-signed or private certificate, install its certificate authority's profile, then turn on full trust in Settings > General > About > Certificate Trust Settings.")
         case APIError.secureConnectionFailed: return String(localized: "Could not make a secure connection. Check that this address and port serve HTTPS, or use http:// if your server doesn't have a certificate.")
         case APIError.httpStatus(let status, _) where (300..<400).contains(status):
-            return String(localized: "The server redirected the request elsewhere. Check the address, including whether it should start with https://.")
+            return String(localized: "The server redirected the request somewhere else, such as a login page. Check the address, and whether an access gateway in front of the server is blocking the app.")
         case APIError.httpStatus(let status, _) where status == 401 || status == 403:
             return String(localized: "Access was refused. A proxy or access gateway in front of the server may be blocking the app.")
         case APIError.httpStatus(404, _), APIError.incompatibleProduct:
