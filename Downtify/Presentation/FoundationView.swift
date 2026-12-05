@@ -222,18 +222,29 @@ private final class ConnectionFlowModel: ObservableObject {
         }
     }
     func acceptPairingPayload(_ value: String) {
-        do {
-            let payload = try PairingPayload(value)
-            scannedPayload = payload
-            address = payload.address.baseURL.absoluteString
-            pairingCode = payload.code
-            consentToInsecureHTTP = false
-            error = nil
-            let connection = self.connection
-            run { try await connection.probe(payload.address.baseURL.absoluteString) }
-        } catch { self.error = Self.message(error) }
+        do { accept(try PairingPayload(value)) } catch { self.error = Self.message(error) }
     }
-    func probeAddress() { scannedPayload = nil; consentToInsecureHTTP = false; let connection = self.connection, address = self.address; run { try await connection.probe(address) } }
+    private func accept(_ payload: PairingPayload) {
+        scannedPayload = payload
+        address = payload.address.baseURL.absoluteString
+        pairingCode = payload.code
+        consentToInsecureHTTP = false
+        error = nil
+        let connection = self.connection
+        run { try await connection.probe(payload.address.baseURL.absoluteString) }
+    }
+    func probeAddress() {
+        let input: ServerInput
+        do { input = try ServerInput(address) } catch { self.error = Self.message(error); return }
+        switch input {
+        case .pairing(let payload): accept(payload)
+        case .address(let resolved, let cleaned):
+            scannedPayload = nil; consentToInsecureHTTP = false
+            if cleaned { address = resolved.baseURL.absoluteString }
+            let connection = self.connection, text = resolved.baseURL.absoluteString
+            run { try await connection.probe(text) }
+        }
+    }
     func probe(_ server: DiscoveredServer) { scannedPayload = nil; consentToInsecureHTTP = false; let connection = self.connection; run { try await connection.probe(server) } }
     private func run(_ action: @escaping () async throws -> ConnectionTarget) {
         isWorking = true; error = nil; target = nil; connectionTarget = nil; consentToInsecureHTTP = false

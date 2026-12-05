@@ -248,6 +248,47 @@ private final class MemorySessionStore: DeviceSessionStoring {
     func clear() throws { session = nil }
 }
 
+final class ServerInputTests: XCTestCase {
+    private func address(_ raw: String) throws -> (String, Bool) {
+        guard case .address(let value, let cleaned) = try ServerInput(raw) else { throw APIError.invalidAddress }
+        return (value.baseURL.absoluteString, cleaned)
+    }
+
+    func testPlainAddressesAreUnchanged() throws {
+        XCTAssertEqual(try address("music.example.test").0, "https://music.example.test")
+        XCTAssertEqual(try address("music.example.test").1, false)
+        XCTAssertEqual(try address("http://Music.Local:8080/").0, "http://music.local:8080")
+        XCTAssertEqual(try address("https://example.test/downtify///").0, "https://example.test/downtify")
+    }
+
+    func testBrowserStyleURLsLoseQueryAndFragment() throws {
+        XCTAssertEqual(try address("https://music.example.test/#/library").0, "https://music.example.test")
+        XCTAssertEqual(try address("https://music.example.test/app?x=1").0, "https://music.example.test/app")
+        XCTAssertEqual(try address("https://music.example.test/?").1, true)
+    }
+
+    func testPastedTextWithNewlinesSpacesAndInvisibleCharactersIsCleaned() throws {
+        let result = try address("\u{200B} https://music.example.test \n")
+        XCTAssertEqual(result.0, "https://music.example.test")
+        XCTAssertEqual(try address("music.example.\ntest").0, "https://music.example.test")
+    }
+
+    func testPairingLinkIsRecognizedWithinTheAddressField() throws {
+        let link = " Downtify://pair?url=https%3A%2F%2Fmusic.local&sid=srv&code=ABCD-EFGH\n"
+        guard case .pairing(let payload) = try ServerInput(link) else { return XCTFail("expected pairing") }
+        XCTAssertEqual(payload.serverID, "srv")
+        XCTAssertEqual(payload.address.baseURL.absoluteString, "https://music.local")
+    }
+
+    func testInvalidInputStillFails() {
+        XCTAssertThrowsError(try ServerInput(""))
+        XCTAssertThrowsError(try ServerInput("   \n"))
+        XCTAssertThrowsError(try ServerInput("https://user:secret@example.test"))
+        XCTAssertThrowsError(try ServerInput("ftp://example.test"))
+        XCTAssertThrowsError(try ServerInput("downtify://pair?url=https://music.local"))
+    }
+}
+
 final class SetupErrorMessageTests: XCTestCase {
     func testServerAndProxyFailuresGetSpecificMessagesInsteadOfTheGenericOne() {
         let generic = SetupErrorMessage.text(for: URLError(.unknown))
