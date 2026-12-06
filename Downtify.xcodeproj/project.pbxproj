@@ -33,6 +33,10 @@
 		000000000000000000000A03 = { isa = PBXBuildFile; fileRef = 000000000000000000000A02; };
 		000000000000000000000A00 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingNavigation.swift; sourceTree = "<group>"; };
 		000000000000000000000A01 = { isa = PBXBuildFile; fileRef = 000000000000000000000A00; };
+		00000000000000000000F200 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackShareLink.swift; sourceTree = "<group>"; };
+		00000000000000000000F201 = { isa = PBXBuildFile; fileRef = 00000000000000000000F200; };
+		00000000000000000000F202 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackShareLinkTests.swift; sourceTree = "<group>"; };
+		00000000000000000000F203 = { isa = PBXBuildFile; fileRef = 00000000000000000000F202; };
 		0000000000000000000000C0 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackDockScrollTests.swift; sourceTree = "<group>"; };
 		0000000000000000000000C1 = { isa = PBXBuildFile; fileRef = 0000000000000000000000C0; };
 		000000000000000000000098 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogPresentationModel.swift; sourceTree = "<group>"; };
@@ -261,6 +265,7 @@
 		000000000000000000000087 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt-BR; path = pt-BR.lproj/Localizable.strings; sourceTree = "<group>"; };
 		000000000000000000000088 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		000000000000000000000089 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/Localizable.strings; sourceTree = "<group>"; };
+		DE0000000000000000000001 = { isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
 		000000000000000000000090 = { isa = PBXVariantGroup; children = (
 				000000000000000000000082,
 				000000000000000000000083,
@@ -270,6 +275,7 @@
 				000000000000000000000087,
 				000000000000000000000088,
 				000000000000000000000089,
+				DE0000000000000000000001,
 			); name = Localizable.strings; sourceTree = "<group>"; };
 		000000000000000000000091 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000001 = {
@@ -446,6 +452,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000A00,
+				00000000000000000000F200,
 				000000000000000000000035,
 				00000000000000000000006D,
 				000000000000000000000094,
@@ -565,6 +572,7 @@
 				000000000000000000000A06,
 				000000000000000000000A0C,
 				000000000000000000000A02,
+				00000000000000000000F202,
 				000000000000000000000069,
 				000000000000000000000206,
 				000000000000000000000202,
@@ -636,6 +644,7 @@
 				000000000000000000000A05,
 				000000000000000000000A0B,
 				000000000000000000000A01,
+				00000000000000000000F201,
 				0000000000000000000000A1,
 				000000000000000000000301,
 				000000000000000000000305,
@@ -752,6 +761,7 @@
 				000000000000000000000A07,
 				000000000000000000000A0D,
 				000000000000000000000A03,
+				00000000000000000000F203,
 				00000000000000000000006A,
 				000000000000000000000207,
 				000000000000000000000203,
@@ -870,7 +880,7 @@
 				DEVELOPMENT_TEAM = 54XLEESNGA;
 				PRODUCT_BUNDLE_IDENTIFIER = app.downtify.ios;
 				MARKETING_VERSION = 0.1.2;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 20;
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 			};
@@ -888,7 +898,7 @@
 				DEVELOPMENT_TEAM = 54XLEESNGA;
 				PRODUCT_BUNDLE_IDENTIFIER = app.downtify.ios;
 				MARKETING_VERSION = 0.1.2;
-				CURRENT_PROJECT_VERSION = 18;
+				CURRENT_PROJECT_VERSION = 20;
 				CODE_SIGN_STYLE = Automatic;
 			};
 			name = Release;
@@ -963,6 +973,7 @@
 				pt-BR,
 				es,
 				tr,
+				de,
 			);
 			mainGroup = 000000000000000000000014;
 			productRefGroup = 000000000000000000000013;

@@ -548,6 +548,20 @@ final class OfflineDownloads: ObservableObject, OfflinePlaybackProviding {
 
     private var manifest: URL { directory.appending(path: "downloads.json") }
 
+    /// Deletes media files that no manifest record refers to, such as files left behind when a record
+    /// was dropped after a failed delete. Runs once when the store loads. Only `<uuid>.<ext>` names are touched.
+    private func removeOrphanedMediaFiles() {
+        let known = Set(records.map { $0.id.uuidString.lowercased() })
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.isRegularFileKey], options: []
+        ) else { return }
+        for url in entries where url.lastPathComponent != "downloads.json" {
+            let id = url.deletingPathExtension().lastPathComponent.lowercased()
+            guard UUID(uuidString: id) != nil, !known.contains(id) else { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     private func openStore() -> Bool {
         if loaded { return true }
         do {
@@ -564,6 +578,7 @@ final class OfflineDownloads: ObservableObject, OfflinePlaybackProviding {
             }
             loaded = true
             storageFailure = nil
+            removeOrphanedMediaFiles()
             return true
         } catch {
             storageFailure = Self.failure(error)

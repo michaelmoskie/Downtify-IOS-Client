@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-languages = ("en", "bg", "fr", "el", "hu", "pt-BR", "es", "tr")
+languages = ("en", "bg", "fr", "el", "hu", "pt-BR", "es", "tr", "de")
 entry_pattern = re.compile(r'^\s*("(?:[^"\\]|\\.)*")\s*=\s*("(?:[^"\\]|\\.)*");\s*$', re.M)
 
 def format_localization_key(value):
@@ -160,7 +160,11 @@ for source in glob.glob("Downtify/**/*.swift", recursive=True):
         # Section titles and catalog notes are passed as keys or shown through LocalizedStringKey(message).
         for key in re.findall(r'\b(?:message|title):\s*"((?:[^"\\]|\\.)*)"', content):
             source_keys.add(format_localization_key(key))
-source_keys.update({"System", "Light", "Dark", "OLED black"})
+source_keys.update({"System", "Light", "Dark", "OLED black", "Custom"})
+# About page release notes are shown via LocalizedStringKey, so the newest build's notes must be localized.
+_notes = sorted(Path("release-notes").glob("*.json"), key=lambda f: [int(n) for n in re.findall(r"\d+", f.stem)])
+if _notes:
+    source_keys.update(json.loads(_notes[-1].read_text()))
 source_keys.update({"Could not reach the server."})
 source_keys.update({"Queue %@ · %lld active", "Working on %@"})
 source_keys.update({

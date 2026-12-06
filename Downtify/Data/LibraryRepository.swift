@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 enum LibrarySyncResult: Equatable {
     case unchanged
@@ -16,17 +17,20 @@ struct LibraryRepository {
     private let feed: any LibraryFeedFetching
     private let sessionProvider: @Sendable () async throws -> DeviceSession?
     private let wait: @Sendable (Duration) async throws -> Void
+    private let pathAvailable: @Sendable () -> Bool
 
     init(
         database: LibraryDatabase,
         feed: any LibraryFeedFetching,
         session: @escaping @Sendable () async throws -> DeviceSession?,
-        wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        wait: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        pathAvailable: @escaping @Sendable () -> Bool = { true }
     ) {
         self.database = database
         self.feed = feed
         sessionProvider = session
         self.wait = wait
+        self.pathAvailable = pathAvailable
     }
 
     func snapshot() async throws -> LibrarySnapshot {
@@ -106,6 +110,8 @@ struct LibraryRepository {
                 return try await feed.fetch(since: checkpoint?.cursor ?? 0, etag: refresh ? nil : checkpoint?.etag,
                                             refresh: refresh, session: session)
             } catch {
+                // Offline: a retry cannot succeed, so fail now and let the caller sync again when the path returns.
+                guard pathAvailable() else { throw error }
                 guard attempt < 2, let delay = retryDelay(for: error, attempt: attempt) else { throw error }
                 try await wait(delay)
             }
@@ -127,5 +133,31 @@ struct LibraryRepository {
         default:
             return nil
         }
+    }
+}
+
+/// Shared, thread-safe view of whether the device currently has a usable network path.
+/// Used to avoid blind retries while offline.
+final class NetworkPathStatus: @unchecked Sendable {
+    private let lock = NSLock()
+    private var available = true
+    private let monitor = NWPathMonitor()
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            self?.set(path.status == .satisfied)
+        }
+        monitor.start(queue: DispatchQueue(label: "app.downtify.path-status"))
+    }
+
+    deinit { monitor.cancel() }
+
+    var isAvailable: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return available
+    }
+
+    private func set(_ value: Bool) {
+        lock.lock(); available = value; lock.unlock()
     }
 }

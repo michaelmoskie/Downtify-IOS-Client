@@ -2020,6 +2020,7 @@ private struct LibraryTrackList: View {
                             announceQueueChange("Added to queue", String(localized: "Added to queue"))
                         }
                         .accessibilityIdentifier("library.menu.addToQueue.\(track.id)")
+                        TrackShareMenuItem(track: track)
                         if canAddToPlaylists {
                             Button("Add to Playlist", systemImage: "text.badge.plus") { playlistTrack = track }
                                 .disabled(collections.mutationBusy)

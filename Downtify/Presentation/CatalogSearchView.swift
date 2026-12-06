@@ -589,6 +589,7 @@ struct CatalogSearchView: View {
                 AccessibilityNotification.Announcement(String(localized: "Added to queue")).post()
             }
             .accessibilityIdentifier("catalog.menu.addToQueue.\(idKey)")
+            if let track = item.libraryTrack { TrackShareMenuItem(track: track) }
         } label: {
             Image(systemName: "ellipsis").frame(width: 44, height: 44)
         }

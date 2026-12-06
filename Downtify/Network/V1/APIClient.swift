@@ -86,11 +86,17 @@ struct APIClient {
     }
 
     func serverInfo(at address: ServerAddress, allowsCellularAccess: Bool = true) async throws -> MobileAPIV1.ServerInfoDTO {
+        try await serverInfoResolved(at: address, allowsCellularAccess: allowsCellularAccess).info
+    }
+
+    /// Like `serverInfo`, also reporting the URL that answered (it differs after an allowed http->https redirect).
+    func serverInfoResolved(at address: ServerAddress, allowsCellularAccess: Bool = true) async throws
+        -> (info: MobileAPIV1.ServerInfoDTO, finalURL: URL?) {
         var request = URLRequest(url: address.url(for: MobileAPIV1.serverInfoPath))
         request.httpMethod = "GET"
         request.allowsCellularAccess = allowsCellularAccess
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, _) = try await load(request, address: address, isPublicServerInfo: true)
+        let (data, response) = try await load(request, address: address, isPublicServerInfo: true)
         let info: MobileAPIV1.ServerInfoDTO
         do {
             info = try JSONDecoder().decode(MobileAPIV1.ServerInfoDTO.self, from: data)
@@ -101,7 +107,7 @@ struct APIClient {
         guard info.apiVersion <= MobileAPIV1.maximumAPIVersion else {
             throw APIError.unsupportedAPIVersion(info.apiVersion)
         }
-        return info
+        return (info, response.url)
     }
 
     func send(_ request: URLRequest, to address: ServerAddress) async throws -> Data {

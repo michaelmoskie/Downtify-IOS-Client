@@ -4,6 +4,28 @@ import XCTest
 
 final class OfflineDownloadsTests: XCTestCase {
     @MainActor
+    func testOpeningStoreRemovesMediaFilesWithoutRecordsAndKeepsRecordedOnes() throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let kept = record(state: .ready, bytes: 3)
+        try seed([kept], in: directory)
+        let keptFile = directory.appending(path: "\(kept.id.uuidString.lowercased()).mp3")
+        try Data([1, 2, 3]).write(to: keptFile)
+        let orphan = directory.appending(path: "\(UUID().uuidString.lowercased()).mp3")
+        try Data([9, 9]).write(to: orphan)
+        let unrelated = directory.appending(path: "notes.txt")
+        try Data([7]).write(to: unrelated)
+
+        let downloads = OfflineDownloads(directory: directory, api: PendingPreparation())
+        downloads.setSession(session())
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: keptFile.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: unrelated.path))
+        XCTAssertEqual(downloads.storedBytes, 3)
+    }
+
+    @MainActor
     func testRelaunchRestoresProgressAndRetryCreatesFreshAttempt() throws {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -32,6 +32,34 @@ struct PairingPayload: Equatable, CustomDebugStringConvertible {
     }
 }
 
+/// What a user typed or pasted into the server field: a server address or a `downtify://pair` link.
+enum ServerInput: Equatable {
+    /// `cleaned` is true when query, fragment or stray characters were dropped to reach the address.
+    case address(ServerAddress, cleaned: Bool)
+    case pairing(PairingPayload)
+
+    private static let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{2060}\u{FEFF}")
+
+    init(_ raw: String) throws {
+        let stripped = String(raw.unicodeScalars.filter {
+            !Self.invisible.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0)
+        })
+        guard !stripped.isEmpty else { throw APIError.invalidAddress }
+        if stripped.lowercased().hasPrefix("downtify://") {
+            self = .pairing(try PairingPayload(stripped))
+            return
+        }
+        let candidate = stripped.contains("://") ? stripped : "https://\(stripped)"
+        guard var components = URLComponents(string: candidate) else { throw APIError.invalidAddress }
+        let hadExtras = components.query != nil || components.fragment != nil
+        components.query = nil
+        components.fragment = nil
+        guard let cleanedString = components.string else { throw APIError.invalidAddress }
+        let trimmedRaw = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        self = .address(try ServerAddress(cleanedString), cleaned: hadExtras || stripped != trimmedRaw)
+    }
+}
+
 enum ConnectionError: Error, Equatable {
     case invalidPairingPayload
     case differentServer
@@ -165,10 +193,21 @@ actor ConnectionService {
     }
 
     private func probe(_ address: ServerAddress) async throws -> ConnectionTarget {
-        let info = try await APIClient(session: transport).serverInfo(at: address)
+        let (info, finalURL) = try await APIClient(session: transport).serverInfoResolved(at: address)
         try Task.checkCancellation()
         guard !info.serverID.isEmpty else { throw APIError.invalidResponse }
-        return ConnectionTarget(address: address, info: info)
+        return ConnectionTarget(address: Self.upgradedAddress(address, answeredBy: finalURL), info: info)
+    }
+
+    /// After the public probe followed a same-host http->https redirect, pair and sign in over https.
+    private static func upgradedAddress(_ address: ServerAddress, answeredBy finalURL: URL?) -> ServerAddress {
+        guard address.usesInsecureHTTP, let finalURL, finalURL.scheme?.lowercased() == "https",
+              finalURL.host()?.lowercased() == address.baseURL.host()?.lowercased(),
+              var components = URLComponents(url: address.baseURL, resolvingAgainstBaseURL: false) else { return address }
+        components.scheme = "https"
+        components.port = finalURL.port
+        guard let string = components.string, let upgraded = try? ServerAddress(string) else { return address }
+        return upgraded
     }
 
     private func authenticate<Body: Encodable>(
@@ -490,11 +529,26 @@ actor NetworkOperationCoordinator {
     }
 }
 
+/// Redirects are refused (credentials must never follow them) except for the unauthenticated server-info probe,
+/// which may follow a same-host upgrade to https.
+enum RedirectPolicy {
+    static func allows(original: URLRequest?, redirect: URLRequest) -> Bool {
+        guard let from = original?.url, let to = redirect.url,
+              original?.httpMethod?.uppercased() ?? "GET" == "GET", redirect.httpMethod?.uppercased() ?? "GET" == "GET",
+              original?.value(forHTTPHeaderField: "Authorization") == nil,
+              redirect.value(forHTTPHeaderField: "Authorization") == nil,
+              from.path.hasSuffix(MobileAPIV1.serverInfoPath),
+              to.scheme?.lowercased() == "https",
+              from.host()?.lowercased() == to.host()?.lowercased() else { return false }
+        return true
+    }
+}
+
 private final class NoRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
     ) {
-        completionHandler(nil)
+        completionHandler(RedirectPolicy.allows(original: task.originalRequest, redirect: request) ? request : nil)
     }
 }

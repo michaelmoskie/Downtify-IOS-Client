@@ -99,11 +99,20 @@ struct FoundationView: View {
                     }
                 }
 
-                TextField("https://music.example.com", text: $model.address)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .keyboardType(.URL).textFieldStyle(.roundedBorder)
-                    .accessibilityIdentifier("connect.serverField")
-                    .accessibilityLabel("Server address")
+                HStack(spacing: DowntifyStyle.Space.regular) {
+                    TextField("https://music.example.com", text: $model.address)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .keyboardType(.URL).textFieldStyle(.roundedBorder)
+                        .accessibilityIdentifier("connect.serverField")
+                        .accessibilityLabel("Server address")
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let pasted = strings.first else { return }
+                        Task { @MainActor in model.pasteAndConnect(pasted) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .accessibilityIdentifier("connect.pasteButton")
+                    .disabled(model.isWorking)
+                }
                 Button { model.probeAddress() } label: {
                     if model.isWorking { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Connecting to server") }
                     else { Text("Connect to server").frame(maxWidth: .infinity) }
@@ -136,7 +145,17 @@ struct FoundationView: View {
                         }
                     }
                 }
-                if let error = model.error { Text(error).foregroundStyle(DowntifyStyle.error).fixedSize(horizontal: false, vertical: true) }
+                if let error = model.error {
+                    Text(error).foregroundStyle(DowntifyStyle.error).fixedSize(horizontal: false, vertical: true)
+                    if let details = model.errorDetails {
+                        Button { UIPasteboard.general.string = details } label: {
+                            Label("Copy details", systemImage: "doc.on.doc")
+                        }
+                        .font(.footnote)
+                        .accessibilityHint("Copies technical details without your server address, to include in a bug report")
+                        .accessibilityIdentifier("connect.copyDetails")
+                    }
+                }
 
                 if let target = model.target {
                     Divider()
@@ -184,6 +203,7 @@ private final class ConnectionFlowModel: ObservableObject {
     @Published var pairingCode = ""
     @Published var target: ServerPresentation?
     @Published var error: String?
+    @Published var errorDetails: String?
     @Published var servers: [DiscoveredServer] = []
     @Published var isDiscovering = false
     @Published var isWorking = false
@@ -196,6 +216,8 @@ private final class ConnectionFlowModel: ObservableObject {
     private let deviceName: String
     private var connectionTarget: ConnectionTarget?
     private var scannedPayload: PairingPayload?
+    private var lastAddress: ServerAddress?
+    private var entrySource = "manual"
     private var discoveryTask: Task<Void, Never>?
     private var cooldownTask: Task<Void, Never>?
 
@@ -222,21 +244,39 @@ private final class ConnectionFlowModel: ObservableObject {
         }
     }
     func acceptPairingPayload(_ value: String) {
-        do {
-            let payload = try PairingPayload(value)
-            scannedPayload = payload
-            address = payload.address.baseURL.absoluteString
-            pairingCode = payload.code
-            consentToInsecureHTTP = false
-            error = nil
-            let connection = self.connection
-            run { try await connection.probe(payload.address.baseURL.absoluteString) }
-        } catch { self.error = Self.message(error) }
+        entrySource = "QR code"
+        do { accept(try PairingPayload(value)) } catch { self.error = message(error) }
     }
-    func probeAddress() { scannedPayload = nil; consentToInsecureHTTP = false; let connection = self.connection, address = self.address; run { try await connection.probe(address) } }
-    func probe(_ server: DiscoveredServer) { scannedPayload = nil; consentToInsecureHTTP = false; let connection = self.connection; run { try await connection.probe(server) } }
+    private func accept(_ payload: PairingPayload) {
+        scannedPayload = payload
+        lastAddress = payload.address
+        address = payload.address.baseURL.absoluteString
+        pairingCode = payload.code
+        consentToInsecureHTTP = false
+        error = nil
+        let connection = self.connection
+        run { try await connection.probe(payload.address.baseURL.absoluteString) }
+    }
+    /// Fills the field from the pasteboard and connects, so a copied address or pairing link works in one tap.
+    func pasteAndConnect(_ text: String) {
+        address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        probeAddress()
+    }
+    func probeAddress() {
+        let input: ServerInput
+        do { input = try ServerInput(address) } catch { self.error = message(error); return }
+        switch input {
+        case .pairing(let payload): entrySource = "pairing link"; accept(payload)
+        case .address(let resolved, let cleaned):
+            scannedPayload = nil; lastAddress = resolved; entrySource = "address"; consentToInsecureHTTP = false
+            if cleaned { address = resolved.baseURL.absoluteString }
+            let connection = self.connection, text = resolved.baseURL.absoluteString
+            run { try await connection.probe(text) }
+        }
+    }
+    func probe(_ server: DiscoveredServer) { scannedPayload = nil; lastAddress = server.address; entrySource = "discovery"; consentToInsecureHTTP = false; let connection = self.connection; run { try await connection.probe(server) } }
     private func run(_ action: @escaping () async throws -> ConnectionTarget) {
-        isWorking = true; error = nil; target = nil; connectionTarget = nil; consentToInsecureHTTP = false
+        isWorking = true; error = nil; errorDetails = nil; target = nil; connectionTarget = nil; consentToInsecureHTTP = false
         Task { do {
             let probed = try await action()
             connectionTarget = probed
@@ -246,7 +286,7 @@ private final class ConnectionFlowModel: ObservableObject {
                                         usesInsecureHTTP: probed.address.usesInsecureHTTP)
             address = probed.address.baseURL.absoluteString
         }
-            catch { self.error = Self.message(error) }
+            catch { self.error = message(error) }
             isWorking = false }
     }
     func signIn() { guard let target = connectionTarget else { return }; let username = self.username, password = self.password, deviceName = self.deviceName, connection = self.connection, consent = consentToInsecureHTTP; authenticate { try await connection.signIn(username: username, password: password, at: target, deviceName: deviceName, consentingTo: consent ? target.address : nil) } }
@@ -268,7 +308,7 @@ private final class ConnectionFlowModel: ObservableObject {
         isWorking = true; error = nil
         Task { do { _ = try await action(); password = ""; pairingCode = "" }
             catch {
-                self.error = Self.message(error)
+                self.error = message(error)
                 if case ConnectionError.rateLimited(let delay) = error { beginCooldown(seconds: delay) }
             }; isWorking = false }
     }
@@ -287,21 +327,89 @@ private final class ConnectionFlowModel: ObservableObject {
             cooldownSeconds = 0
         }
     }
-    private static func message(_ error: Error) -> String {
+    private func message(_ error: Error) -> String {
+        errorDetails = SetupDiagnostics.text(for: error, address: scannedPayload?.address ?? lastAddress, source: entrySource)
+        if let payload = scannedPayload, SetupErrorMessage.isUnreachable(error),
+           let host = payload.address.baseURL.host() {
+            return SetupErrorMessage.unreachableQRCode(host: host)
+        }
+        return SetupErrorMessage.text(for: error)
+    }
+}
+
+/// Support details for a failed setup attempt. Deliberately contains no host, path, URL, token or code.
+enum SetupDiagnostics {
+    static func text(for error: Error, address: ServerAddress?, source: String,
+                     appVersion: String = Self.appVersion, systemVersion: String = UIDevice.current.systemVersion) -> String {
+        var lines = ["Downtify setup details", "error: \(category(error))"]
+        if case APIError.httpStatus(let status, _) = error { lines.append("http status: \(status)") }
+        if let address {
+            lines.append("scheme: \(address.baseURL.scheme ?? "unknown")")
+            lines.append("custom port: \(address.baseURL.port != nil ? "yes" : "no")")
+            lines.append("path prefix: \(address.baseURL.path.isEmpty ? "no" : "yes")")
+        }
+        lines.append("entered via: \(source)")
+        lines.append("app: \(appVersion)")
+        lines.append("iOS: \(systemVersion)")
+        return lines.joined(separator: "\n")
+    }
+
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+    }
+
+    static func category(_ error: Error) -> String {
         switch error {
-        case ConnectionError.invalidPairingPayload: return "That pairing code is invalid. Check it and try again."
-        case ConnectionError.differentServer: return "The server identity changed. Verify the address and try again."
-        case ConnectionError.wrongCode: return "That pairing code was not accepted. Check it and try again."
-        case ConnectionError.wrongCredentials: return "The username or password is incorrect."
-        case ConnectionError.passwordSignInUnavailable: return "This server does not support password sign-in. Use a pairing code instead."
-        case ConnectionError.rateLimited(let delay): return "Too many attempts. Wait about \(Int(delay.rounded(.up))) seconds and try again."
-        case APIError.invalidAddress: return "Enter a valid server address, such as https://music.example.com."
-        case APIError.insecureTransportConsentRequired: return "Confirm the unencrypted HTTP connection before signing in."
-        case APIError.transportFailure: return "Could not reach this server. Check the address and network connection."
-        case APIError.insecureConnectionBlocked: return "This connection was blocked because it isn't encrypted. Use an https:// address if your server supports it."
-        case APIError.untrustedCertificate: return "This server's HTTPS certificate isn't trusted on this device. For a self-signed or private certificate, install its certificate authority's profile, then turn on full trust in Settings > General > About > Certificate Trust Settings."
-        case APIError.secureConnectionFailed: return "Could not make a secure connection. Check that this address and port serve HTTPS, or use http:// if your server doesn't have a certificate."
-        default: return "Could not connect. Check the server address and try again."
+        case let error as APIError: return "api." + String(String(describing: error).prefix { $0 != "(" })
+        case let error as ConnectionError: return "connection." + String(String(describing: error).prefix { $0 != "(" })
+        case let error as URLError: return "urlError.\(error.code.rawValue)"
+        default: return String(describing: type(of: error))
+        }
+    }
+}
+
+/// Maps setup failures to specific, localized, user-actionable text. Never includes URLs, hosts or secrets.
+enum SetupErrorMessage {
+    /// Transport-level failures where a scanned QR's address is the likely culprit.
+    static func isUnreachable(_ error: Error) -> Bool {
+        switch error {
+        case APIError.transportFailure, APIError.secureConnectionFailed, APIError.insecureConnectionBlocked: return true
+        default: return false
+        }
+    }
+
+    static func unreachableQRCode(host: String) -> String {
+        String(localized: "The QR code points to \(host), which this phone can't reach. Check that the phone can connect to that address.")
+    }
+
+    static func text(for error: Error) -> String {
+        switch error {
+        case ConnectionError.invalidPairingPayload: return String(localized: "That pairing code is invalid. Check it and try again.")
+        case ConnectionError.differentServer: return String(localized: "The server identity changed. Verify the address and try again.")
+        case ConnectionError.wrongCode: return String(localized: "That pairing code was not accepted. Check it and try again.")
+        case ConnectionError.wrongCredentials: return String(localized: "The username or password is incorrect.")
+        case ConnectionError.passwordSignInUnavailable: return String(localized: "This server does not support password sign-in. Use a pairing code instead.")
+        case ConnectionError.rateLimited(let delay): return String(localized: "Too many attempts. Wait about \(Int(delay.rounded(.up))) seconds and try again.")
+        case APIError.invalidAddress: return String(localized: "Enter a valid server address, such as https://music.example.com.")
+        case APIError.insecureTransportConsentRequired: return String(localized: "Confirm the unencrypted HTTP connection before signing in.")
+        case APIError.transportFailure: return String(localized: "Could not reach this server. Check the address and network connection.")
+        case APIError.insecureConnectionBlocked: return String(localized: "This connection was blocked because it isn't encrypted. Use an https:// address if your server supports it.")
+        case APIError.untrustedCertificate: return String(localized: "This server's HTTPS certificate isn't trusted on this device. For a self-signed or private certificate, install its certificate authority's profile, then turn on full trust in Settings > General > About > Certificate Trust Settings.")
+        case APIError.secureConnectionFailed: return String(localized: "Could not make a secure connection. Check that this address and port serve HTTPS, or use http:// if your server doesn't have a certificate.")
+        case APIError.httpStatus(let status, _) where (300..<400).contains(status):
+            return String(localized: "The server redirected the request somewhere else, such as a login page. Check the address, and whether an access gateway in front of the server is blocking the app.")
+        case APIError.httpStatus(let status, _) where status == 401 || status == 403:
+            return String(localized: "Access was refused. A proxy or access gateway in front of the server may be blocking the app.")
+        case APIError.httpStatus(404, _), APIError.incompatibleProduct:
+            return String(localized: "This address doesn't look like a Downtify server. Check the address and any path.")
+        case APIError.httpStatus(let status, _) where status >= 500:
+            return String(localized: "The server reported an internal problem. Try again in a moment.")
+        case APIError.unsupportedAPIVersion:
+            return String(localized: "This server is newer than this version of the app supports. Update the app.")
+        case APIError.decodingFailure, APIError.invalidResponse:
+            return String(localized: "The server gave an unexpected response. Check the address and that no proxy is altering it.")
+        default: return String(localized: "Could not connect. Check the server address and try again.")
         }
     }
 }

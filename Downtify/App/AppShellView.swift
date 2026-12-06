@@ -8,6 +8,7 @@ struct AppShellView: View {
     let playback: PlaybackController
     let serverDownloadQueue: ServerDownloadQueue
     let serverDownloads: ServerDownloadPresentationModel
+    @ObservedObject var shareLinks: ShareLinkInbox
     @AppStorage(DowntifyAppearance.storageKey) private var appearance = DowntifyAppearance.dark
     @AppStorage(DowntifyTheme.storageKey) private var themeJSON = ""
     @AppStorage("downtify.language") private var language = "system"
@@ -34,7 +35,22 @@ struct AppShellView: View {
         }
         .downtifyAppearance(appearance, theme: try? DowntifyTheme.decode(Data(themeJSON.utf8)))
         .environment(\.locale, Locale(identifier: language == "system" ? Locale.current.identifier : language))
+        .environment(\.trackShareLink, { library.shareLink(for: $0) })
         .task { presentation.start(); library.start() }
+        .onChange(of: shareLinks.pending) { applyShareLink() }
+        .onChange(of: presentation.destination) { applyShareLink() }
+        .onChange(of: library.tracks) { applyShareLink() }
+        .onChange(of: library.state) { applyShareLink() }
+        .alert(shareLinks.alert ?? "", isPresented: Binding(get: { shareLinks.alert != nil },
+                                                           set: { if !$0 { shareLinks.alert = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    private func applyShareLink() {
+        shareLinks.apply(destination: presentation.destination, tracks: library.tracks, state: library.state) {
+            playback.replaceQueue([$0])
+        }
     }
 }
 
@@ -442,6 +458,7 @@ private struct NowPlayingView: View {
                                             serverDownloads: serverDownloads)
                     }
                 }
+                .safeAreaInset(edge: .bottom) { SheetTransportBar(playback: playback) }
                 .toolbarBackground(palette.background, for: .navigationBar)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -732,6 +749,14 @@ private struct NowPlayingView: View {
                 }
                 .accessibilityHint("Open queue")
                 .accessibilityIdentifier("player.queue")
+
+                if let actionTrack, let link = library.shareLink(for: actionTrack) {
+                    ShareLink(item: link.url, message: Text(verbatim: "\(actionTrack.title) – \(actionTrack.artist)")) {
+                        NowPlayingActionLabel(title: String(localized: "Share"), systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("player.share")
+                }
             }
             if let libraryAction, let song = item?.catalogSong {
                 NowPlayingActionButton(title: libraryAction.title,
@@ -1097,6 +1122,24 @@ private struct NowPlayingView: View {
 }
 
 /// Icon over a short label; keeps the 44 pt target and wraps at large Dynamic Type sizes.
+private struct NowPlayingActionLabel: View {
+    let title: String
+    let systemImage: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: systemImage).font(.title3).frame(height: 28)
+            Text(verbatim: title)
+                .font(.caption.weight(.medium))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Color.primary)
+        .frame(maxWidth: .infinity, minHeight: DowntifyStyle.minimumControlSize)
+        .contentShape(Rectangle())
+    }
+}
+
 private struct NowPlayingActionButton: View {
     @Environment(\.downtifyPalette) private var palette
     let title: String
@@ -1255,8 +1298,8 @@ private struct PlaybackQueueSheet: View {
             Toggle(isOn: Binding(get: { playback.autoplay }, set: { playback.setAutoplay($0) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Autoplay").font(.body.weight(.semibold))
-                    Text(playback.queue.repeatMode != .off ? "Paused while repeat is on."
-                         : "When your music ends, keep playing similar songs.")
+                    Text(playback.queue.repeatMode != .off ? String(localized: "Paused while repeat is on.")
+                         : String(localized: "When your music ends, keep playing similar songs."))
                         .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -248,6 +248,156 @@ private final class MemorySessionStore: DeviceSessionStoring {
     func clear() throws { session = nil }
 }
 
+final class ServerInputTests: XCTestCase {
+    private func address(_ raw: String) throws -> (String, Bool) {
+        guard case .address(let value, let cleaned) = try ServerInput(raw) else { throw APIError.invalidAddress }
+        return (value.baseURL.absoluteString, cleaned)
+    }
+
+    func testPlainAddressesAreUnchanged() throws {
+        XCTAssertEqual(try address("music.example.test").0, "https://music.example.test")
+        XCTAssertEqual(try address("music.example.test").1, false)
+        XCTAssertEqual(try address("http://Music.Local:8080/").0, "http://music.local:8080")
+        XCTAssertEqual(try address("https://example.test/downtify///").0, "https://example.test/downtify")
+    }
+
+    func testBrowserStyleURLsLoseQueryAndFragment() throws {
+        XCTAssertEqual(try address("https://music.example.test/#/library").0, "https://music.example.test")
+        XCTAssertEqual(try address("https://music.example.test/app?x=1").0, "https://music.example.test/app")
+        XCTAssertEqual(try address("https://music.example.test/?").1, true)
+    }
+
+    func testPastedTextWithNewlinesSpacesAndInvisibleCharactersIsCleaned() throws {
+        let result = try address("\u{200B} https://music.example.test \n")
+        XCTAssertEqual(result.0, "https://music.example.test")
+        XCTAssertEqual(try address("music.example.\ntest").0, "https://music.example.test")
+    }
+
+    func testPairingLinkIsRecognizedWithinTheAddressField() throws {
+        let link = " Downtify://pair?url=https%3A%2F%2Fmusic.local&sid=srv&code=ABCD-EFGH\n"
+        guard case .pairing(let payload) = try ServerInput(link) else { return XCTFail("expected pairing") }
+        XCTAssertEqual(payload.serverID, "srv")
+        XCTAssertEqual(payload.address.baseURL.absoluteString, "https://music.local")
+    }
+
+    func testInvalidInputStillFails() {
+        XCTAssertThrowsError(try ServerInput(""))
+        XCTAssertThrowsError(try ServerInput("   \n"))
+        XCTAssertThrowsError(try ServerInput("https://user:secret@example.test"))
+        XCTAssertThrowsError(try ServerInput("ftp://example.test"))
+        XCTAssertThrowsError(try ServerInput("downtify://pair?url=https://music.local"))
+    }
+}
+
+final class ProbeRedirectTests: XCTestCase {
+    private func request(_ url: String, method: String = "GET", auth: Bool = false) -> URLRequest {
+        var value = URLRequest(url: URL(string: url)!)
+        value.httpMethod = method
+        if auth { value.setValue("Bearer secret", forHTTPHeaderField: "Authorization") }
+        return value
+    }
+
+    func testOnlySameHostHTTPSUpgradeOfTheProbeIsFollowed() {
+        let probe = request("http://music.local/api/server/info")
+        XCTAssertTrue(RedirectPolicy.allows(original: probe, redirect: request("https://music.local/api/server/info")))
+        XCTAssertTrue(RedirectPolicy.allows(original: probe, redirect: request("https://MUSIC.local:8443/api/server/info")))
+        XCTAssertFalse(RedirectPolicy.allows(original: probe, redirect: request("https://evil.example/api/server/info")))
+        XCTAssertFalse(RedirectPolicy.allows(original: probe, redirect: request("http://music.local/login")))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("https://music.local/api/server/info"),
+                                             redirect: request("http://music.local/api/server/info")))
+    }
+
+    func testCredentialedAndNonProbeRequestsNeverFollowRedirects() {
+        let https = request("https://music.local/x")
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/auth/pair", method: "POST"), redirect: https))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/auth/status", auth: true), redirect: https))
+        XCTAssertFalse(RedirectPolicy.allows(original: request("http://music.local/api/server/info", auth: true),
+                                             redirect: request("https://music.local/api/server/info")))
+    }
+
+    func testProbeUpgradesSavedAddressToHTTPSAfterAnAllowedRedirect() async throws {
+        let service = ConnectionService(transport: RedirectedTransport(finalURL: "https://music.local/api/server/info"),
+                                        store: MemorySessionStore())
+        let target = try await service.probe("http://music.local")
+        XCTAssertEqual(target.address.baseURL.absoluteString, "https://music.local")
+    }
+
+    func testProbeKeepsAddressWhenNotRedirected() async throws {
+        let service = ConnectionService(transport: RedirectedTransport(finalURL: "http://music.local/api/server/info"),
+                                        store: MemorySessionStore())
+        let target = try await service.probe("http://music.local")
+        XCTAssertEqual(target.address.baseURL.absoluteString, "http://music.local")
+    }
+}
+
+private struct RedirectedTransport: HTTPDataLoading {
+    let finalURL: String
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let response = HTTPURLResponse(url: URL(string: finalURL)!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        let body = #"{"product":"Downtify","server_id":"server-id","name":"Server","api_version":1,"capabilities":{}}"#
+        return (Data(body.utf8), response)
+    }
+}
+
+final class SetupDiagnosticsTests: XCTestCase {
+    func testDetailsDescribeTheFailureWithoutTheServerAddress() throws {
+        let address = try ServerAddress("https://secret-music.example.test:8443/private-path")
+        let text = SetupDiagnostics.text(for: APIError.httpStatus(403, retryAfter: nil), address: address,
+                                         source: "address", appVersion: "0.1.2 (19)", systemVersion: "27.0")
+        XCTAssertTrue(text.contains("error: api.httpStatus"), text)
+        XCTAssertTrue(text.contains("http status: 403"), text)
+        XCTAssertTrue(text.contains("scheme: https"), text)
+        XCTAssertTrue(text.contains("custom port: yes"), text)
+        XCTAssertTrue(text.contains("app: 0.1.2 (19)"), text)
+        XCTAssertFalse(text.contains("secret-music"), text)
+        XCTAssertFalse(text.contains("private-path"), text)
+        XCTAssertFalse(text.contains("8443"), text)
+    }
+
+    func testCategoriesAreStableAndFreeOfAssociatedValues() {
+        XCTAssertEqual(SetupDiagnostics.category(APIError.transportFailure), "api.transportFailure")
+        XCTAssertEqual(SetupDiagnostics.category(ConnectionError.rateLimited(retryAfter: 30)), "connection.rateLimited")
+        XCTAssertEqual(SetupDiagnostics.category(URLError(.timedOut)), "urlError.-1001")
+    }
+}
+
+final class SetupErrorMessageTests: XCTestCase {
+    func testServerAndProxyFailuresGetSpecificMessagesInsteadOfTheGenericOne() {
+        let generic = SetupErrorMessage.text(for: URLError(.unknown))
+        let specific: [Error] = [
+            APIError.httpStatus(301, retryAfter: nil), APIError.httpStatus(302, retryAfter: nil),
+            APIError.httpStatus(401, retryAfter: nil), APIError.httpStatus(403, retryAfter: nil),
+            APIError.httpStatus(404, retryAfter: nil), APIError.httpStatus(502, retryAfter: nil),
+            APIError.incompatibleProduct("Other"), APIError.unsupportedAPIVersion(9),
+            APIError.decodingFailure, APIError.invalidResponse
+        ]
+        for error in specific {
+            XCTAssertNotEqual(SetupErrorMessage.text(for: error), generic, "\(error)")
+        }
+    }
+
+    func testUnreachableQRNamesTheHostForTransportFailuresOnly() {
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.transportFailure))
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.secureConnectionFailed))
+        XCTAssertTrue(SetupErrorMessage.isUnreachable(APIError.insecureConnectionBlocked))
+        XCTAssertFalse(SetupErrorMessage.isUnreachable(APIError.httpStatus(403, retryAfter: nil)))
+        XCTAssertFalse(SetupErrorMessage.isUnreachable(ConnectionError.wrongCode))
+        let text = SetupErrorMessage.unreachableQRCode(host: "music.lan")
+        XCTAssertTrue(text.contains("music.lan"), text)
+        XCTAssertNotEqual(text, SetupErrorMessage.text(for: APIError.transportFailure))
+    }
+
+    func testMessagesDoNotLeakAddressesOrSecrets() {
+        let errors: [Error] = [APIError.httpStatus(302, retryAfter: nil), APIError.transportFailure,
+                               ConnectionError.rateLimited(retryAfter: 12), ConnectionError.differentServer]
+        for error in errors {
+            let text = SetupErrorMessage.text(for: error)
+            XCTAssertFalse(text.contains("://music"), text)
+            XCTAssertFalse(text.lowercased().contains("token"), text)
+        }
+    }
+}
+
 private final class ScriptedConnectionTransport: HTTPDataLoading {
     struct Response {
         var status = 200
