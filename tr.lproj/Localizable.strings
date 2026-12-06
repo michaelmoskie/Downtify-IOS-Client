@@ -747,3 +747,7 @@
 "Songs no longer leave behind hidden download files that count toward storage" = "Şarkılar artık depolamadan sayılan gizli indirme dosyaları bırakmıyor";
 "Crossfade releases the old song only after the next one reaches full volume" = "Çapraz geçiş, eski şarkıyı yalnızca sonraki şarkı tam sese ulaştığında bırakıyor";
 "German is back, including the new connection messages (translations are still being reviewed)" = "Almanca geri döndü, yeni bağlantı mesajlarıyla birlikte (çeviriler hâlâ inceleniyor)";
+"Share" = "Paylaş";
+"This song is on a different server." = "Bu şarkı farklı bir sunucuda.";
+"This song isn't available in your library." = "Bu şarkı kitaplığınızda mevcut değil.";
+"Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Şarkı paylaş: Bir şarkının menüsünde veya Şimdi Çalıyor ekranında Paylaş'a dokunun; sunucunuzdaki bir arkadaşınız bağlantıya dokunarak uygulamayı açıp şarkıyı çalabilir";

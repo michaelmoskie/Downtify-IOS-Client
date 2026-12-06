@@ -744,3 +744,7 @@
 "Crossfade releases the old song only after the next one reaches full volume" = "El fundido cruzado libera la canción anterior solo cuando la siguiente alcanza el volumen completo";
 "German is back, including the new connection messages (translations are still being reviewed)" = "El alemán vuelve, con los nuevos mensajes de conexión (las traducciones aún se están revisando)";
 "Custom" = "Personalizado";
+"Share" = "Compartir";
+"This song is on a different server." = "Esta canción está en otro servidor.";
+"This song isn't available in your library." = "Esta canción no está disponible en tu biblioteca.";
+"Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Compartir una canción: toca Compartir en el menú de una canción o en Reproduciendo, y un amigo de tu servidor puede tocar el enlace para abrir la app y reproducirla";
