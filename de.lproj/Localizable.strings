@@ -741,3 +741,7 @@
 "This song is on a different server." = "Dieser Song ist auf einem anderen Server.";
 "This song isn't available in your library." = "Dieser Song ist in deiner Mediathek nicht verfügbar.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Song teilen: Tippe im Songmenü oder in „Wiedergabe“ auf „Teilen“. Ein Freund auf deinem Server tippt auf den Link, um die App zu öffnen und den Song abzuspielen";
+"Album · %@" = "Album · %@";
+"On this device" = "Auf diesem Gerät";
+"Pinned" = "Angeheftet";
+"Playlist · %@" = "Playlist · %@";

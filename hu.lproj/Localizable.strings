@@ -748,3 +748,7 @@
 "This song is on a different server." = "Ez a dal egy másik szerveren van.";
 "This song isn't available in your library." = "Ez a dal nem érhető el a könyvtáradban.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Dal megosztása: koppints a Megosztás gombra egy dal menüjében vagy a Most játszott képernyőn, és a szervereden lévő barátod a linkre koppintva megnyithatja az appot és lejátszhatja";
+"Album · %@" = "Album · %@";
+"On this device" = "Ezen az eszközön";
+"Pinned" = "Kitűzve";
+"Playlist · %@" = "Lejátszási lista · %@";

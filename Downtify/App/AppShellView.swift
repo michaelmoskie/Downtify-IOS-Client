@@ -13,6 +13,15 @@ struct AppShellView: View {
     @AppStorage(DowntifyTheme.storageKey) private var themeJSON = ""
     @AppStorage("downtify.language") private var language = "system"
 
+    /// Replaces a saved copy of an older bundled Original or Redesign with the current file, so the
+    /// theme's colors come from the bundled JSON.
+    private func upgradeSavedBundledTheme() {
+        guard let saved = try? DowntifyTheme.decode(Data(themeJSON.utf8)) else { return }
+        let upgraded = DowntifyTheme.upgradingBundledCopy(saved)
+        guard upgraded != saved, let data = try? JSONEncoder().encode(upgraded) else { return }
+        themeJSON = String(decoding: data, as: UTF8.self)
+    }
+
     var body: some View {
         Group {
             switch presentation.destination {
@@ -34,6 +43,7 @@ struct AppShellView: View {
             }
         }
         .downtifyAppearance(appearance, theme: try? DowntifyTheme.decode(Data(themeJSON.utf8)))
+        .onAppear(perform: upgradeSavedBundledTheme)
         .environment(\.locale, Locale(identifier: language == "system" ? Locale.current.identifier : language))
         .environment(\.trackShareLink, { library.shareLink(for: $0) })
         .task { presentation.start(); library.start() }

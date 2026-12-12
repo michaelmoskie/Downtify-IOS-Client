@@ -157,7 +157,7 @@ struct SettingsView: View {
     private var selectedTheme: String {
         guard let currentTheme else { return "original" }
         if currentTheme == (try? DowntifyTheme.bundled("original")) { return "original" }
-        if currentTheme == (try? DowntifyTheme.bundled("redesign")) || currentTheme == .example { return "redesign" }
+        if currentTheme == (try? DowntifyTheme.bundled("redesign")) { return "redesign" }
         return "imported"
     }
     private func selectTheme(_ name: String) {
