@@ -776,3 +776,6 @@
 "or" = "или";
 "Account" = "Профил";
 "Administrator" = "Администратор";
+"Manage downloads" = "Управление на изтеглянията";
+"Nothing downloaded yet" = "Още няма изтеглени";
+"Use the download button on an album or playlist to listen offline." = "Използвай бутона за изтегляне на албум или плейлист, за да слушаш офлайн.";
