@@ -14,20 +14,22 @@ struct PodcastsView: View {
     var body: some View {
         Group {
             if embedsNavigationStack {
-                NavigationStack { content }
+                NavigationStack { content.id(navigationID) }
             } else {
                 content
+                    .id(navigationID)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(palette.background.ignoresSafeArea())
                     .navigationTitle("Podcasts")
             }
         }
-        .id(navigationID)
         .task {
             do {
                 for await value in try await connection.sessionUpdates() {
                     guard !Task.isCancelled else { return }
-                    if session != value { navigationID = UUID() }
+                    // Only a real session change resets the page. The identity never goes on the NavigationStack:
+                    // replacing a stack inside a tab crashes UIKit's navigation bar on iPad (#161).
+                    if session != nil && session != value { navigationID = UUID() }
                     session = value
                     connectionFailed = value == nil
                 }

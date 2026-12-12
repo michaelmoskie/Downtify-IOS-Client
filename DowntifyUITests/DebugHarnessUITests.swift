@@ -73,6 +73,20 @@ final class DebugHarnessUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
     }
 
+    /// #161: on iPhone, Podcasts sits behind More. Its page must load past the connection check.
+    /// The fixture has no podcast routes, so the list itself reports a load failure.
+    func testPodcastsTabLoadsPastConnectionCheck() throws {
+        let app = DowntifyUITestSupport.launch()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.sessionActive })
+        let more = app.tabBars.buttons["More"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let podcasts = app.staticTexts["Podcasts"].firstMatch
+        XCTAssertTrue(podcasts.waitForExistence(timeout: 10))
+        podcasts.tap()
+        XCTAssertTrue(app.staticTexts["Could not load podcasts"].waitForExistence(timeout: 20))
+    }
+
     /// Scenario 1: fixture end-to-end. Library loads, playback starts, player visible with artwork.
     func testFixtureLibraryPlaybackEndToEnd() throws {
         let app = DowntifyUITestSupport.launch()
