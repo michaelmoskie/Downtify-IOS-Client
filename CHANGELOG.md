@@ -17,6 +17,10 @@ Release notes:
 - Redesign theme: Downloads has a new look, and Your Library can show only downloaded music
 - Redesign theme: signing in takes two steps, and Settings shows your account
 - Redesign theme: Downloads is on Home, and pages from the menu open in the current tab
+- Fixed: opening Podcasts could crash on iPad or stay on "Checking connection"
+- Fixed: Play could do nothing after another app or a call interrupted playback
+- Fixed: loading indicators in Search are centered
+- Fixed: the lyrics timing value no longer wraps
 
 Changes:
 - Cover-hue artwork tints, cover art, recommendations and suggestion shelves in Search, Similar keyboard submit and new Browse tiles (#170, #166, #167, #164, #165; PRs #177-#181)
@@ -24,6 +28,10 @@ Changes:
 - Collection headers, Downloads, two-step sign-in, Settings account, Downloaded filter and on-device marks, drawer and Home navigation (#171-#176; PRs #184-#189)
 - Redesign theme colors changed from green to teal; saved copies of the earlier bundled theme are upgraded and edited themes are left alone (PR #190)
 - UI test fixes, animations off in the test harness and `scripts/test_fast.sh` (PRs #189, #191)
+- Lyrics offset no longer wraps (#123; PR #193)
+- Search album and artist loading indicators are centered (#126; PR #194)
+- iPad navigation bar crash when opening Podcasts (#161; PR #195)
+- Play recovers when iOS never reports the end of an interruption (#159, #137; PR #196). Automatic resume after another app's audio is unchanged.
 
 Not in this build: the Now Playing layout and server-down banner from #88.
 
