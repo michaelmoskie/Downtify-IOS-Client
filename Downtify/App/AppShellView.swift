@@ -212,10 +212,20 @@ struct PlaybackDock: View {
                     if let openPlayerPanel { openPlayerPanel() } else { showingNowPlaying = true }
                 }
                     .frame(maxWidth: 760)
-                    .padding(.horizontal, DowntifyStyle.Space.regular)
-                    .padding(.vertical, DowntifyStyle.Space.small)
+                    .padding(.horizontal, palette.redesign("player") ? DowntifyStyle.Space.small : DowntifyStyle.Space.regular)
+                    .padding(.top, DowntifyStyle.Space.small)
+                    .padding(.bottom, palette.redesign("player") ? 6 : DowntifyStyle.Space.small)
                     .frame(maxWidth: .infinity)
-                    .background(palette.background)
+                    .background {
+                        if palette.redesign("player") {
+                            // Content fades out under the floating player instead of ending at a hard edge.
+                            LinearGradient(colors: [palette.background.opacity(0), palette.background.opacity(0.92)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .allowsHitTesting(false)
+                        } else {
+                            palette.background
+                        }
+                    }
                     .background {
                         GeometryReader { proxy in
                             Color.clear
@@ -238,18 +248,19 @@ struct PlaybackDock: View {
 private struct MiniPlayerView: View {
     @ObservedObject var playback: PlaybackController
     let open: () -> Void
+    @EnvironmentObject private var collections: LibraryCollectionsModel
     @Environment(\.downtifyPalette) private var palette
+    /// Cover color behind the redesigned player.
+    @State private var tint: Color?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var item: PlaybackItem? { playback.queue.current?.item }
-    private var isActive: Bool { playback.phase == .playing || playback.phase == .buffering || playback.phase == .loading }
-
     /// How far the song info follows the finger; the neighbouring song slides in from the side.
     @State private var dragOffset: CGFloat = 0
     @State private var infoWidth: CGFloat = 0
     @State private var skips = 0
 
+    private var item: PlaybackItem? { playback.queue.current?.item }
+    private var isActive: Bool { playback.phase == .playing || playback.phase == .buffering || playback.phase == .loading }
     private var nextID: UUID? { playback.podcast == nil ? playback.queue.next(automatic: false) : nil }
     private var previousID: UUID? { playback.podcast == nil ? playback.queue.previous() : nil }
     private func entryItem(_ id: UUID?) -> PlaybackItem? {
@@ -258,6 +269,139 @@ private struct MiniPlayerView: View {
     }
 
     var body: some View {
+        if palette.redesign("player") { redesignBody } else { standardBody }
+    }
+
+    /// Floating card in the cover's color: swipeable song info, a heart and play/pause, and a thin progress line.
+    private var redesignBody: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return layout {
+            Button(action: open) {
+                ZStack {
+                    if dragOffset < 0, let next = entryItem(nextID) {
+                        compactInfo(next).offset(x: dragOffset + infoWidth + Self.swipeGap)
+                    }
+                    if dragOffset > 0, let previous = entryItem(previousID) {
+                        compactInfo(previous).offset(x: dragOffset - infoWidth - Self.swipeGap)
+                    }
+                    currentCompactInfo.offset(x: dragOffset)
+                }
+                .clipped()
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { infoWidth = proxy.size.width }
+                            .onChange(of: proxy.size.width) { _, width in infoWidth = width }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .highPriorityGesture(swipeGesture)
+            .sensoryFeedback(.selection, trigger: skips)
+            .accessibilityLabel(nowPlayingLabel)
+            .accessibilityHint("Open Now Playing")
+            .accessibilityAction(named: Text("Next track")) { playback.skipNext() }
+            .accessibilityAction(named: Text("Previous track")) { playback.goToPreviousSong() }
+            HStack(spacing: 0) {
+                if playback.podcast == nil, let track = item?.libraryTrack, collections.likedIDs != nil {
+                    let liked = collections.effectiveLike(track.id)
+                    Button { Task { await collections.toggleLike(track) } } label: {
+                        Image(systemName: liked ? "heart.fill" : "heart")
+                            .foregroundStyle(liked ? palette.accent : Color.primary)
+                            .downtifyControlTarget()
+                    }
+                    .disabled(collections.mutationBusy)
+                    .accessibilityLabel(liked ? String(localized: "Unlike song") : String(localized: "Like song"))
+                    .sensoryFeedback(.selection, trigger: liked)
+                }
+                if case .failed = playback.phase {
+                    Button { playback.play() } label: {
+                        Image(systemName: "arrow.clockwise").downtifyControlTarget()
+                    }
+                    .accessibilityLabel("Retry playback")
+                } else {
+                    Button { playback.togglePlayback() } label: {
+                        Image(systemName: isActive ? "pause.fill" : "play.fill")
+                            .font(.title3)
+                            .downtifyControlTarget()
+                    }
+                    .accessibilityLabel(isActive ? String(localized: "Pause") : String(localized: "Play"))
+                    .accessibilityIdentifier("player.playPause")
+                }
+            }
+            .font(.body.weight(.semibold))
+            .buttonStyle(.borderless)
+            .foregroundStyle(Color.primary)
+        }
+        .padding(.leading, 7)
+        .padding(.trailing, 4)
+        .padding(.vertical, 7)
+        .background(tint ?? palette.color("playerCardFallback", default: palette.elevated),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(alignment: .bottom) {
+            if let duration = playback.duration, duration.isFinite, duration > 0 {
+                GeometryReader { proxy in
+                    Capsule().fill(palette.color("playerProgressTrack", default: Color.primary.opacity(0.25)))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(palette.color("playerProgressFill", default: Color.primary))
+                                .frame(width: proxy.size.width * min(max(playback.position / duration, 0), 1))
+                        }
+                }
+                .frame(height: 2)
+                .padding(.horizontal, 8)
+                .accessibilityHidden(true)
+                .transaction { if reduceMotion { $0.animation = nil } }
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        .artworkTint(for: item?.libraryTrack, into: $tint)
+    }
+
+    @ViewBuilder
+    private var currentCompactInfo: some View {
+        if let podcast = playback.podcast {
+            compactRow(title: podcast.episode.title, subtitle: podcast.show.name) {
+                PodcastArtwork(show: podcast.show, size: 42)
+            }
+        } else {
+            compactInfo(item)
+        }
+    }
+
+    private func compactInfo(_ item: PlaybackItem?) -> some View {
+        compactRow(title: item?.displayTitle ?? "", subtitle: item?.displayArtist ?? "") {
+            PlaybackItemArtwork(item: item, size: 42)
+        }
+    }
+
+    private func compactRow<Artwork: View>(title: String, subtitle: String, @ViewBuilder artwork: () -> Artwork) -> some View {
+        HStack(spacing: 10) {
+            artwork()
+                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: title)
+                    .font(.subheadline.weight(.semibold))
+                Text(verbatim: subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(DowntifyStyle.secondaryText)
+            }
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var nowPlayingLabel: String {
+        if let podcast = playback.podcast {
+            return String(localized: "Now playing, \(podcast.episode.title), \(podcast.show.name)")
+        }
+        guard let item else { return "" }
+        return String(localized: "Now playing, \(item.displayTitle) by \(item.displayArtist)")
+    }
+
+    private var standardBody: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: 4))
@@ -1616,7 +1760,24 @@ final class ArtworkLoader: ObservableObject {
 
     func removeAll() {
         cache.removeAllObjects()
+        tints.removeAll()
         cachedSession = nil
+    }
+
+    private var tints: [String: Color] = [:]
+
+    /// Cover color already computed for this track, without loading anything.
+    func cachedTint(for track: LibraryTrack) -> Color? { tints[track.id] }
+
+    /// Background color taken from the track's cover; nil when the track has no cover or it cannot load.
+    func tint(for track: LibraryTrack) async -> Color? {
+        if let cached = tints[track.id] { return cached }
+        var image = cachedImage(for: track)
+        if image == nil { image = await self.image(for: track, size: 150) }
+        guard let image, let tint = ArtworkThemeTint.color(from: image) else { return nil }
+        if tints.count > 300 { tints.removeAll() }
+        tints[track.id] = tint
+        return tint
     }
 
     func image(for track: LibraryTrack, size: Int) async -> UIImage? {
@@ -1648,6 +1809,7 @@ final class ArtworkLoader: ObservableObject {
                 return nil
             }
             if cachedSession != session {
+                tints.removeAll()
                 cache.removeAllObjects()
                 cachedSession = session
             }
