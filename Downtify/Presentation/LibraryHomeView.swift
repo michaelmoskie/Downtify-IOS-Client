@@ -660,6 +660,11 @@ struct LibraryHomeView: View {
                                    switch destination {
                                    case "Downloads": tab = .downloads
                                    case "Podcasts": tab = .podcasts
+                                   case "Recently added":
+                                       category = .albums
+                                       sort = .recentlyAdded
+                                       descending = true
+                                       tab = .library
                                    default:
                                        UserDefaults.standard.set(destination, forKey: "catalog.discover.section")
                                        tab = .discover

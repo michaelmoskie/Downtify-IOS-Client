@@ -390,6 +390,7 @@ enum DowntifyStyle {
     static let browseTileDefaults: [String: UInt32] = [
         "For You": 0x203562, "Charts": 0xE33600, "Finder": 0x27866F,
         "Similar": 0x8863A8, "Podcasts": 0x006450, "Downloads": 0xB65B00,
+        "Liked songs": 0x203562, "Recently added": 0x203562,
     ]
     static let secondaryText = Color(uiColor: .secondaryLabel)
     static let minimumControlSize: CGFloat = 44
