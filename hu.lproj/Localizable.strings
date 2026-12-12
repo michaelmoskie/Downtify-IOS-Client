@@ -771,3 +771,6 @@
 "Shuffle downloaded songs" = "Letöltött dalok keverése";
 "Use the download button on an album or playlist to listen without a connection." = "Kapcsolat nélküli hallgatáshoz használd az album vagy lejátszási lista letöltés gombját.";
 "Used %@" = "Felhasznált: %@";
+"Change" = "Módosítás";
+"Change server" = "Szerver módosítása";
+"or" = "vagy";

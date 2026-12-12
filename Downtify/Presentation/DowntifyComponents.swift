@@ -260,3 +260,38 @@ struct DowntifyChip: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
+
+/// Full-width pill button: brand fill when prominent, outlined otherwise.
+struct DowntifyPillButtonStyle: ButtonStyle {
+    var prominent: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        PillLabel(configuration: configuration, prominent: prominent)
+    }
+
+    private struct PillLabel: View {
+        let configuration: Configuration
+        let prominent: Bool
+        @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.downtifyPalette) private var palette
+
+        var body: some View {
+            configuration.label
+                .font(.body.weight(.bold))
+                .foregroundStyle(prominent ? palette.onBrand : Color.primary)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .padding(.horizontal, 16)
+                .background {
+                    if prominent {
+                        Capsule().fill(palette.brand)
+                    } else {
+                        Capsule().strokeBorder(DowntifyStyle.secondaryText, lineWidth: 1)
+                    }
+                }
+                .contentShape(Capsule())
+                .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
+                .scaleEffect(configuration.isPressed ? 0.98 : 1)
+                .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+        }
+    }
+}

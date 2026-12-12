@@ -771,3 +771,6 @@
 "Shuffle downloaded songs" = "Lecture aléatoire des titres téléchargés";
 "Use the download button on an album or playlist to listen without a connection." = "Utilisez le bouton de téléchargement d’un album ou d’une playlist pour écouter sans connexion.";
 "Used %@" = "Utilisé : %@";
+"Change" = "Modifier";
+"Change server" = "Changer de serveur";
+"or" = "ou";
