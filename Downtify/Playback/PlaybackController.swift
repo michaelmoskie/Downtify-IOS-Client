@@ -534,8 +534,16 @@ final class PlaybackController: ObservableObject {
             recoveryAttempts = 0
         }
         if isInterrupted {
-            resumeAfterInterruption = true
-            return
+            // iOS does not always report that an interruption ended, so an explicit play tries to take
+            // the session back. If another app or a call still holds it, keep the request for later.
+            do {
+                try audioSession.activate()
+            } catch {
+                resumeAfterInterruption = true
+                return
+            }
+            isInterrupted = false
+            resumeAfterInterruption = false
         }
         wantsPlayback = true
         if phase == .ended {

@@ -372,6 +372,31 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(fixture.engine.mediaResets, 1)
     }
 
+    /// #159: a missing interruption-ended notification must not leave Play doing nothing.
+    @MainActor
+    func testPlayTakesBackSessionWhenInterruptionNeverEnds() async throws {
+        let fixture = PlaybackFixture()
+        await fixture.controller.updateSession(deviceSession()) { [] }
+        let starts = expectation(description: "Initial playback")
+        fixture.engine.onPlay = { starts.fulfill() }
+        fixture.controller.replaceQueue([track("song")])
+        await fulfillment(of: [starts], timeout: 3)
+        fixture.engine.onPlay = nil
+        fixture.engine.onEvent?(.playing)
+
+        fixture.audio.onEvent?(.interruptionBegan)
+        fixture.audio.activationFails = true
+        fixture.controller.play()
+        XCTAssertEqual(fixture.controller.phase, .paused)
+        XCTAssertFalse(fixture.audio.active)
+
+        fixture.controller.pause()
+        fixture.audio.activationFails = false
+        fixture.controller.play()
+        XCTAssertTrue(fixture.audio.active)
+        XCTAssertNotEqual(fixture.controller.phase, .paused)
+    }
+
     @MainActor
     func testInvalidStreamAfterHandoffReloadsAtLastPositionAndStopsRetrying() async throws {
         let fixture = PlaybackFixture()
@@ -1944,7 +1969,11 @@ private final class LocalToneResolver: PlaybackStreamResolving, @unchecked Senda
 private final class TestAudioSession: PlaybackAudioSession {
     var onEvent: ((PlaybackAudioEvent) -> Void)?
     var active = false
-    func activate() throws { active = true }
+    var activationFails = false
+    func activate() throws {
+        if activationFails { throw PlaybackFailure.audioSession }
+        active = true
+    }
     func deactivate() { active = false }
 }
 
