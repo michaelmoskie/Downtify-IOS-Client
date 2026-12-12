@@ -375,7 +375,7 @@ struct CatalogSearchView: View {
                     switch catalog.finderAlbumState {
                     case .loaded(let details), .partial(let details, _):
                         songResults(details.tracks, queueAlbum: true)
-                    case .loading, .idle: ProgressView("Loading album…")
+                    case .loading, .idle: ProgressView("Loading album…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     case .empty: Text("No songs found.").foregroundStyle(.secondary)
                     }
@@ -410,7 +410,7 @@ struct CatalogSearchView: View {
                         } else {
                             songResults(details.topSongs)
                         }
-                    case .loading, .idle: ProgressView("Loading artist…")
+                    case .loading, .idle: ProgressView("Loading artist…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     case .empty: Text("Artist details are unavailable.").foregroundStyle(.secondary)
                     }
@@ -423,7 +423,7 @@ struct CatalogSearchView: View {
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
                         }
-                    case .loading: ProgressView("Loading artist albums…")
+                    case .loading: ProgressView("Loading artist albums…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     default: EmptyView()
                     }
@@ -468,7 +468,7 @@ struct CatalogSearchView: View {
         case .loaded(let tracks), .partial(let tracks, _):
             if tracks.isEmpty { Text("No songs found.").foregroundStyle(.secondary) }
             else { songResults(tracks, queueAlbum: true) }
-        case .loading, .idle: ProgressView("Loading album tracks…")
+        case .loading, .idle: ProgressView("Loading album tracks…").frame(maxWidth: .infinity)
         case .failed(let message), .unavailable(let message):
             VStack(alignment: .leading, spacing: 8) {
                 Text(message).foregroundStyle(.secondary)
