@@ -63,10 +63,17 @@ enum DowntifyUITestSupport {
 
     /// Opens the Library tab and switches to the Songs category, where track rows are listed.
     static func openLibrarySongs(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        element(app, "tab.library").tap()
+        let library = element(app, "tab.library")
+        XCTAssertTrue(library.waitForExistence(timeout: 15), "Library tab not visible", file: file, line: line)
+        library.tap()
         let songs = app.buttons["Songs"].firstMatch
         XCTAssertTrue(songs.waitForExistence(timeout: 15), "Songs category not visible", file: file, line: line)
         songs.tap()
+    }
+
+    /// Form rows below the fold don't exist until scrolled to.
+    static func scroll(_ app: XCUIApplication, to element: XCUIElement) {
+        for _ in 0..<6 where !element.waitForExistence(timeout: 1) { app.swipeUp() }
     }
 
     static func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {

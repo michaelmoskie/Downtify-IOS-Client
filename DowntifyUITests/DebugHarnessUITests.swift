@@ -20,6 +20,7 @@ final class DebugHarnessUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
         let themePicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        DowntifyUITestSupport.scroll(app, to: themePicker)
         XCTAssertTrue(themePicker.waitForExistence(timeout: 10))
         themePicker.tap()
         let redesign = app.buttons["Redesign"].firstMatch
@@ -63,6 +64,7 @@ final class DebugHarnessUITests: XCTestCase {
         drawer.tap()
         app.buttons["Settings"].firstMatch.tap()
         let restore = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        DowntifyUITestSupport.scroll(app, to: restore)
         XCTAssertTrue(restore.waitForExistence(timeout: 10))
         restore.tap()
         let original = app.buttons["Original"].firstMatch
@@ -294,7 +296,8 @@ final class DebugHarnessUITests: XCTestCase {
 
         app.buttons["Next track"].firstMatch.tap()
         XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.currentTrackID == "fixture-track-1" })
-        XCTAssertTrue(waitForLabel(of: upNext, toBe: "Nothing up next"), "up next label: \(upNext.label)")
+        XCTAssertTrue(waitForLabel(of: upNext, toBe: "Autoplay will continue with similar songs"),
+                      "up next label: \(upNext.label)")
         XCTAssertFalse(app.buttons["Next track"].firstMatch.isEnabled)
     }
 

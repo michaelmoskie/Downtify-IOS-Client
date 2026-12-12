@@ -43,6 +43,10 @@ struct LibraryHomeView: View {
     @State private var searchPath = NavigationPath()
 
     private var usesDrawer: Bool { palette.theme?.navigationStyle == "drawer" }
+    private var libraryTabTitle: LocalizedStringKey {
+        if usesDrawer { return "Your Library" }
+        return "Library"
+    }
 
     private var currentGrid: Bool { palette.redesign("library") ? redesignGrid : grid }
     private func toggleGrid() {
@@ -78,7 +82,7 @@ struct LibraryHomeView: View {
                     .searchable(text: $searchText, prompt: "Filter your library")
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("Library", systemImage: "books.vertical").accessibilityIdentifier("tab.library") }.tag(Tab.library)
+            .tabItem { Label(libraryTabTitle, systemImage: "books.vertical").accessibilityIdentifier("tab.library") }.tag(Tab.library)
 
             NavigationStack(path: $searchPath) {
                 browsePage(title: "Search") { searchContent }
