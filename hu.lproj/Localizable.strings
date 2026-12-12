@@ -765,3 +765,9 @@
 "Suggested artists" = "Javasolt előadók";
 "%lld hr %lld min" = "%lld ó %lld p";
 "%lld min" = "%lld p";
+"%@ free" = "%@ szabad";
+"Device storage" = "Eszköz tárhelye";
+"Downloaded songs" = "Letöltött dalok";
+"Shuffle downloaded songs" = "Letöltött dalok keverése";
+"Use the download button on an album or playlist to listen without a connection." = "Kapcsolat nélküli hallgatáshoz használd az album vagy lejátszási lista letöltés gombját.";
+"Used %@" = "Felhasznált: %@";

@@ -768,3 +768,9 @@
 "Suggested artists" = "Önerilen sanatçılar";
 "%lld hr %lld min" = "%lld sa %lld dk";
 "%lld min" = "%lld dk";
+"%@ free" = "%@ boş";
+"Device storage" = "Cihaz depolaması";
+"Downloaded songs" = "İndirilen şarkılar";
+"Shuffle downloaded songs" = "İndirilen şarkıları karıştır";
+"Use the download button on an album or playlist to listen without a connection." = "Bağlantı olmadan dinlemek için albüm ya da çalma listesindeki indirme düğmesini kullan.";
+"Used %@" = "Kullanılan %@";

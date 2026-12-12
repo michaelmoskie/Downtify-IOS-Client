@@ -765,3 +765,9 @@
 "Suggested artists" = "Artistes suggérés";
 "%lld hr %lld min" = "%lld h %lld min";
 "%lld min" = "%lld min";
+"%@ free" = "%@ disponibles";
+"Device storage" = "Stockage de l’appareil";
+"Downloaded songs" = "Titres téléchargés";
+"Shuffle downloaded songs" = "Lecture aléatoire des titres téléchargés";
+"Use the download button on an album or playlist to listen without a connection." = "Utilisez le bouton de téléchargement d’un album ou d’une playlist pour écouter sans connexion.";
+"Used %@" = "Utilisé : %@";

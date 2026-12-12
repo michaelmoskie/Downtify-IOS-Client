@@ -763,3 +763,9 @@
 "Suggested artists" = "Suggested artists";
 "%lld hr %lld min" = "%lld hr %lld min";
 "%lld min" = "%lld min";
+"%@ free" = "%@ free";
+"Device storage" = "Device storage";
+"Downloaded songs" = "Downloaded songs";
+"Shuffle downloaded songs" = "Shuffle downloaded songs";
+"Use the download button on an album or playlist to listen without a connection." = "Use the download button on an album or playlist to listen without a connection.";
+"Used %@" = "Used %@";
