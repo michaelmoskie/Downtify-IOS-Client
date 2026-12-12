@@ -163,34 +163,35 @@ struct CatalogSearchView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Browse all").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                browseTile("For You", symbol: "sparkles", color: 0x203562)
-                browseTile("Charts", symbol: "chart.line.uptrend.xyaxis", color: 0xE33600)
-                browseTile("Finder", symbol: "safari", color: 0x27866F)
-                browseTile("Similar", symbol: "waveform", color: 0x8863A8)
-                browseTile("Podcasts", symbol: "mic.fill", color: 0x006450)
-                browseTile("Downloads", symbol: "arrow.down.circle.fill", color: 0xB65B00)
+                browseTile("For You", symbol: "sparkles")
+                browseTile("Charts", symbol: "chart.line.uptrend.xyaxis")
+                browseTile("Finder", symbol: "safari")
+                browseTile("Similar", symbol: "waveform")
+                NavigationLink(value: LibraryContext.liked) { browseTileLabel("Liked songs", symbol: "heart.fill") }
+                    .buttonStyle(.plain)
+                browseTile("Podcasts", symbol: "mic.fill")
+                browseTile("Downloads", symbol: "arrow.down.circle.fill")
+                browseTile("Recently added", symbol: "clock.fill")
             }
         }
     }
 
-    private func tileColor(_ title: String, fallback: UInt32) -> UInt32 {
-        palette.theme?.browseColors?[title].flatMap { UInt32($0, radix: 16) } ?? fallback
+    private func browseTile(_ title: String, symbol: String) -> some View {
+        Button { onBrowse(title) } label: { browseTileLabel(title, symbol: symbol) }
+            .buttonStyle(.plain)
     }
 
-    private func browseTile(_ title: String, symbol: String, color: UInt32) -> some View {
-        Button { onBrowse(title) } label: {
+    private func browseTileLabel(_ title: String, symbol: String) -> some View {
             ZStack(alignment: .topLeading) {
-                DowntifyStyle.adaptive(light: tileColor(title, fallback: color), dark: tileColor(title, fallback: color))
+                palette.browseColor(title)
                 Text(LocalizedStringKey(title)).font(.headline).padding(12)
                 Image(systemName: symbol).font(.system(size: 42, weight: .bold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .offset(x: 8, y: 8).opacity(0.85)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(palette.browseTileText)
             .frame(height: 96)
             .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
     }
 
     private func searchCategory(_ title: LocalizedStringKey, category option: SearchCategory) -> some View {
