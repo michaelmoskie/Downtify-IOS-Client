@@ -771,3 +771,6 @@
 "Shuffle downloaded songs" = "Разбъркай изтеглените песни";
 "Use the download button on an album or playlist to listen without a connection." = "Използвай бутона за изтегляне на албум или плейлист, за да слушаш без връзка.";
 "Used %@" = "Използвано: %@";
+"Change" = "Промяна";
+"Change server" = "Смяна на сървъра";
+"or" = "или";

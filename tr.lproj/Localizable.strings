@@ -774,3 +774,6 @@
 "Shuffle downloaded songs" = "İndirilen şarkıları karıştır";
 "Use the download button on an album or playlist to listen without a connection." = "Bağlantı olmadan dinlemek için albüm ya da çalma listesindeki indirme düğmesini kullan.";
 "Used %@" = "Kullanılan %@";
+"Change" = "Değiştir";
+"Change server" = "Sunucuyu değiştir";
+"or" = "veya";
