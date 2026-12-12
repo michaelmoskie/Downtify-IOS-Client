@@ -1145,6 +1145,8 @@ private struct NowPlayingView: View {
                         }.accessibilityLabel("Lyrics earlier by half a second")
                         Text("\(lyricOffset, format: .number.precision(.fractionLength(1)))s")
                             .font(.caption.monospacedDigit())
+                            .lineLimit(1)
+                            .fixedSize()
                             .accessibilityIdentifier("lyrics.offsetValue")
                             .accessibilityLabel("Lyrics offset \(lyricOffset, format: .number.precision(.fractionLength(1))) seconds")
                         Button { setLyricOffset(lyricOffset + LyricsPresentation.offsetStep) } label: {
