@@ -178,6 +178,24 @@ final class DebugHarnessTests: XCTestCase {
         XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(recolored), recolored)
     }
 
+    func testSavedGreenRedesignCopyBecomesTeal() throws {
+        let redesign = try DowntifyTheme.bundled("redesign")
+        var green = redesign
+        green.accentLight = "14833B"; green.accentDark = "1ED760"
+        green.brandLight = "1DB954"; green.brandDark = "1DB954"
+        green.browseColors?["Finder"] = "27866F"
+        green.browseColors?["Podcasts"] = "006450"
+        green.colors = nil
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(green), redesign)
+        var earlierTeal = redesign
+        earlierTeal.accentLight = "0F766E"; earlierTeal.accentDark = "2DD4BF"
+        earlierTeal.brandLight = "14B8A6"; earlierTeal.brandDark = "14B8A6"
+        earlierTeal.browseColors?["Finder"] = "0E7490"
+        earlierTeal.browseColors?["Podcasts"] = "115E59"
+        earlierTeal.colors?["signInBackdrop"] = "115E59BF"
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(earlierTeal), redesign)
+    }
+
     func testBundledThemesCarryTheirOwnColors() throws {
         let redesign = try DowntifyTheme.bundled("redesign")
         // avatarBackground is left out on purpose: Redesign gives each name its own pastel color.

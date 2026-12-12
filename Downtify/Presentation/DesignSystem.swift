@@ -162,17 +162,34 @@ struct DowntifyTheme: Codable, Equatable {
         func isSubset(_ older: [String: String]?, of current: [String: String]?) -> Bool {
             (older ?? [:]).allSatisfy { current?[$0.key] == $0.value }
         }
+        let candidate = recoloringEarlierRedesign(saved)
         for name in ["original", "redesign"] {
             guard let current = try? bundled(name, bundle: bundle), current != saved else { continue }
             var stripped = current
-            stripped.colors = saved.colors
-            stripped.browseColors = saved.browseColors
-            if stripped == saved, isSubset(saved.colors, of: current.colors),
-               isSubset(saved.browseColors, of: current.browseColors) {
+            stripped.colors = candidate.colors
+            stripped.browseColors = candidate.browseColors
+            if stripped == candidate, isSubset(candidate.colors, of: current.colors),
+               isSubset(candidate.browseColors, of: current.browseColors) {
                 return current
             }
         }
         return saved
+    }
+
+    /// Earlier builds colored Redesign green, then a greener teal. A saved copy still carrying either takes
+    /// today's colors, so it keeps matching the bundled file.
+    private static func recoloringEarlierRedesign(_ saved: DowntifyTheme) -> DowntifyTheme {
+        let accents = [saved.accentLight, saved.accentDark, saved.brandLight ?? "", saved.brandDark ?? ""]
+        guard saved.name == "Redesign",
+              accents == ["14833B", "1ED760", "1DB954", "1DB954"] || accents == ["0F766E", "2DD4BF", "14B8A6", "14B8A6"]
+        else { return saved }
+        var theme = saved
+        theme.accentLight = "0E7490"; theme.accentDark = "22D3EE"
+        theme.brandLight = "06B6D4"; theme.brandDark = "06B6D4"
+        if ["27866F", "0E7490"].contains(theme.browseColors?["Finder"]) { theme.browseColors?["Finder"] = "0369A1" }
+        if ["006450", "115E59"].contains(theme.browseColors?["Podcasts"]) { theme.browseColors?["Podcasts"] = "155E75" }
+        if ["1A6B3DBF", "115E59BF"].contains(theme.colors?["signInBackdrop"]) { theme.colors?["signInBackdrop"] = "155E75BF" }
+        return theme
     }
 
     static func bundled(_ name: String, bundle: Bundle = .main) throws -> DowntifyTheme {

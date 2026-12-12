@@ -234,10 +234,10 @@ The on/off switch uses brand, the value shown while dragging uses elevated, and 
 
 | | Original | Redesign |
 | --- | --- | --- |
-| Accent | `17623E` / `72D9A0` | `14833B` / `1ED760` |
+| Accent | `17623E` / `72D9A0` | `0E7490` / `22D3EE` |
 | Background | `F2F3F5` / `141618` | `FFFFFF` / `121212` |
 | Surface | iOS grouped (`surfaceStyle: system`) | `F3F3F3` / `1E1E1E` |
-| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `1DB954`, `000000` |
+| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `06B6D4`, `000000` |
 | Cards | Radius 20, padding 16 | Radius 8, padding 16 |
 | Shelves | Grid | Carousel |
 | Navigation | iOS tab bar, large titles | Drawer, inline profile header |
