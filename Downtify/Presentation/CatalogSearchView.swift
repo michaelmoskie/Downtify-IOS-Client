@@ -13,6 +13,9 @@ struct CatalogSearchView: View {
     var deviceState: (CatalogSong) -> DeviceSaveState = { _ in .unavailable(.notInLibrary) }
     var onBrowse: (String) -> Void = { _ in }
 
+    /// Starts loading charts and Discover suggestions for the shelves under Browse.
+    var loadSuggestions: () -> Void = {}
+    @Environment(\.openURL) private var openURL
     @State private var recommended: [CatalogSong] = []
     @State private var recommendationSeeds: [String] = []
     @State private var recommendationsLoading = false
@@ -24,6 +27,8 @@ struct CatalogSearchView: View {
     private struct RecommendationRequest: Equatable {
         let session: DeviceSession?
         let generation: Int
+        /// Reloads once the server's capabilities arrive.
+        let supportsDiscover: Bool
     }
 
     private enum SearchCategory: String, CaseIterable {
@@ -46,7 +51,8 @@ struct CatalogSearchView: View {
          downloadState: @escaping (CatalogSong) -> ServerDownloadActionState = { _ in .idle },
          onAddToDevice: @escaping (CatalogSong) -> Void = { _ in },
          deviceState: @escaping (CatalogSong) -> DeviceSaveState = { _ in .unavailable(.notInLibrary) },
-         onBrowse: @escaping (String) -> Void = { _ in }) {
+         onBrowse: @escaping (String) -> Void = { _ in },
+         loadSuggestions: @escaping () -> Void = {}) {
         self.catalog = catalog
         self.library = library
         self.playback = playback
@@ -57,6 +63,7 @@ struct CatalogSearchView: View {
         self.onAddToDevice = onAddToDevice
         self.deviceState = deviceState
         self.onBrowse = onBrowse
+        self.loadSuggestions = loadSuggestions
     }
 
     /// Catalog albums on screen that may need a provider track count to be recognised as owned.
@@ -116,7 +123,7 @@ struct CatalogSearchView: View {
                 catalogResults
             } else if palette.redesign("search") {
                 browseShortcuts
-                recommendedSection
+                suggestions
             } else {
                 ContentUnavailableView("Search your music", systemImage: "magnifyingglass",
                                        description: Text("Search saved music and available catalog results."))
@@ -142,7 +149,9 @@ struct CatalogSearchView: View {
             catalog.search(normalizedQuery)
         }
         .onAppear { catalog.start() }
-        .task(id: RecommendationRequest(session: catalog.session, generation: recommendationGeneration)) {
+        .task(id: "\(catalog.policyGeneration):\(catalog.supportsDiscover == true)") { if palette.redesign("search") { loadSuggestions() } }
+        .task(id: RecommendationRequest(session: catalog.session, generation: recommendationGeneration,
+                                        supportsDiscover: catalog.supportsDiscover == true)) {
             guard palette.redesign("search") else { return }
             await loadRecommendations()
         }
@@ -714,6 +723,94 @@ struct CatalogSearchView: View {
                 serverDownloadButton(for: song)
             }
         }
+    }
+
+    @ViewBuilder private var suggestions: some View {
+        recommendedSection
+        let charts = loaded(catalog.chartsState)
+        let collections = [loaded(catalog.deezerCollectionsState), loaded(catalog.spotifyCollectionsState)].compactMap { $0 }
+        let suggestedArtists = loaded(catalog.discoverArtistsState)?.artists ?? []
+        let collectionAlbums = unique(collections.flatMap { $0.albums + $0.moreAlbums })
+        let playlists = unique((charts?.playlists ?? []) + collections.flatMap(\.playlists))
+        if !suggestedArtists.isEmpty {
+            suggestionShelf("Suggested artists") {
+                ForEach(suggestedArtists) { artist in
+                    NavigationLink { artistDetail(artist) } label: {
+                        RemoteArtworkCard(title: artist.name, subtitle: String(localized: "Artist"), imageURL: artist.coverURL,
+                                          round: true, symbol: "music.mic")
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        if !collectionAlbums.isEmpty {
+            suggestionShelf("Albums for you") { albumCards(collectionAlbums) }
+        }
+        if let tracks = charts?.tracks, !tracks.isEmpty {
+            suggestionShelf("Popular songs") {
+                ForEach(Array(tracks.enumerated()), id: \.element.id) { index, song in
+                    Button {
+                        playback.replaceQueue(tracks.map { PlaybackItem.resolving($0, in: library.tracks) }, startingAt: index)
+                    } label: {
+                        RemoteArtworkCard(title: song.title, subtitle: song.artists.isEmpty ? song.artist : song.artists.joined(separator: ", "),
+                                          imageURL: song.coverURL)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Plays this song")
+                }
+            }
+        }
+        if let albums = charts?.albums, !albums.isEmpty {
+            suggestionShelf("Popular albums") { albumCards(albums) }
+        }
+        if !playlists.isEmpty {
+            suggestionShelf("Playlists for you") {
+                ForEach(playlists) { playlist in
+                    Button {
+                        if let value = playlist.url, let url = URL(string: value), url.scheme?.lowercased() == "https" { openURL(url) }
+                    } label: {
+                        RemoteArtworkCard(title: playlist.name, subtitle: playlist.owner ?? "", imageURL: playlist.coverURL,
+                                          symbol: "music.note.list")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(playlist.url == nil)
+                    .accessibilityHint("Opens the playlist with its provider")
+                }
+            }
+        }
+        if let artists = charts?.artists, !artists.isEmpty {
+            suggestionShelf("Popular artists") {
+                ForEach(artists) { artist in
+                    NavigationLink { artistDetail(artist) } label: {
+                        RemoteArtworkCard(title: artist.name, subtitle: String(localized: "Artist"), imageURL: artist.coverURL,
+                                          round: true, symbol: "music.mic")
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        if catalog.chartsState == .loading || catalog.discoverArtistsState == .loading {
+            ProgressView("Loading suggestions…").frame(maxWidth: .infinity)
+        }
+    }
+
+    private func albumCards(_ albums: [CatalogAlbum]) -> some View {
+        ForEach(albums) { album in
+            NavigationLink { albumDetail(album) } label: {
+                RemoteArtworkCard(title: album.title, subtitle: album.artist, imageURL: album.coverURL, symbol: "opticaldisc")
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private func suggestionShelf<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) { content() }
+                    .padding(.horizontal, 16)
+            }
+            .padding(.horizontal, -16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, DowntifyStyle.Space.small)
     }
 
     private var linkResolver: some View {

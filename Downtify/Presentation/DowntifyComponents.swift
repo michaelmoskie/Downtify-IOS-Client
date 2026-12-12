@@ -138,3 +138,32 @@ struct CatalogCoverImage: View {
         .accessibilityHidden(true)
     }
 }
+
+/// Card for catalog results that carry a remote cover URL (charts, suggestions, collections).
+struct RemoteArtworkCard: View {
+    let title: String
+    let subtitle: String
+    let imageURL: String?
+    var round = false
+    var symbol = "music.note"
+    var size: CGFloat = 140
+
+    var body: some View {
+        VStack(alignment: round ? .center : .leading, spacing: 6) {
+            CatalogCoverImage(imageURL: imageURL, size: size, round: round, symbol: symbol)
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            if !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(DowntifyStyle.secondaryText)
+                    .lineLimit(2)
+            }
+        }
+        .frame(width: size, alignment: round ? .center : .leading)
+        .multilineTextAlignment(round ? .center : .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
