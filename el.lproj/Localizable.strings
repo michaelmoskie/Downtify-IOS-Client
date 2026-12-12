@@ -763,3 +763,5 @@
 "Popular artists" = "Δημοφιλείς καλλιτέχνες";
 "Popular songs" = "Δημοφιλή τραγούδια";
 "Suggested artists" = "Προτεινόμενοι καλλιτέχνες";
+"%lld hr %lld min" = "%lld ώ %lld λ";
+"%lld min" = "%lld λ";

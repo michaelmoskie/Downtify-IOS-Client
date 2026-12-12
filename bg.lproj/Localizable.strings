@@ -763,3 +763,5 @@
 "Popular artists" = "Популярни изпълнители";
 "Popular songs" = "Популярни песни";
 "Suggested artists" = "Предложени изпълнители";
+"%lld hr %lld min" = "%lld ч %lld мин";
+"%lld min" = "%lld мин";

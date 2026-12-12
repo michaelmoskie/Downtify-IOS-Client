@@ -1163,24 +1163,6 @@ private struct LibraryContextView: View {
     @State private var playlistNameDraft = ""
     @State private var selectedTrackIDs: Set<String> = []
 
-    private func collectionHero(_ tracks: [LibraryTrack]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TrackArtwork(track: tracks.first(where: \.hasCover), size: 220, playlistCover: playlist?.cover)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
-                if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
-                    NavigationLink(album.artist, value: LibraryContext.artist(artistID)).font(.subheadline.weight(.semibold))
-                } else { Text(album.artist).font(.subheadline.weight(.semibold)) }
-            } else if let owner = playlist?.owner, !owner.isEmpty {
-                Text(owner).font(.subheadline.weight(.semibold))
-            }
-            Text("\(tracks.count) songs").font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var playlist: LibraryPlaylist? {
         guard case .playlist(let name) = context else { return nil }
         return collections.playlist(named: name)
@@ -1195,110 +1177,15 @@ private struct LibraryContextView: View {
         }
     }
 
+    @State private var showsBarTitle = false
+
+    private var isAlbum: Bool { if case .album = context { true } else { false } }
+    private var isArtist: Bool { if case .artist = context { true } else { false } }
+
     var body: some View {
         let tracks = library.catalog.tracks(in: context, likedIDs: collections.likedIDs ?? [], playlist: playlist)
-        ScrollView {
-            VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
-                if palette.redesign("collection") {
-                    collectionHero(tracks)
-                }
-                if !palette.redesign("collection"), let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
-                    Text("By \(owner)").foregroundStyle(.secondary)
-                }
-                if !palette.redesign("collection"), case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
-                    if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
-                        NavigationLink(album.artist, value: LibraryContext.artist(artistID))
-                    } else {
-                        Text(album.artist).foregroundStyle(.secondary)
-                    }
-                }
-                if !palette.redesign("collection"), let cover = tracks.first(where: \.hasCover), playlist?.cover?.isEmpty != false {
-                    TrackArtwork(track: cover, size: 160)
-                } else if !palette.redesign("collection"), let cover = playlist?.cover, !cover.isEmpty {
-                    TrackArtwork(track: tracks.first(where: \.hasCover), size: 160, playlistCover: cover)
-                }
-                actions(tracks)
-                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
-                PlaylistMutationFeedbackRow()
-                status(tracks)
-                if case .artist(let id) = context {
-                    let albums = library.catalog.albums(for: id)
-                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
-                        NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
-                                                    serverDownloads: serverDownloads, catalog: catalog)
-                        } label: {
-                            Label("Find more albums", systemImage: "plus.circle")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    if !albums.isEmpty {
-                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        LibraryEntryList(entries: albums, grid: false)
-                    }
-                }
-                if !tracks.isEmpty {
-                    Text("Songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
-                                     onMoveToTrash: onMoveToTrash)
-                } else if let error = collections.actionError {
-                    Text(error).foregroundStyle(.secondary)
-                    Button("Dismiss") { collections.clearError() }
-                }
-            }
-            .padding(DowntifyStyle.Space.regular)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        }
-        .downtifyScrollEndClearance()
-        .refreshable {
-            async let music: Void = library.refresh()
-            async let lists: Void = collections.refresh()
-            _ = await (music, lists)
-        }
-        .navigationTitle(title)
-        .background {
-            if palette.redesign("collection") {
-                LinearGradient(colors: [artworkTint ?? palette.elevated, palette.background, palette.background],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            } else { palette.background.ignoresSafeArea() }
-        }
-        .task(id: "\(tracks.first(where: \.hasCover)?.id ?? ""):\(palette.redesign("collection"))") {
-            artworkTint = nil
-            if palette.redesign("collection"), let cover = tracks.first(where: \.hasCover),
-               let image = await artworkLoader.image(for: cover, size: 150), !Task.isCancelled {
-                artworkTint = ArtworkThemeTint.color(from: image)
-            }
-        }
-        .toolbar {
-            if canEditTracks || canRenamePlaylist {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        if canRenamePlaylist {
-                            Button("Rename Playlist", systemImage: "pencil") {
-                                playlistNameDraft = playlist?.name ?? ""
-                                playlistSheet = .rename
-                            }
-                        }
-                        if canEditTracks {
-                            Button("Add Tracks", systemImage: "plus") {
-                                selectedTrackIDs = []
-                                playlistSheet = .addTracks
-                            }
-                            Button("Remove Track Occurrence", systemImage: "minus.circle") {
-                                playlistSheet = .removeOccurrence
-                            }
-                            Button("Reorder Tracks", systemImage: "arrow.up.arrow.down") {
-                                playlistSheet = .reorder
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "pencil.and.list")
-                    }
-                    .accessibilityLabel("Edit playlist")
-                }
-            }
+        Group {
+            if palette.redesign("collection") { redesignPage(tracks) } else { standardPage(tracks) }
         }
         .sheet(item: $playlistSheet) { sheet in
             if let playlist {
@@ -1390,9 +1277,355 @@ private struct LibraryContextView: View {
         }
     }
 
+    private func standardPage(_ tracks: [LibraryTrack]) -> some View {
+        ScrollView {
+            VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
+                if let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
+                    Text("By \(owner)").foregroundStyle(.secondary)
+                }
+                if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
+                    if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
+                        NavigationLink(album.artist, value: LibraryContext.artist(artistID))
+                    } else {
+                        Text(album.artist).foregroundStyle(.secondary)
+                    }
+                }
+                if let cover = tracks.first(where: \.hasCover), playlist?.cover?.isEmpty != false {
+                    TrackArtwork(track: cover, size: 160)
+                } else if let cover = playlist?.cover, !cover.isEmpty {
+                    TrackArtwork(track: tracks.first(where: \.hasCover), size: 160, playlistCover: cover)
+                }
+                actions(tracks)
+                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                PlaylistMutationFeedbackRow()
+                status(tracks)
+                if case .artist(let id) = context {
+                    let albums = library.catalog.albums(for: id)
+                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
+                        NavigationLink {
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                                                    serverDownloads: serverDownloads, catalog: catalog)
+                        } label: {
+                            Label("Find more albums", systemImage: "plus.circle")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    if !albums.isEmpty {
+                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        LibraryEntryList(entries: albums, grid: false)
+                    }
+                }
+                if !tracks.isEmpty {
+                    Text("Songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
+                                     onMoveToTrash: onMoveToTrash)
+                } else if let error = collections.actionError {
+                    Text(error).foregroundStyle(.secondary)
+                    Button("Dismiss") { collections.clearError() }
+                }
+            }
+            .padding(DowntifyStyle.Space.regular)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        .downtifyScrollEndClearance()
+        .refreshable {
+            async let music: Void = library.refresh()
+            async let lists: Void = collections.refresh()
+            _ = await (music, lists)
+        }
+        .navigationTitle(title)
+        .background(palette.background.ignoresSafeArea())
+        .toolbar {
+            if canEditTracks || canRenamePlaylist {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        playlistEditButtons
+                    } label: {
+                        Image(systemName: "pencil.and.list")
+                    }
+                    .accessibilityLabel("Edit playlist")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var playlistEditButtons: some View {
+        if canRenamePlaylist {
+            Button("Rename Playlist", systemImage: "pencil") {
+                playlistNameDraft = playlist?.name ?? ""
+                playlistSheet = .rename
+            }
+        }
+        if canEditTracks {
+            Button("Add Tracks", systemImage: "plus") {
+                selectedTrackIDs = []
+                playlistSheet = .addTracks
+            }
+            Button("Remove Track Occurrence", systemImage: "minus.circle") {
+                playlistSheet = .removeOccurrence
+            }
+            Button("Reorder Tracks", systemImage: "arrow.up.arrow.down") {
+                playlistSheet = .reorder
+            }
+        }
+    }
+
+    /// Cover-tinted header, large artwork, byline and a "kind · year · songs · length" line; the bar title fades in
+    /// once the header scrolls away.
+    private func redesignPage(_ tracks: [LibraryTrack]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DowntifyStyle.Space.regular) {
+                header(tracks)
+                redesignActions(tracks)
+                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                PlaylistMutationFeedbackRow()
+                status(tracks)
+                if !tracks.isEmpty {
+                    if isArtist {
+                        Text("Popular").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    }
+                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
+                                     onMoveToTrash: onMoveToTrash, showsArtwork: !isAlbum)
+                } else if let error = collections.actionError {
+                    Text(error).foregroundStyle(.secondary)
+                    Button("Dismiss") { collections.clearError() }
+                }
+                if case .artist(let id) = context {
+                    let albums = library.catalog.albums(for: id)
+                    if !albums.isEmpty {
+                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                            .padding(.top, DowntifyStyle.Space.small)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(alignment: .top, spacing: 14) {
+                                ForEach(albums) { album in
+                                    NavigationLink(value: album.context) { ShelfCard(entry: album, size: 140) }
+                                        .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, DowntifyStyle.Space.regular)
+                        }
+                        .padding(.horizontal, -DowntifyStyle.Space.regular)
+                    }
+                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
+                        NavigationLink {
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                                                    serverDownloads: serverDownloads, catalog: catalog)
+                        } label: {
+                            Label("Find more albums", systemImage: "plus.circle")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 36)
+                                .overlay(Capsule().strokeBorder(DowntifyStyle.secondaryText, lineWidth: 1))
+                                .frame(minHeight: DowntifyStyle.minimumControlSize)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, DowntifyStyle.Space.regular)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        .coordinateSpace(name: "collection")
+        .onPreferenceChange(CollectionHeaderBottomKey.self) { bottom in
+            let shows = bottom < 40
+            if shows != showsBarTitle { withAnimation(.easeInOut(duration: 0.2)) { showsBarTitle = shows } }
+        }
+        .downtifyScrollEndClearance()
+        .refreshable {
+            async let music: Void = library.refresh()
+            async let lists: Void = collections.refresh()
+            _ = await (music, lists)
+        }
+        .background(alignment: .top) {
+            LinearGradient(colors: [(artworkTint ?? palette.elevated).opacity(0.95), palette.background],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 440)
+                .ignoresSafeArea(edges: .top)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(showsBarTitle ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(artworkTint ?? palette.background, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(verbatim: title).font(.headline).lineLimit(1).opacity(showsBarTitle ? 1 : 0)
+                    .accessibilityHidden(!showsBarTitle)
+            }
+        }
+        .artworkTint(for: tracks.first(where: \.hasCover), into: $artworkTint)
+    }
+
+    @ViewBuilder
+    private func header(_ tracks: [LibraryTrack]) -> some View {
+        let size: CGFloat = isArtist ? 200 : 232
+        VStack(alignment: .leading, spacing: 8) {
+            Group {
+                if case .liked = context {
+                    LikedSongsArtwork(size: size)
+                } else if let cover = playlist?.cover, !cover.isEmpty {
+                    TrackArtwork(track: tracks.first(where: \.hasCover), size: size, playlistCover: cover)
+                } else if let cover = tracks.first(where: \.hasCover) {
+                    TrackArtwork(track: cover, size: size)
+                        .clipShape(isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))
+                } else {
+                    Image(systemName: isArtist ? "music.mic" : "music.note.list")
+                        .font(.system(size: size * 0.3))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .frame(width: size, height: size)
+                        .background(palette.elevated, in: isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))
+                }
+            }
+            .shadow(color: palette.color("collectionArtworkShadow", default: .black.opacity(0.3)), radius: 18, y: 10)
+            .frame(maxWidth: .infinity)
+            .padding(.top, DowntifyStyle.Space.small)
+            .padding(.bottom, DowntifyStyle.Space.small)
+            .accessibilityHidden(true)
+
+            Text(verbatim: title)
+                .font(isArtist ? .largeTitle.bold() : .title.bold())
+                .lineLimit(3)
+                .accessibilityAddTraits(.isHeader)
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: CollectionHeaderBottomKey.self,
+                                           value: proxy.frame(in: .named("collection")).maxY)
+                })
+            byline(tracks)
+            Text(verbatim: metadata(tracks))
+                .font(.subheadline)
+                .foregroundStyle(DowntifyStyle.secondaryText)
+        }
+    }
+
+    @ViewBuilder
+    private func byline(_ tracks: [LibraryTrack]) -> some View {
+        if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
+            HStack(spacing: 8) {
+                Image(systemName: "person.crop.circle.fill").foregroundStyle(DowntifyStyle.secondaryText)
+                if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
+                    NavigationLink(value: LibraryContext.artist(artistID)) {
+                        Text(verbatim: album.artist).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(verbatim: album.artist).font(.subheadline.weight(.bold))
+                }
+            }
+        } else if let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
+            Text("By \(owner)").font(.subheadline.weight(.bold))
+        }
+    }
+
+    private func metadata(_ tracks: [LibraryTrack]) -> String {
+        let kind: String = switch context {
+        case .album: String(localized: "Album")
+        case .artist: String(localized: "Artist")
+        case .playlist, .liked: String(localized: "Playlist")
+        }
+        var parts = [kind]
+        if isAlbum, let year = tracks.first(where: { !$0.year.isEmpty })?.year { parts.append(String(year.prefix(4))) }
+        if !tracks.isEmpty {
+            parts.append(tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(Int(tracks.count)) songs"))
+            let minutes = Int(tracks.reduce(0) { $0 + max(0, $1.duration) } / 60)
+            if minutes > 0 {
+                parts.append(minutes >= 60 ? String(localized: "\(Int(minutes / 60)) hr \(Int(minutes % 60)) min")
+                                           : String(localized: "\(Int(minutes)) min"))
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Pin, download and "…" on the left; shuffle and the large play button on the right.
+    private func redesignActions(_ tracks: [LibraryTrack]) -> some View {
+        let onDevice = Set(downloads.currentDownloads.filter { $0.state == .ready }.map(\.track.id))
+        let allOnDevice = !tracks.isEmpty && tracks.allSatisfy { onDevice.contains($0.id) }
+        return HStack(spacing: 18) {
+            if let playlist, playlist.favorite != nil {
+                let favorite = collections.effectiveFavorite(playlist)
+                Button {
+                    Task { await collections.toggleFavorite(playlist.name) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: favorite ? "pin.circle.fill" : "pin.circle")
+                            .font(.title)
+                            .foregroundStyle(favorite ? palette.accent : DowntifyStyle.secondaryText)
+                        if collections.hasPendingFavorite(playlist.name) {
+                            Text("Queued").font(.caption)
+                        }
+                    }
+                    .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .disabled(collections.mutationBusy)
+                .accessibilityLabel(favorite ? String(localized: "Remove playlist from favorites") : String(localized: "Favorite playlist"))
+                .accessibilityValue(collections.hasPendingFavorite(playlist.name) ? String(localized: "Queued") : "")
+            }
+            if !tracks.isEmpty {
+                Button { if !allOnDevice { confirmingDownload = true } } label: {
+                    Image(systemName: allOnDevice ? "arrow.down.circle.fill" : "arrow.down.circle")
+                        .font(.title)
+                        .foregroundStyle(allOnDevice ? palette.accent : DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(allOnDevice ? String(localized: "Downloaded to this device") : String(localized: "Add Songs to Device"))
+            }
+            // An empty playlist still needs Rename and Add Tracks, so the menu stays when it can edit.
+            if !tracks.isEmpty || canRenamePlaylist || canEditTracks {
+                Menu {
+                    if !tracks.isEmpty {
+                        Button("Add songs to queue", systemImage: "text.append") { playback.append(tracks) }
+                        Button(String(localized: "Add Songs to Device"), systemImage: "arrow.down.to.line.circle") { confirmingDownload = true }
+                    }
+                    if canRenamePlaylist || canEditTracks {
+                        Section("Edit playlist") { playlistEditButtons }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .accessibilityLabel("Collection actions")
+            }
+            Spacer(minLength: 0)
+            if !tracks.isEmpty {
+                Button {
+                    collections.record(context)
+                    playback.replaceQueue(tracks, startingAt: Int.random(in: tracks.indices))
+                    playback.setShuffle(true)
+                } label: {
+                    Image(systemName: "shuffle")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Shuffle songs")
+                NowPlayingReader { nowPlaying in
+                    let isCurrent = tracks.contains(where: nowPlaying.isCurrent)
+                    DowntifyPlayButton(isPlaying: isCurrent && nowPlaying.isPlaying) {
+                        if isCurrent {
+                            playback.togglePlayback()
+                        } else {
+                            collections.record(context)
+                            playback.setShuffle(false)
+                            playback.replaceQueue(tracks)
+                        }
+                    }
+                    .accessibilityIdentifier("collection.play")
+                }
+            }
+        }
+    }
+
     private func actions(_ tracks: [LibraryTrack]) -> some View {
         HStack {
-            if !tracks.isEmpty && !palette.redesign("collection") {
+            if !tracks.isEmpty {
                 Button("Play", systemImage: "play.fill") {
                     collections.record(context)
                     playback.setShuffle(false)
@@ -1432,26 +1665,6 @@ private struct LibraryContextView: View {
                     Image(systemName: "ellipsis.circle").downtifyControlTarget()
                 }
                 .accessibilityLabel("Collection actions")
-            }
-            if !tracks.isEmpty && palette.redesign("collection") {
-                Spacer()
-                Button {
-                    collections.record(context)
-                    playback.replaceQueue(tracks, startingAt: Int.random(in: tracks.indices))
-                    playback.setShuffle(true)
-                } label: { Image(systemName: "shuffle").font(.title3).downtifyControlTarget() }
-                .accessibilityLabel("Shuffle songs")
-                Button {
-                    collections.record(context)
-                    playback.setShuffle(false)
-                    playback.replaceQueue(tracks)
-                } label: {
-                    Image(systemName: "play.fill").font(.title3.bold())
-                        .foregroundStyle(palette.onBrand)
-                        .frame(width: 56, height: 56)
-                        .background(palette.brand, in: Circle())
-                }
-                .accessibilityLabel("Play")
             }
         }
     }
@@ -1551,6 +1764,11 @@ private struct ArtistCatalogAlbumsView: View {
             isLoading = false
         }
     }
+}
+
+private struct CollectionHeaderBottomKey: PreferenceKey {
+    static let defaultValue: CGFloat = .infinity
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = min(value, nextValue()) }
 }
 
 private enum PlaylistEditingSheet: String, Identifiable {
@@ -1976,16 +2194,14 @@ private struct LibraryTrackList: View {
     let context: LibraryContext?
     let playback: PlaybackController
     var onMoveToTrash: ((LibraryTrack) -> Void)? = nil
+    /// Album pages in the redesigned layout leave artwork off each row, as every song shares the album cover.
+    var showsArtwork = true
     @EnvironmentObject private var collections: LibraryCollectionsModel
     @EnvironmentObject private var downloads: OfflineDownloads
     @Environment(\.downtifyPalette) private var palette
     @State private var downloadMessage: LocalizedStringKey?
     @State private var playlistTrack: LibraryTrack?
 
-    private var isAlbumContext: Bool {
-        if case .album = context { return true }
-        return false
-    }
 
     private var canAddToPlaylists: Bool {
         !EditablePlaylists.sorted(collections.playlists, supportsEditing: collections.supportsPlaylistEditing).isEmpty
@@ -2017,7 +2233,7 @@ private struct LibraryTrackList: View {
                             playback.replaceQueue(tracks, startingAt: index)
                         } label: {
                             TrackRow(track: track, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying,
-                                     showsArtwork: !(palette.redesign("collection") && isAlbumContext))
+                                     showsArtwork: showsArtwork)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(track.accessibleMetadata))
