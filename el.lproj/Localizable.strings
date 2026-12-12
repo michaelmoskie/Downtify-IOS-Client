@@ -779,3 +779,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Θέμα Redesign: νέα εμφάνιση στις λήψεις, και η βιβλιοθήκη μπορεί να δείχνει μόνο τη μουσική που έχετε κατεβάσει";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Θέμα Redesign: η σύνδεση γίνεται σε δύο βήματα και οι ρυθμίσεις δείχνουν τον λογαριασμό σας";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Θέμα Redesign: οι λήψεις βρίσκονται στην αρχική και οι σελίδες του μενού ανοίγουν στην τρέχουσα καρτέλα";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Διορθώθηκε: το άνοιγμα των Podcasts μπορούσε να κλείσει την εφαρμογή στο iPad ή να μείνει στον έλεγχο σύνδεσης";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Διορθώθηκε: η Αναπαραγωγή μπορούσε να μην κάνει τίποτα μετά από διακοπή από άλλη εφαρμογή ή κλήση";
+"Fixed: loading indicators in Search are centered" = "Διορθώθηκε: οι ενδείξεις φόρτωσης στην Αναζήτηση είναι κεντραρισμένες";
+"Fixed: the lyrics timing value no longer wraps" = "Διορθώθηκε: η τιμή συγχρονισμού των στίχων δεν αναδιπλώνεται πια";
+"Contributors" = "Συνεισφέροντες";

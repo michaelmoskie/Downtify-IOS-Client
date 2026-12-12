@@ -779,3 +779,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Тема Redesign: изтеглянията имат нов вид, а библиотеката може да показва само изтеглената музика";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Тема Redesign: влизането става в две стъпки, а настройките показват профила ви";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Тема Redesign: изтеглянията са на началния екран, а страниците от менюто се отварят в текущия раздел";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Поправено: отварянето на подкастите можеше да срине приложението на iPad или да остане на проверка на връзката";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Поправено: „Пускане“ можеше да не прави нищо, след като друго приложение или обаждане прекъсне възпроизвеждането";
+"Fixed: loading indicators in Search are centered" = "Поправено: индикаторите за зареждане в търсенето са центрирани";
+"Fixed: the lyrics timing value no longer wraps" = "Поправено: стойността за синхронизиране на текста вече не се пренася на нов ред";
+"Contributors" = "Сътрудници";

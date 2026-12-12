@@ -782,3 +782,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Redesign teması: İndirilenler yenilendi ve Kitaplığınız yalnızca indirilen müzikleri gösterebiliyor";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Redesign teması: oturum açma iki adımda ve Ayarlar hesabınızı gösteriyor";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Redesign teması: İndirilenler Ana Sayfa'da ve menüdeki sayfalar geçerli sekmede açılıyor";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Düzeltildi: Podcast'leri açmak iPad'de uygulamayı çökertebiliyor veya bağlantı denetiminde takılabiliyordu";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Düzeltildi: Başka bir uygulama veya arama çalmayı kestikten sonra Çal düğmesi tepki vermeyebiliyordu";
+"Fixed: loading indicators in Search are centered" = "Düzeltildi: Arama'daki yükleme göstergeleri ortalandı";
+"Fixed: the lyrics timing value no longer wraps" = "Düzeltildi: Şarkı sözü zamanlama değeri artık alt satıra geçmiyor";
+"Contributors" = "Katkıda bulunanlar";

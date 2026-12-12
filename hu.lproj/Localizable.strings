@@ -779,3 +779,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Redesign téma: megújultak a letöltések, és a könyvtár csak a letöltött zenét is tudja mutatni";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Redesign téma: a bejelentkezés két lépésből áll, a beállítások pedig mutatják a fiókot";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Redesign téma: a letöltések a kezdőlapon vannak, a menü oldalai pedig az aktuális lapon nyílnak meg";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Javítva: a Podcastok megnyitása iPaden összeomlást okozhatott, vagy megakadt a kapcsolat ellenőrzésénél";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Javítva: a Lejátszás néha nem csinált semmit, miután egy másik app vagy hívás megszakította a lejátszást";
+"Fixed: loading indicators in Search are centered" = "Javítva: a keresés betöltésjelzői középre kerültek";
+"Fixed: the lyrics timing value no longer wraps" = "Javítva: a dalszöveg időzítésének értéke már nem törik új sorba";
+"Contributors" = "Közreműködők";
