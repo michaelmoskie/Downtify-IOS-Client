@@ -748,3 +748,7 @@
 "This song is on a different server." = "Тази песен е на друг сървър.";
 "This song isn't available in your library." = "Тази песен не е налична във вашата библиотека.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Споделяне на песен: докоснете Споделяне в менюто на песен или в Сега свири, а приятел на вашия сървър може да докосне връзката, за да отвори приложението и да я пусне";
+"Album · %@" = "Албум · %@";
+"On this device" = "На това устройство";
+"Pinned" = "Закачено";
+"Playlist · %@" = "Плейлист · %@";

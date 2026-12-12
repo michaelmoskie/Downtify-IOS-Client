@@ -751,3 +751,7 @@
 "This song is on a different server." = "Bu şarkı farklı bir sunucuda.";
 "This song isn't available in your library." = "Bu şarkı kitaplığınızda mevcut değil.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Şarkı paylaş: Bir şarkının menüsünde veya Şimdi Çalıyor ekranında Paylaş'a dokunun; sunucunuzdaki bir arkadaşınız bağlantıya dokunarak uygulamayı açıp şarkıyı çalabilir";
+"Album · %@" = "Albüm · %@";
+"On this device" = "Bu cihazda";
+"Pinned" = "Sabitlendi";
+"Playlist · %@" = "Çalma listesi · %@";

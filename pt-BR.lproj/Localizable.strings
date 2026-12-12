@@ -748,3 +748,7 @@
 "This song is on a different server." = "Esta música está em outro servidor.";
 "This song isn't available in your library." = "Esta música não está disponível na sua biblioteca.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Compartilhar uma música: toque em Compartilhar no menu de uma música ou em Tocando agora, e um amigo no seu servidor pode tocar no link para abrir o app e reproduzi-la";
+"Album · %@" = "Álbum · %@";
+"On this device" = "Neste dispositivo";
+"Pinned" = "Fixada";
+"Playlist · %@" = "Playlist · %@";

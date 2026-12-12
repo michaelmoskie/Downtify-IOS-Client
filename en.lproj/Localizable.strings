@@ -746,3 +746,7 @@
 "This song is on a different server." = "This song is on a different server.";
 "This song isn't available in your library." = "This song isn't available in your library.";
 "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it" = "Share a song: tap Share in a song's menu or in Now Playing, and a friend on your server can tap the link to open the app and play it";
+"Album · %@" = "Album · %@";
+"On this device" = "On this device";
+"Pinned" = "Pinned";
+"Playlist · %@" = "Playlist · %@";

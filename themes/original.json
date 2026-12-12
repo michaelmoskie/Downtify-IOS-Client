@@ -21,5 +21,11 @@
   "navigationStyle": "system",
   "headerStyle": "system",
   "recentStyle": "shelf",
-  "playerStyle": "standard"
+  "playerStyle": "standard",
+  "browseColors": {
+    "For You": "203562"
+  },
+  "colors": {
+    "browseTileText": "FFFFFF"
+  }
 }

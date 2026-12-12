@@ -1,0 +1,140 @@
+import SwiftUI
+import UIKit
+
+/// Purple gradient heart used for Liked Songs, matching the familiar streaming-app tile.
+struct LikedSongsArtwork: View {
+    let size: CGFloat
+    @Environment(\.downtifyPalette) private var palette
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: max(4, size * 0.04), style: .continuous)
+            .fill(LinearGradient(colors: [palette.color("likedSongsStart", default: palette.brand),
+                                          palette.color("likedSongsEnd", default: palette.accent)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: size * 0.36, weight: .bold))
+                    .foregroundStyle(palette.color("likedSongsSymbol", default: palette.onBrand))
+            }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+struct LibraryEntryArtwork: View {
+    let entry: LibraryBrowseEntry
+    let size: CGFloat
+    @Environment(\.downtifyPalette) private var palette
+
+    private var isArtist: Bool { if case .artist = entry.context { true } else { false } }
+
+    var body: some View {
+        Group {
+            if case .liked = entry.context {
+                LikedSongsArtwork(size: size)
+            } else if entry.artwork != nil || entry.playlistCover?.isEmpty == false {
+                TrackArtwork(track: entry.artwork, size: size, playlistCover: entry.playlistCover)
+                    .clipShape(isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.32))
+                    .foregroundStyle(DowntifyStyle.secondaryText)
+                    .frame(width: size, height: size)
+                    .background(palette.elevated, in: isArtist ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 4)))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var symbol: String {
+        switch entry.context {
+        case .artist: "music.mic"
+        case .album: "opticaldisc"
+        case .playlist: "music.note.list"
+        case .liked: "heart.fill"
+        }
+    }
+}
+
+extension LibraryBrowseEntry {
+    var isArtist: Bool { if case .artist = context { true } else { false } }
+
+    /// "Album · Artist", "Playlist · Owner", "Artist" — the kind of item and who made it.
+    var kindSubtitle: String {
+        let songs = count == 1 ? String(localized: "1 song") : String(localized: "\(count) songs")
+        switch context {
+        case .album: return artist.isEmpty ? String(localized: "Album") : String(localized: "Album · \(artist)")
+        case .artist: return String(localized: "Artist")
+        case .playlist: return artist.isEmpty ? String(localized: "Playlist · \(songs)") : String(localized: "Playlist · \(artist)")
+        case .liked: return String(localized: "Playlist · \(songs)")
+        }
+    }
+}
+
+/// One row of the Your Library list: artwork, title and "kind · owner".
+struct LibraryListRow: View {
+    let entry: LibraryBrowseEntry
+    var isPinned = false
+    var isOnDevice = false
+    @Environment(\.downtifyPalette) private var palette
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LibraryEntryArtwork(entry: entry, size: 60)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.title)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if isPinned {
+                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(palette.accent)
+                            .accessibilityLabel("Pinned")
+                    }
+                    if isOnDevice {
+                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                            .accessibilityLabel("On this device")
+                    }
+                    Text(entry.kindSubtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Remote cover image (https only) with a symbol placeholder; square or round.
+struct CatalogCoverImage: View {
+    let imageURL: String?
+    var size: CGFloat
+    var round = false
+    var symbol = "music.note"
+    @Environment(\.downtifyPalette) private var palette
+
+    private var url: URL? {
+        guard let imageURL, let url = URL(string: imageURL), url.scheme?.lowercased() == "https" else { return nil }
+        return url
+    }
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFill()
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: size * 0.3))
+                    .foregroundStyle(DowntifyStyle.secondaryText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(palette.elevated)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: max(4, size * 0.04), style: .continuous)))
+        .accessibilityHidden(true)
+    }
+}
