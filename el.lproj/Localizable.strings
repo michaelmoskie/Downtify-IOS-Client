@@ -765,3 +765,9 @@
 "Suggested artists" = "Προτεινόμενοι καλλιτέχνες";
 "%lld hr %lld min" = "%lld ώ %lld λ";
 "%lld min" = "%lld λ";
+"%@ free" = "%@ ελεύθερα";
+"Device storage" = "Αποθηκευτικός χώρος συσκευής";
+"Downloaded songs" = "Ληφθέντα τραγούδια";
+"Shuffle downloaded songs" = "Τυχαία αναπαραγωγή ληφθέντων τραγουδιών";
+"Use the download button on an album or playlist to listen without a connection." = "Χρησιμοποίησε το κουμπί λήψης σε άλμπουμ ή λίστα για να ακούς χωρίς σύνδεση.";
+"Used %@" = "Σε χρήση: %@";

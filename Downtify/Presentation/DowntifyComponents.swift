@@ -236,3 +236,27 @@ struct DowntifyPlayButton: View {
         .accessibilityLabel(isPlaying ? String(localized: "Pause") : String(localized: "Play"))
     }
 }
+
+/// Rounded filter chip. The selected chip is filled with the theme's brand color.
+struct DowntifyChip: View {
+    let title: LocalizedStringKey
+    var isSelected = false
+    let action: () -> Void
+    @Environment(\.downtifyPalette) private var palette
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 34)
+                .foregroundStyle(isSelected ? palette.onBrand : Color.primary)
+                .background(isSelected ? palette.brand : palette.elevated, in: Capsule())
+                .frame(minHeight: DowntifyStyle.minimumControlSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
