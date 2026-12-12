@@ -58,5 +58,11 @@
   "equalizerHandleLight": "FFB300",
   "equalizerHandleDark": "FFD54F",
   "equalizerGridLight": "5C6BC0",
-  "equalizerGridDark": "9FA8DA"
+  "equalizerGridDark": "9FA8DA",
+  "colors": {
+    "likedSongsStart": "450AF5",
+    "likedSongsEnd": "8F8FE6",
+    "playerCard": "FFFFFF14",
+    "lyricsInactive": "5A5A5A/A0A0A0"
+  }
 }

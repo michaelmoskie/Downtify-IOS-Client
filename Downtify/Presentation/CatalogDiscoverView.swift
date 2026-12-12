@@ -28,6 +28,7 @@ struct CatalogDiscoverView: View {
     @State private var isSearching = false
     @State private var pendingAlbumAdd: PendingAlbumAdd?
     @FocusState private var finderFocused: Bool
+    @FocusState private var similarFocused: Bool
 
     private enum Section: String, CaseIterable, Identifiable {
         case finder = "Finder", discover = "For You", charts = "Charts", similar = "Similar"
@@ -69,7 +70,7 @@ struct CatalogDiscoverView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { finderFocused = false }
+                Button("Done") { finderFocused = false; similarFocused = false }
             }
         }
         .onAppear(perform: loadInitial)
@@ -335,7 +336,9 @@ struct CatalogDiscoverView: View {
             heroCard(title: "Keep the music going", subtitle: "Start with an artist or track and find a radio-style list of similar songs.", symbol: "waveform.path")
             HStack {
                 TextField("Artist", text: $similarArtist).textFieldStyle(.roundedBorder).accessibilityLabel("Similar artist")
+                    .focused($similarFocused).submitLabel(.search).onSubmit(loadSimilar)
                 TextField("Track", text: $similarTrack).textFieldStyle(.roundedBorder).accessibilityLabel("Similar track")
+                    .focused($similarFocused).submitLabel(.search).onSubmit(loadSimilar)
             }
             Button { loadSimilar() } label: { Label("Find similar tracks", systemImage: "waveform") }.buttonStyle(.borderedProminent)
                 .disabled(similarArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && similarTrack.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -538,6 +541,7 @@ struct CatalogDiscoverView: View {
 
     private func searchFinder() {
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        finderFocused = false
         isSearching = true
         catalog.searchFinder(query)
     }
@@ -582,7 +586,9 @@ struct CatalogDiscoverView: View {
         }
     }
 
+    /// Dismisses the keyboard first so the result list can scroll.
     private func loadSimilar() {
+        similarFocused = false
         catalog.loadSimilar(artist: similarArtist.trimmingCharacters(in: .whitespacesAndNewlines),
                             track: similarTrack.trimmingCharacters(in: .whitespacesAndNewlines))
     }

@@ -89,6 +89,7 @@ patterns = (
     r'(?:sectionHeader|sectionHeading|emptyMessage|heroCard|openProviderButton|aboutSectionHeader)\(\s*(?:title:\s*)?"((?:[^"\\]|\\.)*)"',
     r'openProviderButton\([^\n]*?label:\s*"((?:[^"\\]|\\.)*)"',
     r'\b(?:detail|subtitle):\s*"((?:[^"\\]|\\.)*)"',
+    r'suggestionShelf\(\s*"((?:[^"\\]|\\.)*)"',
     r'DowntifyUnavailableView\(title:\s*"((?:[^"\\]|\\.)*)"',
     r'collectionStatus\([\s\S]{0,250}?title:\s*"((?:[^"\\]|\\.)*)"',
     r'TrashAlert\(title:\s*"((?:[^"\\]|\\.)*)"',

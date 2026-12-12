@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// Pages the drawer layout pushes onto the tab in front instead of showing as tabs.
+private enum ProfileRoute: Hashable { case downloads, discover, podcasts, trash, pendingActions, about }
+
 struct LibraryHomeView: View {
     let server: SessionPresentationCoordinator.ServerSummary
     @ObservedObject var library: LibraryPresentationModel
@@ -31,8 +34,19 @@ struct LibraryHomeView: View {
     @State private var trashTrack: LibraryTrack?
     @State private var showingSettings = false
     @State private var showingDrawer = false
+    @State private var signOutRequested = false
     @State private var showingCreatePlaylist = false
     @State private var newPlaylistName = ""
+    // One navigation stack per tab, so drawer pages push onto the tab in front.
+    @State private var homePath = NavigationPath()
+    @State private var libraryPath = NavigationPath()
+    @State private var searchPath = NavigationPath()
+
+    private var usesDrawer: Bool { palette.theme?.navigationStyle == "drawer" }
+    private var libraryTabTitle: LocalizedStringKey {
+        if usesDrawer { return "Your Library" }
+        return "Library"
+    }
 
     private var currentGrid: Bool { palette.redesign("library") ? redesignGrid : grid }
     private func toggleGrid() {
@@ -41,7 +55,7 @@ struct LibraryHomeView: View {
 
     private enum Tab { case home, library, search, discover, downloads, podcasts, adminTrash, more }
     private enum Category: String, CaseIterable, Identifiable {
-        case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists"
+        case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists", downloaded = "Downloaded"
         var id: Self { self }
     }
 
@@ -57,91 +71,58 @@ struct LibraryHomeView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
+            NavigationStack(path: $homePath) {
                 browsePage(title: "Home") { homeContent }
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
             .tabItem { Label("Home", systemImage: "house") }.tag(Tab.home)
 
-            NavigationStack {
+            NavigationStack(path: $libraryPath) {
                 browsePage(title: "Library") { libraryContent }
                     .searchable(text: $searchText, prompt: "Filter your library")
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("Library", systemImage: "books.vertical").accessibilityIdentifier("tab.library") }.tag(Tab.library)
+            .tabItem { Label(libraryTabTitle, systemImage: "books.vertical").accessibilityIdentifier("tab.library") }.tag(Tab.library)
 
-            NavigationStack {
+            NavigationStack(path: $searchPath) {
                 browsePage(title: "Search") { searchContent }
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
             .tabItem { Label("Search", systemImage: "magnifyingglass").accessibilityIdentifier("tab.search") }.tag(Tab.search)
 
-            NavigationStack {
-                browsePage(title: "Discover") { discoveryContent }
-            }
-            .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("Discover", systemImage: "sparkles").accessibilityIdentifier("tab.discover") }.tag(Tab.discover)
-
-            NavigationStack {
-                DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                              playback: playback, membership: library.membership)
-            }
-                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
-
-            PodcastsView(connection: connection, playback: playback)
-                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Podcasts", systemImage: "mic") }.tag(Tab.podcasts)
-
-            if server.role?.lowercased() == "admin" {
+            if !usesDrawer {
                 NavigationStack {
-                    AdminTrashView(connection: connection, role: server.role,
-                                   pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+                    browsePage(title: "Discover") { discoveryContent }
                 }
                 .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Trash", systemImage: "trash") }.tag(Tab.adminTrash)
-            }
+                .tabItem { Label("Discover", systemImage: "sparkles").accessibilityIdentifier("tab.discover") }.tag(Tab.discover)
 
-            NavigationStack {
-                Form {
-                    Section("Pending Actions") {
-                        if let error = collections.actionError {
-                            Text(error).foregroundStyle(.red)
-                            Button("Dismiss") { collections.clearError() }
-                        }
-                        if collections.pendingActions.isEmpty {
-                            Text("No actions yet").foregroundStyle(.secondary)
-                        }
-                        ForEach(collections.pendingActions) { action in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(actionDescription(action))
-                                switch action.status {
-                                case .queued: Text("Queued").foregroundStyle(.secondary)
-                                case .sent: Text("Sent").foregroundStyle(.secondary)
-                                case .failed:
-                                    Text(action.failure ?? String(localized: "Action failed")).foregroundStyle(.red)
-                                }
-                                if action.status != .queued {
-                                    Button("Dismiss") { Task { await collections.dismissAction(action.id) } }
-                                }
-                            }
-                        }
-                    }
-                    StorageSection(model: storageModel)
-                    Section("About") {
-                        NavigationLink("About Downtify") { AboutView(version: versionText) }
-                        LabeledContent("Version", value: versionText)
-                    }
+                NavigationStack {
+                    DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
+                                  playback: playback, membership: library.membership)
                 }
-                .navigationTitle("More")
-                .downtifyScrollEndClearance()
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
+
+                PodcastsView(connection: connection, playback: playback)
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Podcasts", systemImage: "mic") }.tag(Tab.podcasts)
+
+                if server.role?.lowercased() == "admin" {
+                    NavigationStack {
+                        AdminTrashView(connection: connection, role: server.role,
+                                       pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+                    }
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Trash", systemImage: "trash") }.tag(Tab.adminTrash)
+                }
+
+                NavigationStack {
+                    pendingActionsPage
+                }
+                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                .tabItem { Label("More", systemImage: "ellipsis").accessibilityIdentifier("tab.more") }.tag(Tab.more)
             }
-            .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("More", systemImage: "ellipsis").accessibilityIdentifier("tab.more") }.tag(Tab.more)
-        }
-        .toolbar(palette.theme?.navigationStyle == "drawer" ? .hidden : .visible, for: .tabBar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if palette.theme?.navigationStyle == "drawer" { themedNavigationBar }
         }
         .overlay {
             if showingDrawer && palette.theme?.navigationStyle == "drawer" { themedDrawer }
@@ -149,10 +130,17 @@ struct LibraryHomeView: View {
         .onAppear { if palette.redesign("library") { category = .all } }
         .onChange(of: palette.theme?.componentStyles?["library"]) { _, style in
             if style == "redesign" { category = .all }
-            else if category == .all { category = .albums }
+            else if category == .all || category == .downloaded { category = .albums }
         }
         .onChange(of: palette.theme?.navigationStyle) { _, style in
             if style != "drawer" { showingDrawer = false }
+            else if route(for: tab) != nil { tab = .home }
+        }
+        // Anything that selects a page without a tab in this layout pushes it onto the current tab.
+        .onChange(of: tab) { previous, selected in
+            guard usesDrawer, let route = route(for: selected) else { return }
+            tab = previous
+            push(route)
         }
         .task(id: catalogPresentation.session) { configureAutoplay() }
         .onChange(of: networkOperationLimit) { _, value in
@@ -184,9 +172,13 @@ struct LibraryHomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: $showingSettings, onDismiss: {
+            // The confirmation belongs to this view, so it is shown only once the sheet is gone.
+            if signOutRequested { signOutRequested = false; showingSignOutConfirmation = true }
+        }) {
             NavigationStack {
-                SettingsView(appearance: $appearance, language: $language, networkOperationLimit: $networkOperationLimit, playback: playback)
+                SettingsView(appearance: $appearance, language: $language, networkOperationLimit: $networkOperationLimit, playback: playback,
+                             account: settingsAccount, storage: settingsAccount == nil ? nil : storageModel)
             }
         }
         .sheet(isPresented: $showingCreatePlaylist, onDismiss: { newPlaylistName = "" }) {
@@ -221,35 +213,6 @@ struct LibraryHomeView: View {
         }
     }
 
-    private var themedNavigationBar: some View {
-        HStack(spacing: 0) {
-            themedTab("Home", symbol: "house.fill", target: .home)
-            themedTab("Search", symbol: "magnifyingglass", target: .search)
-            themedTab("Your Library", symbol: "books.vertical.fill", target: .library)
-        }
-        .padding(4)
-        .background(palette.surface, in: Capsule())
-        .padding(.horizontal, 32)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .background(palette.background)
-    }
-
-    private func themedTab(_ title: LocalizedStringKey, symbol: String, target: Tab) -> some View {
-        Button { tab = target } label: {
-            VStack(spacing: 2) {
-                Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption2.weight(.medium))
-            }
-            .foregroundStyle(tab == target ? Color.primary : Color.secondary)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(tab == target ? Color.primary.opacity(0.14) : Color.clear, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(tab == target ? .isSelected : [])
-    }
-
     private var themedDrawer: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
@@ -278,6 +241,7 @@ struct LibraryHomeView: View {
                         if server.role?.lowercased() == "admin" { drawerTab("Trash", symbol: "trash", target: .adminTrash) }
                         Divider()
                         drawerAction("Settings", symbol: "gearshape") { showingDrawer = false; showingSettings = true }
+                        drawerAction("About", symbol: "info.circle") { showingDrawer = false; push(.about) }
                         drawerAction("Refresh library", symbol: "arrow.clockwise") { showingDrawer = false; Task { await refresh() } }
                         drawerAction("Sign out", symbol: "rectangle.portrait.and.arrow.right") {
                             showingDrawer = false; showingSignOutConfirmation = true
@@ -293,6 +257,90 @@ struct LibraryHomeView: View {
         .accessibilityAddTraits(.isModal)
     }
 
+    private func route(for tab: Tab) -> ProfileRoute? {
+        switch tab {
+        case .downloads: .downloads
+        case .discover: .discover
+        case .podcasts: .podcasts
+        case .adminTrash: .trash
+        case .more: .pendingActions
+        case .home, .library, .search: nil
+        }
+    }
+
+    private func push(_ route: ProfileRoute) {
+        switch tab {
+        case .library: libraryPath.append(route)
+        case .search: searchPath.append(route)
+        default: homePath.append(route)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: ProfileRoute) -> some View {
+        switch route {
+        case .downloads:
+            DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
+                          playback: playback, membership: library.membership)
+        case .discover:
+            // Not `browsePage`, which declares the destinations itself.
+            ScrollView {
+                VStack(spacing: DowntifyStyle.Space.regular) { discoveryContent }
+                    .padding(DowntifyStyle.Space.regular)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+            }
+            .downtifyScrollEndClearance()
+            .scrollDismissesKeyboard(.interactively)
+            .background(palette.background.ignoresSafeArea())
+            .navigationTitle("Discover")
+        case .podcasts:
+            PodcastsView(connection: connection, playback: playback, embedsNavigationStack: false)
+        case .trash:
+            AdminTrashView(connection: connection, role: server.role,
+                           pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+        case .pendingActions:
+            pendingActionsPage
+        case .about:
+            AboutView(version: versionText, showsDoneButton: false)
+        }
+    }
+
+    private var pendingActionsPage: some View {
+                Form {
+                    Section("Pending Actions") {
+                        if let error = collections.actionError {
+                            Text(error).foregroundStyle(.red)
+                            Button("Dismiss") { collections.clearError() }
+                        }
+                        if collections.pendingActions.isEmpty {
+                            Text("No actions yet").foregroundStyle(.secondary)
+                        }
+                        ForEach(collections.pendingActions) { action in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(actionDescription(action))
+                                switch action.status {
+                                case .queued: Text("Queued").foregroundStyle(.secondary)
+                                case .sent: Text("Sent").foregroundStyle(.secondary)
+                                case .failed:
+                                    Text(action.failure ?? String(localized: "Action failed")).foregroundStyle(.red)
+                                }
+                                if action.status != .queued {
+                                    Button("Dismiss") { Task { await collections.dismissAction(action.id) } }
+                                }
+                            }
+                        }
+                    }
+                    StorageSection(model: storageModel)
+                    Section("About") {
+                        NavigationLink("About Downtify") { AboutView(version: versionText) }
+                        LabeledContent("Version", value: versionText)
+                    }
+                }
+        .navigationTitle("More")
+        .downtifyScrollEndClearance()
+    }
+
     private func drawerAction(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
@@ -304,6 +352,14 @@ struct LibraryHomeView: View {
 
     private func drawerTab(_ title: LocalizedStringKey, symbol: String, target: Tab) -> some View {
         drawerAction(title, symbol: symbol) { tab = target; showingDrawer = false }
+    }
+
+    /// Settings shows who is signed in only in the drawer layout, which has no account menu.
+    private var settingsAccount: SettingsAccount? {
+        guard palette.theme?.navigationStyle == "drawer" && palette.redesign("settings") else { return nil }
+        return SettingsAccount(name: server.username.flatMap { $0.isEmpty ? nil : $0 } ?? server.name,
+                               server: server.name, role: server.role,
+                               signOut: { signOutRequested = true; showingSettings = false })
     }
 
     private func profileAvatar(size: CGFloat) -> some View {
@@ -367,13 +423,17 @@ struct LibraryHomeView: View {
         .toolbarBackground(palette.background, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                if palette.theme?.navigationStyle == "drawer" {
+                if usesDrawer {
                     Button { showingDrawer = true } label: { profileAvatar(size: 32) }
                         .accessibilityLabel("Open navigation menu")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                if palette.theme?.navigationStyle == "drawer" {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if usesDrawer {
+                    if tab == .home {
+                        Button { push(.downloads) } label: { Image(systemName: "arrow.down.circle") }
+                            .accessibilityLabel("Downloads")
+                    }
                     Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                         .accessibilityLabel("Settings")
                 } else { accountMenu }
@@ -384,6 +444,7 @@ struct LibraryHomeView: View {
                                serverDownloads: serverDownloads,
                                onMoveToTrash: server.role?.lowercased() == "admin" ? { trashTrack = $0 } : nil)
         }
+        .navigationDestination(for: ProfileRoute.self) { destination($0) }
     }
 
     private var accountMenu: some View {
@@ -590,12 +651,12 @@ struct LibraryHomeView: View {
         } else {
         ViewThatFits(in: .horizontal) {
             Picker("Library category", selection: $category) {
-                ForEach(Category.allCases.filter { $0 != .all }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                ForEach(Category.allCases.filter { $0 != .all && $0 != .downloaded }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .fixedSize(horizontal: true, vertical: false)
             Picker("Library category", selection: $category) {
-                ForEach(Category.allCases.filter { $0 != .all }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                ForEach(Category.allCases.filter { $0 != .all && $0 != .downloaded }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
         }
         }
@@ -607,9 +668,9 @@ struct LibraryHomeView: View {
         .accessibilityIdentifier("library.shuffle")
 
         HStack {
-            if category != .playlists { sortMenu }
+            if category != .playlists && category != .downloaded { sortMenu }
             Spacer()
-            if category != .songs && !dynamicTypeSize.isAccessibilitySize {
+            if category != .songs && category != .downloaded && !dynamicTypeSize.isAccessibilitySize {
                 Button { toggleGrid() } label: {
                     Image(systemName: currentGrid ? "list.bullet" : "square.grid.2x2").downtifyControlTarget()
                 }
@@ -631,6 +692,27 @@ struct LibraryHomeView: View {
             browseGroups(Array(library.catalog.artistsByID.values), emptyTitle: "No artists")
         case .playlists:
             playlistContent
+        case .downloaded:
+            downloadedContent
+        }
+    }
+
+    @ViewBuilder
+    private var downloadedContent: some View {
+        let ready = offlineDownloads.currentDownloads.filter { $0.state == .ready }.map(\.track)
+        let tracks = query.isEmpty ? ready : ready.filter {
+            $0.title.localizedStandardContains(query) || $0.artist.localizedStandardContains(query)
+        }
+        Button("Manage downloads", systemImage: "arrow.down.circle") { tab = .downloads }
+            .buttonStyle(.bordered)
+        if tracks.isEmpty && !query.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else if tracks.isEmpty {
+            DowntifyUnavailableView(title: "Nothing downloaded yet", symbol: "arrow.down.circle",
+                                    message: Text("Use the download button on an album or playlist to listen offline."))
+        } else {
+            LibraryTrackList(tracks: tracks, context: nil, playback: playback,
+                             onMoveToTrash: server.role?.lowercased() == "admin" ? { trashTrack = $0 } : nil)
         }
     }
 
@@ -660,11 +742,35 @@ struct LibraryHomeView: View {
                                    switch destination {
                                    case "Downloads": tab = .downloads
                                    case "Podcasts": tab = .podcasts
+                                   case "Recently added":
+                                       category = .albums
+                                       sort = .recentlyAdded
+                                       descending = true
+                                       tab = .library
                                    default:
                                        UserDefaults.standard.set(destination, forKey: "catalog.discover.section")
                                        tab = .discover
                                    }
-                               })
+                               },
+                               loadSuggestions: loadSearchSuggestions)
+    }
+
+    private func loadSearchSuggestions() {
+        let catalog = catalogPresentation
+        switch catalog.chartsState {
+        case .idle, .unavailable, .failed: catalog.loadCharts()
+        default: break
+        }
+        guard catalog.supportsDiscover == true else { return }
+        switch catalog.discoverArtistsState {
+        case .idle, .unavailable, .failed:
+            catalog.loadDiscover(library: discoveryLibraryArtists,
+                                 albums: Array(library.catalog.albumsByID.values).map { CatalogLibraryAlbum(artist: $0.artist, title: $0.title) },
+                                 playlistNames: (collections.playlists ?? []).filter { $0.liked != true }.map(\.name),
+                                 playlistIDs: (collections.playlists ?? []).filter { $0.liked != true }.map(\.id),
+                                 shown: [])
+        default: break
+        }
     }
 
     private func libraryTrack(forCatalogSong song: CatalogSong) -> LibraryTrack? {
@@ -995,6 +1101,8 @@ struct NetworkDebugOverlay: View {
 
 private struct LibraryEntryList: View {
     @Environment(\.downtifyPalette) private var palette
+    @EnvironmentObject private var downloads: OfflineDownloads
+    @EnvironmentObject private var collections: LibraryCollectionsModel
     let entries: [LibraryBrowseEntry]
     let grid: Bool
     var carousel = false
@@ -1061,7 +1169,13 @@ private struct LibraryEntryList: View {
                             artwork(entry, size: 54)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(entry.title).font(.body.weight(.semibold)).lineLimit(1)
-                                Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                HStack(spacing: 5) {
+                                    if isFullyOnDevice(entry) {
+                                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                                            .accessibilityLabel("On this device")
+                                    }
+                                    Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                }
                             }
                             Spacer(minLength: 0)
                         }
@@ -1092,6 +1206,23 @@ private struct LibraryEntryList: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    /// Albums, artists, playlists and Liked songs whose every song is saved on this device get the download mark.
+    private func isFullyOnDevice(_ entry: LibraryBrowseEntry) -> Bool {
+        let ready = downloads.currentDownloads.filter { $0.state == .ready }.map(\.track)
+        guard !ready.isEmpty else { return false }
+        let ids = Set(ready.map(\.id))
+        switch entry.context {
+        case .album(let id): return entry.count > 0 && ready.filter { $0.albumID == id }.count >= entry.count
+        case .artist(let id): return entry.count > 0 && ready.filter { $0.artistID == id }.count >= entry.count
+        case .playlist(let name):
+            guard let list = collections.playlist(named: name)?.trackIDs, !list.isEmpty else { return false }
+            return list.allSatisfy(ids.contains)
+        case .liked:
+            guard let liked = collections.likedIDs, !liked.isEmpty else { return false }
+            return liked.allSatisfy(ids.contains)
         }
     }
 
@@ -1139,24 +1270,6 @@ private struct LibraryContextView: View {
     @State private var playlistNameDraft = ""
     @State private var selectedTrackIDs: Set<String> = []
 
-    private func collectionHero(_ tracks: [LibraryTrack]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TrackArtwork(track: tracks.first(where: \.hasCover), size: 220, playlistCover: playlist?.cover)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
-                if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
-                    NavigationLink(album.artist, value: LibraryContext.artist(artistID)).font(.subheadline.weight(.semibold))
-                } else { Text(album.artist).font(.subheadline.weight(.semibold)) }
-            } else if let owner = playlist?.owner, !owner.isEmpty {
-                Text(owner).font(.subheadline.weight(.semibold))
-            }
-            Text("\(tracks.count) songs").font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var playlist: LibraryPlaylist? {
         guard case .playlist(let name) = context else { return nil }
         return collections.playlist(named: name)
@@ -1171,110 +1284,15 @@ private struct LibraryContextView: View {
         }
     }
 
+    @State private var showsBarTitle = false
+
+    private var isAlbum: Bool { if case .album = context { true } else { false } }
+    private var isArtist: Bool { if case .artist = context { true } else { false } }
+
     var body: some View {
         let tracks = library.catalog.tracks(in: context, likedIDs: collections.likedIDs ?? [], playlist: playlist)
-        ScrollView {
-            VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
-                if palette.redesign("collection") {
-                    collectionHero(tracks)
-                }
-                if !palette.redesign("collection"), let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
-                    Text("By \(owner)").foregroundStyle(.secondary)
-                }
-                if !palette.redesign("collection"), case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
-                    if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
-                        NavigationLink(album.artist, value: LibraryContext.artist(artistID))
-                    } else {
-                        Text(album.artist).foregroundStyle(.secondary)
-                    }
-                }
-                if !palette.redesign("collection"), let cover = tracks.first(where: \.hasCover), playlist?.cover?.isEmpty != false {
-                    TrackArtwork(track: cover, size: 160)
-                } else if !palette.redesign("collection"), let cover = playlist?.cover, !cover.isEmpty {
-                    TrackArtwork(track: tracks.first(where: \.hasCover), size: 160, playlistCover: cover)
-                }
-                actions(tracks)
-                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
-                PlaylistMutationFeedbackRow()
-                status(tracks)
-                if case .artist(let id) = context {
-                    let albums = library.catalog.albums(for: id)
-                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
-                        NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
-                                                    serverDownloads: serverDownloads, catalog: catalog)
-                        } label: {
-                            Label("Find more albums", systemImage: "plus.circle")
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    if !albums.isEmpty {
-                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        LibraryEntryList(entries: albums, grid: false)
-                    }
-                }
-                if !tracks.isEmpty {
-                    Text("Songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
-                                     onMoveToTrash: onMoveToTrash)
-                } else if let error = collections.actionError {
-                    Text(error).foregroundStyle(.secondary)
-                    Button("Dismiss") { collections.clearError() }
-                }
-            }
-            .padding(DowntifyStyle.Space.regular)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        }
-        .downtifyScrollEndClearance()
-        .refreshable {
-            async let music: Void = library.refresh()
-            async let lists: Void = collections.refresh()
-            _ = await (music, lists)
-        }
-        .navigationTitle(title)
-        .background {
-            if palette.redesign("collection") {
-                LinearGradient(colors: [artworkTint ?? palette.elevated, palette.background, palette.background],
-                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            } else { palette.background.ignoresSafeArea() }
-        }
-        .task(id: "\(tracks.first(where: \.hasCover)?.id ?? ""):\(palette.redesign("collection"))") {
-            artworkTint = nil
-            if palette.redesign("collection"), let cover = tracks.first(where: \.hasCover),
-               let image = await artworkLoader.image(for: cover, size: 150), !Task.isCancelled {
-                artworkTint = ArtworkThemeTint.color(from: image)
-            }
-        }
-        .toolbar {
-            if canEditTracks || canRenamePlaylist {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        if canRenamePlaylist {
-                            Button("Rename Playlist", systemImage: "pencil") {
-                                playlistNameDraft = playlist?.name ?? ""
-                                playlistSheet = .rename
-                            }
-                        }
-                        if canEditTracks {
-                            Button("Add Tracks", systemImage: "plus") {
-                                selectedTrackIDs = []
-                                playlistSheet = .addTracks
-                            }
-                            Button("Remove Track Occurrence", systemImage: "minus.circle") {
-                                playlistSheet = .removeOccurrence
-                            }
-                            Button("Reorder Tracks", systemImage: "arrow.up.arrow.down") {
-                                playlistSheet = .reorder
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "pencil.and.list")
-                    }
-                    .accessibilityLabel("Edit playlist")
-                }
-            }
+        Group {
+            if palette.redesign("collection") { redesignPage(tracks) } else { standardPage(tracks) }
         }
         .sheet(item: $playlistSheet) { sheet in
             if let playlist {
@@ -1366,9 +1384,355 @@ private struct LibraryContextView: View {
         }
     }
 
+    private func standardPage(_ tracks: [LibraryTrack]) -> some View {
+        ScrollView {
+            VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
+                if let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
+                    Text("By \(owner)").foregroundStyle(.secondary)
+                }
+                if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
+                    if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
+                        NavigationLink(album.artist, value: LibraryContext.artist(artistID))
+                    } else {
+                        Text(album.artist).foregroundStyle(.secondary)
+                    }
+                }
+                if let cover = tracks.first(where: \.hasCover), playlist?.cover?.isEmpty != false {
+                    TrackArtwork(track: cover, size: 160)
+                } else if let cover = playlist?.cover, !cover.isEmpty {
+                    TrackArtwork(track: tracks.first(where: \.hasCover), size: 160, playlistCover: cover)
+                }
+                actions(tracks)
+                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                PlaylistMutationFeedbackRow()
+                status(tracks)
+                if case .artist(let id) = context {
+                    let albums = library.catalog.albums(for: id)
+                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
+                        NavigationLink {
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                                                    serverDownloads: serverDownloads, catalog: catalog)
+                        } label: {
+                            Label("Find more albums", systemImage: "plus.circle")
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    if !albums.isEmpty {
+                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        LibraryEntryList(entries: albums, grid: false)
+                    }
+                }
+                if !tracks.isEmpty {
+                    Text("Songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
+                                     onMoveToTrash: onMoveToTrash)
+                } else if let error = collections.actionError {
+                    Text(error).foregroundStyle(.secondary)
+                    Button("Dismiss") { collections.clearError() }
+                }
+            }
+            .padding(DowntifyStyle.Space.regular)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        .downtifyScrollEndClearance()
+        .refreshable {
+            async let music: Void = library.refresh()
+            async let lists: Void = collections.refresh()
+            _ = await (music, lists)
+        }
+        .navigationTitle(title)
+        .background(palette.background.ignoresSafeArea())
+        .toolbar {
+            if canEditTracks || canRenamePlaylist {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        playlistEditButtons
+                    } label: {
+                        Image(systemName: "pencil.and.list")
+                    }
+                    .accessibilityLabel("Edit playlist")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var playlistEditButtons: some View {
+        if canRenamePlaylist {
+            Button("Rename Playlist", systemImage: "pencil") {
+                playlistNameDraft = playlist?.name ?? ""
+                playlistSheet = .rename
+            }
+        }
+        if canEditTracks {
+            Button("Add Tracks", systemImage: "plus") {
+                selectedTrackIDs = []
+                playlistSheet = .addTracks
+            }
+            Button("Remove Track Occurrence", systemImage: "minus.circle") {
+                playlistSheet = .removeOccurrence
+            }
+            Button("Reorder Tracks", systemImage: "arrow.up.arrow.down") {
+                playlistSheet = .reorder
+            }
+        }
+    }
+
+    /// Cover-tinted header, large artwork, byline and a "kind · year · songs · length" line; the bar title fades in
+    /// once the header scrolls away.
+    private func redesignPage(_ tracks: [LibraryTrack]) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DowntifyStyle.Space.regular) {
+                header(tracks)
+                redesignActions(tracks)
+                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                PlaylistMutationFeedbackRow()
+                status(tracks)
+                if !tracks.isEmpty {
+                    if isArtist {
+                        Text("Popular").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    }
+                    LibraryTrackList(tracks: tracks, context: context, playback: playback,
+                                     onMoveToTrash: onMoveToTrash, showsArtwork: !isAlbum)
+                } else if let error = collections.actionError {
+                    Text(error).foregroundStyle(.secondary)
+                    Button("Dismiss") { collections.clearError() }
+                }
+                if case .artist(let id) = context {
+                    let albums = library.catalog.albums(for: id)
+                    if !albums.isEmpty {
+                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                            .padding(.top, DowntifyStyle.Space.small)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            LazyHStack(alignment: .top, spacing: 14) {
+                                ForEach(albums) { album in
+                                    NavigationLink(value: album.context) { ShelfCard(entry: album, size: 140) }
+                                        .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, DowntifyStyle.Space.regular)
+                        }
+                        .padding(.horizontal, -DowntifyStyle.Space.regular)
+                    }
+                    if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
+                        NavigationLink {
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                                                    serverDownloads: serverDownloads, catalog: catalog)
+                        } label: {
+                            Label("Find more albums", systemImage: "plus.circle")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 16)
+                                .frame(minHeight: 36)
+                                .overlay(Capsule().strokeBorder(DowntifyStyle.secondaryText, lineWidth: 1))
+                                .frame(minHeight: DowntifyStyle.minimumControlSize)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal, DowntifyStyle.Space.regular)
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity)
+        }
+        .coordinateSpace(name: "collection")
+        .onPreferenceChange(CollectionHeaderBottomKey.self) { bottom in
+            let shows = bottom < 40
+            if shows != showsBarTitle { withAnimation(.easeInOut(duration: 0.2)) { showsBarTitle = shows } }
+        }
+        .downtifyScrollEndClearance()
+        .refreshable {
+            async let music: Void = library.refresh()
+            async let lists: Void = collections.refresh()
+            _ = await (music, lists)
+        }
+        .background(alignment: .top) {
+            LinearGradient(colors: [(artworkTint ?? palette.elevated).opacity(0.95), palette.background],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 440)
+                .ignoresSafeArea(edges: .top)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(showsBarTitle ? .visible : .hidden, for: .navigationBar)
+        .toolbarBackground(artworkTint ?? palette.background, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text(verbatim: title).font(.headline).lineLimit(1).opacity(showsBarTitle ? 1 : 0)
+                    .accessibilityHidden(!showsBarTitle)
+            }
+        }
+        .artworkTint(for: tracks.first(where: \.hasCover), into: $artworkTint)
+    }
+
+    @ViewBuilder
+    private func header(_ tracks: [LibraryTrack]) -> some View {
+        let size: CGFloat = isArtist ? 200 : 232
+        VStack(alignment: .leading, spacing: 8) {
+            Group {
+                if case .liked = context {
+                    LikedSongsArtwork(size: size)
+                } else if let cover = playlist?.cover, !cover.isEmpty {
+                    TrackArtwork(track: tracks.first(where: \.hasCover), size: size, playlistCover: cover)
+                } else if let cover = tracks.first(where: \.hasCover) {
+                    TrackArtwork(track: cover, size: size)
+                        .clipShape(isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))
+                } else {
+                    Image(systemName: isArtist ? "music.mic" : "music.note.list")
+                        .font(.system(size: size * 0.3))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .frame(width: size, height: size)
+                        .background(palette.elevated, in: isArtist ? AnyShape(Circle()) : AnyShape(Rectangle()))
+                }
+            }
+            .shadow(color: palette.color("collectionArtworkShadow", default: .black.opacity(0.3)), radius: 18, y: 10)
+            .frame(maxWidth: .infinity)
+            .padding(.top, DowntifyStyle.Space.small)
+            .padding(.bottom, DowntifyStyle.Space.small)
+            .accessibilityHidden(true)
+
+            Text(verbatim: title)
+                .font(isArtist ? .largeTitle.bold() : .title.bold())
+                .lineLimit(3)
+                .accessibilityAddTraits(.isHeader)
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: CollectionHeaderBottomKey.self,
+                                           value: proxy.frame(in: .named("collection")).maxY)
+                })
+            byline(tracks)
+            Text(verbatim: metadata(tracks))
+                .font(.subheadline)
+                .foregroundStyle(DowntifyStyle.secondaryText)
+        }
+    }
+
+    @ViewBuilder
+    private func byline(_ tracks: [LibraryTrack]) -> some View {
+        if case .album(let id) = context, let album = library.catalog.albumsByID[id], !album.artist.isEmpty {
+            HStack(spacing: 8) {
+                Image(systemName: "person.crop.circle.fill").foregroundStyle(DowntifyStyle.secondaryText)
+                if let artistID = tracks.first?.artistID, library.catalog.artistsByID[artistID] != nil {
+                    NavigationLink(value: LibraryContext.artist(artistID)) {
+                        Text(verbatim: album.artist).font(.subheadline.weight(.bold)).foregroundStyle(Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text(verbatim: album.artist).font(.subheadline.weight(.bold))
+                }
+            }
+        } else if let playlist, playlist.mine == false, let owner = playlist.owner, !owner.isEmpty {
+            Text("By \(owner)").font(.subheadline.weight(.bold))
+        }
+    }
+
+    private func metadata(_ tracks: [LibraryTrack]) -> String {
+        let kind: String = switch context {
+        case .album: String(localized: "Album")
+        case .artist: String(localized: "Artist")
+        case .playlist, .liked: String(localized: "Playlist")
+        }
+        var parts = [kind]
+        if isAlbum, let year = tracks.first(where: { !$0.year.isEmpty })?.year { parts.append(String(year.prefix(4))) }
+        if !tracks.isEmpty {
+            parts.append(tracks.count == 1 ? String(localized: "1 song") : String(localized: "\(Int(tracks.count)) songs"))
+            let minutes = Int(tracks.reduce(0) { $0 + max(0, $1.duration) } / 60)
+            if minutes > 0 {
+                parts.append(minutes >= 60 ? String(localized: "\(Int(minutes / 60)) hr \(Int(minutes % 60)) min")
+                                           : String(localized: "\(Int(minutes)) min"))
+            }
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Pin, download and "…" on the left; shuffle and the large play button on the right.
+    private func redesignActions(_ tracks: [LibraryTrack]) -> some View {
+        let onDevice = Set(downloads.currentDownloads.filter { $0.state == .ready }.map(\.track.id))
+        let allOnDevice = !tracks.isEmpty && tracks.allSatisfy { onDevice.contains($0.id) }
+        return HStack(spacing: 18) {
+            if let playlist, playlist.favorite != nil {
+                let favorite = collections.effectiveFavorite(playlist)
+                Button {
+                    Task { await collections.toggleFavorite(playlist.name) }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: favorite ? "pin.circle.fill" : "pin.circle")
+                            .font(.title)
+                            .foregroundStyle(favorite ? palette.accent : DowntifyStyle.secondaryText)
+                        if collections.hasPendingFavorite(playlist.name) {
+                            Text("Queued").font(.caption)
+                        }
+                    }
+                    .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .disabled(collections.mutationBusy)
+                .accessibilityLabel(favorite ? String(localized: "Remove playlist from favorites") : String(localized: "Favorite playlist"))
+                .accessibilityValue(collections.hasPendingFavorite(playlist.name) ? String(localized: "Queued") : "")
+            }
+            if !tracks.isEmpty {
+                Button { if !allOnDevice { confirmingDownload = true } } label: {
+                    Image(systemName: allOnDevice ? "arrow.down.circle.fill" : "arrow.down.circle")
+                        .font(.title)
+                        .foregroundStyle(allOnDevice ? palette.accent : DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(allOnDevice ? String(localized: "Downloaded to this device") : String(localized: "Add Songs to Device"))
+            }
+            // An empty playlist still needs Rename and Add Tracks, so the menu stays when it can edit.
+            if !tracks.isEmpty || canRenamePlaylist || canEditTracks {
+                Menu {
+                    if !tracks.isEmpty {
+                        Button("Add songs to queue", systemImage: "text.append") { playback.append(tracks) }
+                        Button(String(localized: "Add Songs to Device"), systemImage: "arrow.down.to.line.circle") { confirmingDownload = true }
+                    }
+                    if canRenamePlaylist || canEditTracks {
+                        Section("Edit playlist") { playlistEditButtons }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .accessibilityLabel("Collection actions")
+            }
+            Spacer(minLength: 0)
+            if !tracks.isEmpty {
+                Button {
+                    collections.record(context)
+                    playback.replaceQueue(tracks, startingAt: Int.random(in: tracks.indices))
+                    playback.setShuffle(true)
+                } label: {
+                    Image(systemName: "shuffle")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyControlTarget()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Shuffle songs")
+                NowPlayingReader { nowPlaying in
+                    let isCurrent = tracks.contains(where: nowPlaying.isCurrent)
+                    DowntifyPlayButton(isPlaying: isCurrent && nowPlaying.isPlaying) {
+                        if isCurrent {
+                            playback.togglePlayback()
+                        } else {
+                            collections.record(context)
+                            playback.setShuffle(false)
+                            playback.replaceQueue(tracks)
+                        }
+                    }
+                    .accessibilityIdentifier("collection.play")
+                }
+            }
+        }
+    }
+
     private func actions(_ tracks: [LibraryTrack]) -> some View {
         HStack {
-            if !tracks.isEmpty && !palette.redesign("collection") {
+            if !tracks.isEmpty {
                 Button("Play", systemImage: "play.fill") {
                     collections.record(context)
                     playback.setShuffle(false)
@@ -1408,26 +1772,6 @@ private struct LibraryContextView: View {
                     Image(systemName: "ellipsis.circle").downtifyControlTarget()
                 }
                 .accessibilityLabel("Collection actions")
-            }
-            if !tracks.isEmpty && palette.redesign("collection") {
-                Spacer()
-                Button {
-                    collections.record(context)
-                    playback.replaceQueue(tracks, startingAt: Int.random(in: tracks.indices))
-                    playback.setShuffle(true)
-                } label: { Image(systemName: "shuffle").font(.title3).downtifyControlTarget() }
-                .accessibilityLabel("Shuffle songs")
-                Button {
-                    collections.record(context)
-                    playback.setShuffle(false)
-                    playback.replaceQueue(tracks)
-                } label: {
-                    Image(systemName: "play.fill").font(.title3.bold())
-                        .foregroundStyle(palette.onBrand)
-                        .frame(width: 56, height: 56)
-                        .background(palette.brand, in: Circle())
-                }
-                .accessibilityLabel("Play")
             }
         }
     }
@@ -1527,6 +1871,11 @@ private struct ArtistCatalogAlbumsView: View {
             isLoading = false
         }
     }
+}
+
+private struct CollectionHeaderBottomKey: PreferenceKey {
+    static let defaultValue: CGFloat = .infinity
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = min(value, nextValue()) }
 }
 
 private enum PlaylistEditingSheet: String, Identifiable {
@@ -1952,16 +2301,14 @@ private struct LibraryTrackList: View {
     let context: LibraryContext?
     let playback: PlaybackController
     var onMoveToTrash: ((LibraryTrack) -> Void)? = nil
+    /// Album pages in the redesigned layout leave artwork off each row, as every song shares the album cover.
+    var showsArtwork = true
     @EnvironmentObject private var collections: LibraryCollectionsModel
     @EnvironmentObject private var downloads: OfflineDownloads
     @Environment(\.downtifyPalette) private var palette
     @State private var downloadMessage: LocalizedStringKey?
     @State private var playlistTrack: LibraryTrack?
 
-    private var isAlbumContext: Bool {
-        if case .album = context { return true }
-        return false
-    }
 
     private var canAddToPlaylists: Bool {
         !EditablePlaylists.sorted(collections.playlists, supportsEditing: collections.supportsPlaylistEditing).isEmpty
@@ -1993,7 +2340,8 @@ private struct LibraryTrackList: View {
                             playback.replaceQueue(tracks, startingAt: index)
                         } label: {
                             TrackRow(track: track, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying,
-                                     showsArtwork: !(palette.redesign("collection") && isAlbumContext))
+                                     showsArtwork: showsArtwork,
+                                     isOnDevice: (palette.redesign("library") || palette.redesign("collection")) && downloadByID[track.id]?.state == .ready)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(track.accessibleMetadata))
@@ -2101,6 +2449,7 @@ private struct CatalogSearchContainer: View {
     let onAddToDevice: (CatalogSong) -> Void
     let deviceState: (CatalogSong) -> DeviceSaveState
     let onBrowse: (String) -> Void
+    let loadSuggestions: () -> Void
 
     var body: some View {
         CatalogSearchView(catalog: catalog, library: library, playback: playback,
@@ -2113,7 +2462,7 @@ private struct CatalogSearchContainer: View {
                           onDownload: { song in Task { await serverDownloads.request(song: song) } },
                           downloadState: libraryState,
                           onAddToDevice: onAddToDevice,
-                          deviceState: deviceState, onBrowse: onBrowse)
+                          deviceState: deviceState, onBrowse: onBrowse, loadSuggestions: loadSuggestions)
     }
 }
 

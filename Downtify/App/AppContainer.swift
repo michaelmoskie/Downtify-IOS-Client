@@ -1,4 +1,7 @@
 import Foundation
+#if DEBUG
+import UIKit
+#endif
 
 /// Storage and transport choices for one launch. Release always resolves to the live configuration.
 @MainActor
@@ -15,6 +18,8 @@ private struct AppEnvironment {
     static func resolve() -> AppEnvironment {
         #if DEBUG
         if let harness = DebugHarness.current {
+            // UI tests wait for the app to settle after every step; without animations that is quicker.
+            UIView.setAnimationsEnabled(false)
             try? harness.resetDirectories()
             let offlineDirectory = harness.cachesDirectory.appending(path: "Offline", directoryHint: .isDirectory)
             try? harness.seedReadyDownloads(in: offlineDirectory)

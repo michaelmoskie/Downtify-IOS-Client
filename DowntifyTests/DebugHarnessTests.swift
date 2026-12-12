@@ -27,6 +27,7 @@ final class DebugHarnessTests: XCTestCase {
 
     /// The example themes in docs/theme-examples must stay valid, and full.json must show every field.
     func testDocumentedExampleThemesDecodeAndCoverEveryField() throws {
+        let example = try DowntifyTheme.bundled("redesign")
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("docs/theme-examples")
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -36,34 +37,36 @@ final class DebugHarnessTests: XCTestCase {
             XCTAssertNoThrow(try DowntifyTheme.decode(Data(contentsOf: file)), file.lastPathComponent)
         }
         let full = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent("full.json"))) as? [String: Any])
-        let fields = Set(Mirror(reflecting: DowntifyTheme.example).children.compactMap(\.label))
+        let fields = Set(Mirror(reflecting: example).children.compactMap(\.label))
         XCTAssertEqual(Set(full.keys), fields, "full.json should list every theme field; update it and the guide when fields change")
     }
 
     func testThemeRoundTripAndInvalidInputs() throws {
+        let example = try DowntifyTheme.bundled("redesign")
         let original = try DowntifyTheme.bundled("original")
         let redesign = try DowntifyTheme.bundled("redesign")
         XCTAssertEqual(original.name, "Original")
         XCTAssertEqual(original.surfaceStyle, "system")
-        XCTAssertEqual(redesign, .example)
-        let data = try JSONEncoder().encode(DowntifyTheme.example)
-        XCTAssertEqual(try DowntifyTheme.decode(data), .example)
-        var bad = DowntifyTheme.example
+        XCTAssertEqual(redesign.name, "Redesign")
+        XCTAssertEqual(redesign.componentStyles?.count, 11)
+        let data = try JSONEncoder().encode(example)
+        XCTAssertEqual(try DowntifyTheme.decode(data), example)
+        var bad = example
         bad.accentDark = "nothex"
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
-        bad = .example
+        bad = example
         bad.homeSections = ["recent", "recent", "new"]
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
-        bad = .example
+        bad = example
         bad.componentStyles = ["unknown": "redesign"]
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
-        bad = .example
+        bad = example
         bad.elevatedDark = nil
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
-        bad = .example
+        bad = example
         bad.navigationStyle = "unknown"
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
-        var legacy = DowntifyTheme.example
+        var legacy = example
         legacy.navigationStyle = nil
         legacy.headerStyle = nil
         legacy.recentStyle = nil
@@ -77,16 +80,18 @@ final class DebugHarnessTests: XCTestCase {
         legacy.onBrandDark = nil
         legacy.fontDesign = nil
         legacy.browseColors = nil
+        legacy.colors = nil
         XCTAssertEqual(try DowntifyTheme.decode(JSONEncoder().encode(legacy)), legacy)
-        bad = .example
+        bad = example
         bad.albumGridMinimum = 999
         XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
         XCTAssertThrowsError(try DowntifyTheme.decode(Data(repeating: 32, count: 16_385)))
     }
 
     func testHomeSectionsAcceptOptionalCardsAndKeepOlderFilesComplete() throws {
+        let example = try DowntifyTheme.bundled("redesign")
         func decode(_ sections: [String]) throws -> DowntifyTheme {
-            var theme = DowntifyTheme.example
+            var theme = example
             theme.homeSections = sections
             return try DowntifyTheme.decode(JSONEncoder().encode(theme))
         }
@@ -107,7 +112,102 @@ final class DebugHarnessTests: XCTestCase {
         XCTAssertThrowsError(try decode(["recent", "new", "favorites", "podcasts"]), "unknown section")
     }
 
+    func testNamedThemeColorsParseAndFallBackToThePalette() throws {
+        func rgba(_ color: Color, _ style: UIUserInterfaceStyle) -> [Int] {
+            let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return [r, g, b, a].map { Int(($0 * 255).rounded()) }
+        }
+        var theme = try DowntifyTheme.bundled("redesign")
+        theme.colors = ["likedSongsStart": "450AF5", "playerCard": "FFFFFF14", "lyricsInactive": "333333/CCCCCC"]
+        let decoded = try DowntifyTheme.decode(JSONEncoder().encode(theme))
+        let palette = DowntifyPalette(theme: decoded)
+        XCTAssertEqual(rgba(palette.color("likedSongsStart", default: .clear), .dark), [0x45, 0x0A, 0xF5, 0xFF])
+        XCTAssertEqual(rgba(palette.color("playerCard", default: .clear), .dark), [0xFF, 0xFF, 0xFF, 0x14])
+        XCTAssertEqual(rgba(palette.color("lyricsInactive", default: .clear), .light), [0x33, 0x33, 0x33, 0xFF])
+        XCTAssertEqual(rgba(palette.color("lyricsInactive", default: .clear), .dark), [0xCC, 0xCC, 0xCC, 0xFF])
+        // A name the theme leaves out uses the default it is given.
+        XCTAssertEqual(rgba(palette.color("discoverHeroStart", default: .red), .dark),
+                       rgba(.red, .dark))
+
+        var bad = theme
+        bad.colors = ["notAColor": "FFFFFF"]
+        XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)), "unknown name")
+        bad.colors = ["playerCard": "FFF"]
+        XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)), "six or eight hex digits")
+        bad.colors = ["playerCard": "FFFFFF/"]
+        XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)), "incomplete pair")
+        for signed in ["+FFFFF", "-FFFFF", "+FFFFFFF"] {
+            XCTAssertNil(DowntifyTheme.parseColor(signed), "\(signed) is not hex")
+        }
+
+        // Browse tiles a theme leaves out keep the built-in colors and white text.
+        var plain = theme
+        plain.browseColors = nil
+        plain.colors = nil
+        let plainPalette = DowntifyPalette(theme: try DowntifyTheme.decode(JSONEncoder().encode(plain)))
+        XCTAssertEqual(rgba(plainPalette.browseColor("Charts"), .light), [0xE3, 0x36, 0x00, 0xFF])
+        XCTAssertEqual(rgba(plainPalette.browseColor("Liked songs"), .dark), [0x20, 0x35, 0x62, 0xFF])
+        XCTAssertEqual(rgba(plainPalette.browseTileText, .light), [0xFF, 0xFF, 0xFF, 0xFF])
+        XCTAssertEqual(rgba(DowntifyPalette().browseColor("Downloads"), .dark), [0xB6, 0x5B, 0x00, 0xFF])
+    }
+
+    func testSavedCopiesOfOlderBundledThemesUpgrade() throws {
+        let redesign = try DowntifyTheme.bundled("redesign")
+        var olderRedesign = redesign
+        olderRedesign.colors = nil
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(olderRedesign), redesign)
+        let original = try DowntifyTheme.bundled("original")
+        var olderOriginal = original
+        olderOriginal.colors = nil
+        olderOriginal.browseColors = nil
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(olderOriginal), original)
+        // An edited copy is the user's own theme and stays as it is.
+        var edited = olderRedesign
+        edited.name = "Mine"
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(edited), edited)
+        // A copy from a build that had only some of today's colors also upgrades.
+        var partial = redesign
+        partial.colors = ["playerCard": "FFFFFF14"]
+        partial.browseColors?["Liked songs"] = nil
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(partial), redesign)
+        // A copy whose colors were changed is the user's own.
+        var recolored = redesign
+        recolored.colors?["playerCard"] = "123456"
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(recolored), recolored)
+    }
+
+    func testSavedGreenRedesignCopyBecomesTeal() throws {
+        let redesign = try DowntifyTheme.bundled("redesign")
+        var green = redesign
+        green.accentLight = "14833B"; green.accentDark = "1ED760"
+        green.brandLight = "1DB954"; green.brandDark = "1DB954"
+        green.browseColors?["Finder"] = "27866F"
+        green.browseColors?["Podcasts"] = "006450"
+        green.colors = nil
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(green), redesign)
+        var earlierTeal = redesign
+        earlierTeal.accentLight = "0F766E"; earlierTeal.accentDark = "2DD4BF"
+        earlierTeal.brandLight = "14B8A6"; earlierTeal.brandDark = "14B8A6"
+        earlierTeal.browseColors?["Finder"] = "0E7490"
+        earlierTeal.browseColors?["Podcasts"] = "115E59"
+        earlierTeal.colors?["signInBackdrop"] = "115E59BF"
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(earlierTeal), redesign)
+    }
+
+    func testBundledThemesCarryTheirOwnColors() throws {
+        let redesign = try DowntifyTheme.bundled("redesign")
+        // avatarBackground is left out on purpose: Redesign gives each name its own pastel color.
+        XCTAssertEqual(Set(redesign.colors.map { Array($0.keys) } ?? []), DowntifyTheme.colorTokens.subtracting(["avatarBackground"]),
+                       "redesign.json sets every named color, so none of its look lives in Swift")
+        XCTAssertEqual(redesign.browseColors?.count, 8)
+        let original = try DowntifyTheme.bundled("original")
+        XCTAssertEqual(original.browseColors?["For You"], "203562")
+    }
+
     func testEqualizerThemeColorsAreOptionalPairsWithPaletteFallbacks() throws {
+        let example = try DowntifyTheme.bundled("redesign")
         func rgb(_ color: Color, _ style: UIUserInterfaceStyle) -> [Int] {
             let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -115,14 +215,14 @@ final class DebugHarnessTests: XCTestCase {
             return [r, g, b].map { Int(($0 * 255).rounded()) }
         }
         // Without equalizer fields, the equalizer follows the shared palette.
-        let fallback = DowntifyPalette(theme: .example)
+        let fallback = DowntifyPalette(theme: example)
         XCTAssertEqual(rgb(fallback.equalizerAccent, .dark), rgb(fallback.accent, .dark))
         XCTAssertEqual(rgb(fallback.equalizerHandle, .light), rgb(fallback.brand, .light))
         XCTAssertEqual(rgb(fallback.equalizerGrid, .dark), rgb(DowntifyStyle.secondaryText, .dark))
-        XCTAssertEqual(DowntifyPalette(theme: .example).cardCornerRadius(default: 12), 8)
+        XCTAssertEqual(DowntifyPalette(theme: example).cardCornerRadius(default: 12), 8)
         XCTAssertEqual(DowntifyPalette().cardCornerRadius(default: 12), 12)
 
-        var themed = DowntifyTheme.example
+        var themed = example
         themed.equalizerAccentLight = "AA0011"; themed.equalizerAccentDark = "FF3355"
         themed.equalizerHandleLight = "000000"; themed.equalizerHandleDark = "FFFFFF"
         themed.equalizerGridLight = "666666"; themed.equalizerGridDark = "999999"

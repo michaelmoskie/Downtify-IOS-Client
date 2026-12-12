@@ -20,6 +20,7 @@ final class DebugHarnessUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
         let themePicker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        DowntifyUITestSupport.scroll(app, to: themePicker)
         XCTAssertTrue(themePicker.waitForExistence(timeout: 10))
         themePicker.tap()
         let redesign = app.buttons["Redesign"].firstMatch
@@ -63,12 +64,27 @@ final class DebugHarnessUITests: XCTestCase {
         drawer.tap()
         app.buttons["Settings"].firstMatch.tap()
         let restore = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        DowntifyUITestSupport.scroll(app, to: restore)
         XCTAssertTrue(restore.waitForExistence(timeout: 10))
         restore.tap()
         let original = app.buttons["Original"].firstMatch
         XCTAssertTrue(original.waitForExistence(timeout: 10))
         original.tap()
         app.buttons["Done"].firstMatch.tap()
+    }
+
+    /// #161: on iPhone, Podcasts sits behind More. Its page must load past the connection check.
+    /// The fixture has no podcast routes, so the list itself reports a load failure.
+    func testPodcastsTabLoadsPastConnectionCheck() throws {
+        let app = DowntifyUITestSupport.launch()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.sessionActive })
+        let more = app.tabBars.buttons["More"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        more.tap()
+        let podcasts = app.staticTexts["Podcasts"].firstMatch
+        XCTAssertTrue(podcasts.waitForExistence(timeout: 10))
+        podcasts.tap()
+        XCTAssertTrue(app.staticTexts["Could not load podcasts"].waitForExistence(timeout: 20))
     }
 
     /// Scenario 1: fixture end-to-end. Library loads, playback starts, player visible with artwork.
@@ -294,7 +310,8 @@ final class DebugHarnessUITests: XCTestCase {
 
         app.buttons["Next track"].firstMatch.tap()
         XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.currentTrackID == "fixture-track-1" })
-        XCTAssertTrue(waitForLabel(of: upNext, toBe: "Nothing up next"), "up next label: \(upNext.label)")
+        XCTAssertTrue(waitForLabel(of: upNext, toBe: "Autoplay will continue with similar songs"),
+                      "up next label: \(upNext.label)")
         XCTAssertFalse(app.buttons["Next track"].firstMatch.isEnabled)
     }
 

@@ -12,6 +12,7 @@ A theme is a small JSON file that changes how Downtify looks: its colors, card s
 - [Home sections](#home-sections)
 - [Search and Discover tile colors](#search-and-discover-tile-colors)
 - [Equalizer colors](#equalizer-colors)
+- [Named colors (`colors`)](#named-colors-colors)
 - [What each feature uses](#what-each-feature-uses)
 - [Light, dark and OLED](#light-dark-and-oled)
 - [Bundled themes](#bundled-themes)
@@ -170,18 +171,9 @@ This shows Discover second, and hides Your artists.
 
 ## Search and Discover tile colors
 
-`browseColors` optionally sets the color of individual Browse tiles on Search. Keys are the tile names; values are six-digit colors used in both light and dark mode. Tile text and icons are always white, so pick darker colors.
+`browseColors` optionally sets the color of individual Browse tiles on Search. Keys are the tile names (`For You`, `Charts`, `Finder`, `Similar`, `Podcasts`, `Downloads`, and in the drawer layout also `Liked songs` and `Recently added`); values are six-digit colors used in both light and dark mode. A tile the theme leaves out keeps the app's built-in color (For You `203562`, Charts `E33600`, Finder `27866F`, Similar `8863A8`, Podcasts `006450`, Downloads `B65B00`; Liked songs and Recently added use the For You color). Tile text and icons use `colors.browseTileText` (see [Named colors](#named-colors-colors)), so pick tile colors that contrast with it.
 
-| Key | Default |
-| --- | --- |
-| `For You` | `203562` |
-| `Charts` | `E33600` |
-| `Finder` | `27866F` |
-| `Similar` | `8863A8` |
-| `Podcasts` | `006450` |
-| `Downloads` | `B65B00` |
-
-The Home **Discover card** uses the `For You` color, so it matches the For You tile.
+The Home **Discover card** uses the `For You` color, so it matches the For You tile. Both bundled themes set it; without any theme it is `203562`.
 
 ## Equalizer colors
 
@@ -194,6 +186,29 @@ Optional pairs color Settings → Playback → Equalizer. Each falls back to a s
 | `equalizerGridLight`, `equalizerGridDark` | iOS secondary text | dB scale, guide lines, band labels, and the curve while the Equalizer is off. |
 
 The on/off switch uses brand, the value shown while dragging uses elevated, and the curve card uses surface, `cardCornerRadius` and `cardPadding`.
+
+## Named colors (`colors`)
+
+`colors` optionally sets details that have no shared palette role. Each value is `RRGGBB`, `RRGGBBAA` (the last two digits are opacity), or a light/dark pair such as `FFFFFF/121212`. Unknown names make the theme invalid. A name the theme leaves out uses the default below, taken from the palette, so a theme only needs the names it wants to change.
+
+| Name | When omitted | Colors |
+| --- | --- | --- |
+| `artworkShadow` | Black at 30 % | Shadow under the large artwork on Now Playing and collection pages (redesigned). |
+| `artworkPlaceholderStart`, `artworkPlaceholderEnd`, `artworkPlaceholderSymbol` | Elevated, surface, secondary text | Missing artwork in the redesigned library. |
+| `likedSongsStart`, `likedSongsEnd`, `likedSongsSymbol` | Brand, accent, on brand | Liked Songs artwork gradient and heart (redesigned library). |
+| `playerCardFallback` | Elevated | Redesigned mini player before the cover color loads, or without a cover. |
+| `playerProgressTrack`, `playerProgressFill` | Primary at 25 %, primary | Redesigned mini player progress line. |
+| `playerBackdropTop`, `playerBackdropBottom` | Elevated, background | Redesigned Now Playing backdrop (the top uses the cover color when there is one). |
+| `playerPlayButton`, `playerPlayButtonSymbol` | Brand, on brand | Large play/pause button on the redesigned Now Playing. |
+| `playerCard` | Surface | Up Next card on the redesigned Now Playing. |
+| `lyricsCardFallback`, `lyricsCardOverlay`, `lyricsInactive` | Surface, clear, secondary text | Redesigned lyrics card (it uses the cover color when there is one) and lines other than the current one. |
+| `discoverHeroStart`, `discoverHeroEnd`, `discoverHeroText` | Brand, accent, on brand | Redesigned Discover hero cards. |
+| `signInBackdrop` | Brand at 40 % | Top of the redesigned sign-in page. |
+| `browseTileText` | White | Text and icons on Browse tiles and the Home Discover card artwork. |
+| `drawerScrim` | Black at 55 % | Dimmed background behind the profile drawer. |
+| `collectionArtworkShadow` | Black at 30 % | Shadow under the cover on redesigned album, playlist and artist pages. |
+| `avatarBackground`, `avatarText` | A pastel color per name, black | Profile avatar in the drawer layout. |
+| `searchFieldBackground`, `searchFieldText`, `searchFieldPlaceholder`, `searchFieldBorder` | Elevated, primary, secondary text, clear | Redesigned search field. |
 
 ## What each feature uses
 
@@ -219,10 +234,10 @@ The on/off switch uses brand, the value shown while dragging uses elevated, and 
 
 | | Original | Redesign |
 | --- | --- | --- |
-| Accent | `17623E` / `72D9A0` | `14833B` / `1ED760` |
+| Accent | `17623E` / `72D9A0` | `0E7490` / `22D3EE` |
 | Background | `F2F3F5` / `141618` | `FFFFFF` / `121212` |
 | Surface | iOS grouped (`surfaceStyle: system`) | `F3F3F3` / `1E1E1E` |
-| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `1DB954`, `000000` |
+| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `06B6D4`, `000000` |
 | Cards | Radius 20, padding 16 | Radius 8, padding 16 |
 | Shelves | Grid | Carousel |
 | Navigation | iOS tab bar, large titles | Drawer, inline profile header |
@@ -230,7 +245,7 @@ The on/off switch uses brand, the value shown while dragging uses elevated, and 
 | Screens | All standard | All redesigned |
 | Home | Recent, new, favorites, then discover, artists, downloaded | Recent, new, discover, favorites, artists, downloaded |
 
-The bundled files are in [`themes/`](../themes). When a bundled theme is updated, a copy saved by an earlier build keeps its old values until it's selected again in Settings.
+Both bundled themes are only JSON files in [`themes/`](../themes); the app has no Swift copy of either. `redesign.json` sets every name in [`colors`](#named-colors-colors) except `avatarBackground`, and `original.json` sets the For You tile color and `browseTileText` (the same as the built-in defaults). Without a saved theme the app uses its built-in standard look, which matches Original. When a bundled theme is updated, a copy saved by an earlier build keeps its old values until it's selected again in Settings. The exception is a saved copy from before `colors` existed: it is upgraded to the current file the next time the app starts.
 
 ## Testing a theme
 

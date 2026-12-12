@@ -66,6 +66,23 @@ struct DowntifyTheme: Codable, Equatable {
     var equalizerHandleDark: String? = nil
     var equalizerGridLight: String? = nil
     var equalizerGridDark: String? = nil
+    /// Optional named colors for details that have no shared palette role (see `colorTokens`). Each value is
+    /// `RRGGBB` or `RRGGBBAA`, or a `light/dark` pair such as `FFFFFF/121212`. A missing name uses a neutral
+    /// color derived from the palette.
+    var colors: [String: String]? = nil
+
+    /// Names a theme may set in `colors`.
+    static let colorTokens: Set<String> = [
+        "artworkShadow", "artworkPlaceholderStart", "artworkPlaceholderEnd", "artworkPlaceholderSymbol",
+        "likedSongsStart", "likedSongsEnd", "likedSongsSymbol",
+        "playerCardFallback", "playerProgressTrack", "playerProgressFill",
+        "playerBackdropTop", "playerBackdropBottom", "playerPlayButton", "playerPlayButtonSymbol",
+        "playerCard", "lyricsCardFallback", "lyricsCardOverlay", "lyricsInactive",
+        "discoverHeroStart", "discoverHeroEnd", "discoverHeroText",
+        "signInBackdrop", "browseTileText", "drawerScrim",
+        "collectionArtworkShadow", "avatarBackground", "avatarText",
+        "searchFieldBackground", "searchFieldText", "searchFieldPlaceholder", "searchFieldBorder",
+    ]
 
     static let storageKey = "downtify.theme.json"
     /// Home sections every theme lists once, in its chosen order.
@@ -82,20 +99,6 @@ struct DowntifyTheme: Codable, Equatable {
         homeSections.contains(where: Self.optionalHomeSections.contains)
             ? homeSections : homeSections + Self.optionalHomeSections
     }
-    static let example = DowntifyTheme(version: 1, name: "Redesign",
-        accentLight: "14833B", accentDark: "1ED760", backgroundLight: "FFFFFF",
-        backgroundDark: "121212", surfaceLight: "F3F3F3", surfaceDark: "1E1E1E",
-        cardCornerRadius: 8, cardPadding: 16, rowSpacing: 12, albumGridMinimum: 142,
-        homeSections: ["recent", "new", "discover", "favorites", "artists", "downloaded"], shelfLayout: "carousel",
-        navigationStyle: "drawer", headerStyle: "profile", recentStyle: "tiles", playerStyle: "compact",
-        componentStyles: ["home": "redesign", "library": "redesign", "search": "redesign",
-                          "collection": "redesign", "downloads": "redesign", "player": "redesign",
-                          "settings": "redesign", "connection": "redesign", "discover": "redesign",
-                          "podcasts": "redesign", "queue": "redesign"],
-        elevatedLight: "E8E8E8", elevatedDark: "2A2A2A", brandLight: "1DB954", brandDark: "1DB954",
-        onBrandLight: "000000", onBrandDark: "000000", fontDesign: "system",
-        browseColors: ["For You": "203562", "Charts": "E33600", "Finder": "27866F",
-                       "Similar": "8863A8", "Podcasts": "006450", "Downloads": "B65B00"])
 
     func validate() throws {
         guard version == 1, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -112,7 +115,7 @@ struct DowntifyTheme: Codable, Equatable {
                 CharacterSet(charactersIn: "0123456789abcdefABCDEF").contains($0)
             }) else { throw ThemeError.invalid }
         }
-        let browseNames = Set(["For You", "Charts", "Finder", "Similar", "Podcasts", "Downloads"])
+        let browseNames = Set(["For You", "Charts", "Finder", "Similar", "Podcasts", "Downloads", "Liked songs", "Recently added"])
         guard browseColors?.allSatisfy({ key, value in
             browseNames.contains(key) && value.count == 6 && value.unicodeScalars.allSatisfy {
                 CharacterSet(charactersIn: "0123456789abcdefABCDEF").contains($0)
@@ -125,6 +128,9 @@ struct DowntifyTheme: Codable, Equatable {
               (equalizerHandleLight == nil) == (equalizerHandleDark == nil),
               (equalizerGridLight == nil) == (equalizerGridDark == nil) else { throw ThemeError.invalid }
         let componentNames = Set(["home", "library", "search", "collection", "downloads", "player", "settings", "connection", "discover", "podcasts", "queue"])
+        guard colors?.allSatisfy({ Self.colorTokens.contains($0.key) && Self.parseColor($0.value) != nil }) ?? true else {
+            throw ThemeError.invalid
+        }
         guard componentStyles?.allSatisfy({ componentNames.contains($0.key) && ["standard", "redesign"].contains($0.value) }) ?? true,
               [nil, "system", "rounded", "serif", "monospaced"].contains(fontDesign) else { throw ThemeError.invalid }
         guard Set(Self.requiredHomeSections).isSubset(of: homeSections),
@@ -149,6 +155,43 @@ struct DowntifyTheme: Codable, Equatable {
         return theme
     }
 
+    /// A saved copy of a bundled theme from an earlier build is upgraded to the current bundled file: it matches
+    /// the file in everything but colors it doesn't have yet, and every color it does have matches the file.
+    /// Any other theme, including an edited copy, is returned unchanged.
+    static func upgradingBundledCopy(_ saved: DowntifyTheme, bundle: Bundle = .main) -> DowntifyTheme {
+        func isSubset(_ older: [String: String]?, of current: [String: String]?) -> Bool {
+            (older ?? [:]).allSatisfy { current?[$0.key] == $0.value }
+        }
+        let candidate = recoloringEarlierRedesign(saved)
+        for name in ["original", "redesign"] {
+            guard let current = try? bundled(name, bundle: bundle), current != saved else { continue }
+            var stripped = current
+            stripped.colors = candidate.colors
+            stripped.browseColors = candidate.browseColors
+            if stripped == candidate, isSubset(candidate.colors, of: current.colors),
+               isSubset(candidate.browseColors, of: current.browseColors) {
+                return current
+            }
+        }
+        return saved
+    }
+
+    /// Earlier builds colored Redesign green, then a greener teal. A saved copy still carrying either takes
+    /// today's colors, so it keeps matching the bundled file.
+    private static func recoloringEarlierRedesign(_ saved: DowntifyTheme) -> DowntifyTheme {
+        let accents = [saved.accentLight, saved.accentDark, saved.brandLight ?? "", saved.brandDark ?? ""]
+        guard saved.name == "Redesign",
+              accents == ["14833B", "1ED760", "1DB954", "1DB954"] || accents == ["0F766E", "2DD4BF", "14B8A6", "14B8A6"]
+        else { return saved }
+        var theme = saved
+        theme.accentLight = "0E7490"; theme.accentDark = "22D3EE"
+        theme.brandLight = "06B6D4"; theme.brandDark = "06B6D4"
+        if ["27866F", "0E7490"].contains(theme.browseColors?["Finder"]) { theme.browseColors?["Finder"] = "0369A1" }
+        if ["006450", "115E59"].contains(theme.browseColors?["Podcasts"]) { theme.browseColors?["Podcasts"] = "155E75" }
+        if ["1A6B3DBF", "115E59BF"].contains(theme.colors?["signInBackdrop"]) { theme.colors?["signInBackdrop"] = "155E75BF" }
+        return theme
+    }
+
     static func bundled(_ name: String, bundle: Bundle = .main) throws -> DowntifyTheme {
         guard let url = bundle.url(forResource: name, withExtension: "json", subdirectory: "themes") else {
             throw ThemeError.invalid
@@ -160,6 +203,22 @@ struct DowntifyTheme: Codable, Equatable {
         DowntifyStyle.adaptive(light: UInt32(light, radix: 16) ?? 0, dark: UInt32(dark, radix: 16) ?? 0)
     }
 
+    /// A `colors` value: `RRGGBB`, `RRGGBBAA`, or a `light/dark` pair of either.
+    static func parseColor(_ value: String) -> Color? {
+        func rgba(_ hex: Substring) -> UIColor? {
+            guard hex.count == 6 || hex.count == 8, hex.allSatisfy(\.isHexDigit),
+                  let raw = UInt32(hex, radix: 16) else { return nil }
+            let value = hex.count == 6 ? (raw << 8) | 0xFF : raw
+            return UIColor(red: CGFloat((value >> 24) & 0xFF) / 255, green: CGFloat((value >> 16) & 0xFF) / 255,
+                           blue: CGFloat((value >> 8) & 0xFF) / 255, alpha: CGFloat(value & 0xFF) / 255)
+        }
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 1 || parts.count == 2, let light = rgba(parts[0]) else { return nil }
+        guard parts.count == 2 else { return Color(uiColor: light) }
+        guard let dark = rgba(parts[1]) else { return nil }
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+
     enum ThemeError: LocalizedError {
         case invalid
         var errorDescription: String? { "The theme contains unsupported or invalid values. See the theme format documentation." }
@@ -167,9 +226,10 @@ struct DowntifyTheme: Codable, Equatable {
 }
 
 /// Derives a subdued tint from actual artwork. Missing or unavailable artwork uses the theme surface.
+/// Picks a background color from cover art that keeps white text readable.
 enum ArtworkThemeTint {
     static func color(from image: UIImage) -> Color? {
-        guard let cgImage = image.cgImage else { return nil }
+        guard let cgImage = image.cgImage, cgImage.width >= 8, cgImage.height >= 8 else { return nil }
         let side = 12
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -182,16 +242,38 @@ enum ArtworkThemeTint {
             return true
         }
         guard drawn else { return nil }
-        var red = 0.0, green = 0.0, blue = 0.0
+        // Group colorful pixels into 12 hue buckets and take the heaviest bucket, so a busy cover yields
+        // one of its real colors instead of a muddy average. Grey or black covers fall back to the average.
+        var buckets = [(weight: Double, red: Double, green: Double, blue: Double)](repeating: (0, 0, 0, 0), count: 12)
+        var red = 0.0, green = 0.0, blue = 0.0, total = 0.0
         for index in stride(from: 0, to: pixels.count, by: 4) {
-            red += Double(pixels[index]); green += Double(pixels[index + 1]); blue += Double(pixels[index + 2])
+            let r = Double(pixels[index]) / 255, g = Double(pixels[index + 1]) / 255, b = Double(pixels[index + 2]) / 255
+            red += r; green += g; blue += b; total += 1
+            var h: CGFloat = 0, sat: CGFloat = 0, value: CGFloat = 0, a: CGFloat = 0
+            UIColor(red: r, green: g, blue: b, alpha: 1).getHue(&h, saturation: &sat, brightness: &value, alpha: &a)
+            guard sat > 0.3, value > 0.2 else { continue }
+            // Skin tones (orange hues at moderate saturation) are left out so portraits tint by their palette.
+            if h < 0.11, sat < 0.62, value > 0.35 { continue }
+            // Squared saturation favours vivid colours over skin tones and washed-out backgrounds.
+            let weight = Double(sat * sat * value)
+            let bucket = min(Int(h * 12), 11)
+            buckets[bucket].weight += weight
+            buckets[bucket].red += r * weight
+            buckets[bucket].green += g * weight
+            buckets[bucket].blue += b * weight
         }
-        let count = Double(side * side) * 255
-        let base = UIColor(red: red / count, green: green / count, blue: blue / count, alpha: 1)
+        guard total > 0 else { return nil }
+        let base: UIColor
+        if let best = buckets.max(by: { $0.weight < $1.weight }), best.weight > 0.15 {
+            base = UIColor(red: best.red / best.weight, green: best.green / best.weight, blue: best.blue / best.weight, alpha: 1)
+        } else {
+            base = UIColor(red: red / total, green: green / total, blue: blue / total, alpha: 1)
+        }
         var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
         guard base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha) else { return nil }
-        return Color(uiColor: UIColor(hue: hue, saturation: min(saturation, 0.75),
-                                      brightness: min(max(brightness, 0.25), 0.5), alpha: 1))
+        let adjustedSaturation = saturation < 0.08 ? saturation : min(max(saturation, 0.35), 0.75)
+        return Color(uiColor: UIColor(hue: hue, saturation: adjustedSaturation,
+                                      brightness: min(max(brightness, 0.34), 0.52), alpha: 1))
     }
 }
 
@@ -201,6 +283,18 @@ struct DowntifyPalette {
 
     var accent: Color { theme.map { $0.color(light: $0.accentLight, dark: $0.accentDark) } ?? DowntifyStyle.accent }
     func redesign(_ component: String) -> Bool { theme?.componentStyles?[component] == "redesign" }
+    /// A named theme color from `colors`, or `fallback` when the theme does not set it.
+    func color(_ token: String, default fallback: Color) -> Color {
+        theme?.colors?[token].flatMap(DowntifyTheme.parseColor) ?? fallback
+    }
+    /// A browse tile color from `browseColors`; names the theme leaves out keep the app's built-in tile colors.
+    func browseColor(_ name: String) -> Color {
+        let hex = theme?.browseColors?[name].flatMap { UInt32($0, radix: 16) }
+            ?? DowntifyStyle.browseTileDefaults[name] ?? DowntifyStyle.browseTileDefaults["For You"]!
+        return DowntifyStyle.adaptive(light: hex, dark: hex)
+    }
+    /// Text and symbols on browse tiles (`browseTileText`); white unless the theme sets it.
+    var browseTileText: Color { color("browseTileText", default: .white) }
     var elevated: Color {
         guard let t = theme, let light = t.elevatedLight, let dark = t.elevatedDark else { return surface }
         return t.color(light: light, dark: dark)
@@ -308,6 +402,13 @@ enum DowntifyStyle {
     static let accent = adaptive(light: 0x17623E, dark: 0x72D9A0)
     static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x09160F)
     static let error = adaptive(light: 0xAE252E, dark: 0xFF9B9E)
+    /// For You tile on Home when no theme is loaded.
+    /// Built-in browse tile colors, used when a theme's `browseColors` leaves a name out.
+    static let browseTileDefaults: [String: UInt32] = [
+        "For You": 0x203562, "Charts": 0xE33600, "Finder": 0x27866F,
+        "Similar": 0x8863A8, "Podcasts": 0x006450, "Downloads": 0xB65B00,
+        "Liked songs": 0x203562, "Recently added": 0x203562,
+    ]
     static let secondaryText = Color(uiColor: .secondaryLabel)
     static let minimumControlSize: CGFloat = 44
 

@@ -13,6 +13,24 @@ struct CatalogSearchView: View {
     var deviceState: (CatalogSong) -> DeviceSaveState = { _ in .unavailable(.notInLibrary) }
     var onBrowse: (String) -> Void = { _ in }
 
+    /// Starts loading charts and Discover suggestions for the shelves under Browse.
+    var loadSuggestions: () -> Void = {}
+    @Environment(\.openURL) private var openURL
+    @State private var recommended: [CatalogSong] = []
+    @State private var recommendationSeeds: [String] = []
+    @State private var recommendationsLoading = false
+    @State private var recommendationGeneration = 0
+    @State private var showsAllRecommended = false
+
+    private var seedNames: String { recommendationSeeds.joined(separator: ", ") }
+
+    private struct RecommendationRequest: Equatable {
+        let session: DeviceSession?
+        let generation: Int
+        /// Reloads once the server's capabilities arrive.
+        let supportsDiscover: Bool
+    }
+
     private enum SearchCategory: String, CaseIterable {
         case songs, artists, albums
     }
@@ -33,7 +51,8 @@ struct CatalogSearchView: View {
          downloadState: @escaping (CatalogSong) -> ServerDownloadActionState = { _ in .idle },
          onAddToDevice: @escaping (CatalogSong) -> Void = { _ in },
          deviceState: @escaping (CatalogSong) -> DeviceSaveState = { _ in .unavailable(.notInLibrary) },
-         onBrowse: @escaping (String) -> Void = { _ in }) {
+         onBrowse: @escaping (String) -> Void = { _ in },
+         loadSuggestions: @escaping () -> Void = {}) {
         self.catalog = catalog
         self.library = library
         self.playback = playback
@@ -44,6 +63,7 @@ struct CatalogSearchView: View {
         self.onAddToDevice = onAddToDevice
         self.deviceState = deviceState
         self.onBrowse = onBrowse
+        self.loadSuggestions = loadSuggestions
     }
 
     /// Catalog albums on screen that may need a provider track count to be recognised as owned.
@@ -103,6 +123,7 @@ struct CatalogSearchView: View {
                 catalogResults
             } else if palette.redesign("search") {
                 browseShortcuts
+                suggestions
             } else {
                 ContentUnavailableView("Search your music", systemImage: "magnifyingglass",
                                        description: Text("Search saved music and available catalog results."))
@@ -128,6 +149,12 @@ struct CatalogSearchView: View {
             catalog.search(normalizedQuery)
         }
         .onAppear { catalog.start() }
+        .task(id: "\(catalog.policyGeneration):\(catalog.supportsDiscover == true)") { if palette.redesign("search") { loadSuggestions() } }
+        .task(id: RecommendationRequest(session: catalog.session, generation: recommendationGeneration,
+                                        supportsDiscover: catalog.supportsDiscover == true)) {
+            guard palette.redesign("search") else { return }
+            await loadRecommendations()
+        }
         .task(id: albumCountLookupKey) { loadAlbumTrackCounts() }
         .confirmationDialog(pendingAlbumAdd?.confirmation.title ?? "", isPresented: isConfirmingAlbumAdd,
                             titleVisibility: .visible) {
@@ -163,34 +190,35 @@ struct CatalogSearchView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Browse all").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                browseTile("For You", symbol: "sparkles", color: 0x203562)
-                browseTile("Charts", symbol: "chart.line.uptrend.xyaxis", color: 0xE33600)
-                browseTile("Finder", symbol: "safari", color: 0x27866F)
-                browseTile("Similar", symbol: "waveform", color: 0x8863A8)
-                browseTile("Podcasts", symbol: "mic.fill", color: 0x006450)
-                browseTile("Downloads", symbol: "arrow.down.circle.fill", color: 0xB65B00)
+                browseTile("For You", symbol: "sparkles")
+                browseTile("Charts", symbol: "chart.line.uptrend.xyaxis")
+                browseTile("Finder", symbol: "safari")
+                browseTile("Similar", symbol: "waveform")
+                NavigationLink(value: LibraryContext.liked) { browseTileLabel("Liked songs", symbol: "heart.fill") }
+                    .buttonStyle(.plain)
+                browseTile("Podcasts", symbol: "mic.fill")
+                browseTile("Downloads", symbol: "arrow.down.circle.fill")
+                browseTile("Recently added", symbol: "clock.fill")
             }
         }
     }
 
-    private func tileColor(_ title: String, fallback: UInt32) -> UInt32 {
-        palette.theme?.browseColors?[title].flatMap { UInt32($0, radix: 16) } ?? fallback
+    private func browseTile(_ title: String, symbol: String) -> some View {
+        Button { onBrowse(title) } label: { browseTileLabel(title, symbol: symbol) }
+            .buttonStyle(.plain)
     }
 
-    private func browseTile(_ title: String, symbol: String, color: UInt32) -> some View {
-        Button { onBrowse(title) } label: {
+    private func browseTileLabel(_ title: String, symbol: String) -> some View {
             ZStack(alignment: .topLeading) {
-                DowntifyStyle.adaptive(light: tileColor(title, fallback: color), dark: tileColor(title, fallback: color))
+                palette.browseColor(title)
                 Text(LocalizedStringKey(title)).font(.headline).padding(12)
                 Image(systemName: symbol).font(.system(size: 42, weight: .bold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .offset(x: 8, y: 8).opacity(0.85)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(palette.browseTileText)
             .frame(height: 96)
             .clipShape(RoundedRectangle(cornerRadius: 8))
-        }
-        .buttonStyle(.plain)
     }
 
     private func searchCategory(_ title: LocalizedStringKey, category option: SearchCategory) -> some View {
@@ -213,14 +241,18 @@ struct CatalogSearchView: View {
                     let isCurrent = nowPlaying.isCurrent(track)
                     HStack(spacing: 0) {
                     Button { playback.replaceQueue(localSongs, startingAt: localSongs.firstIndex(of: track) ?? 0) } label: {
-                        HStack {
+                        HStack(spacing: palette.redesign("search") ? 12 : nil) {
+                            if palette.redesign("search") { TrackArtwork(track: track, size: 48).accessibilityHidden(true) }
                             VStack(alignment: .leading, spacing: 3) {
                                 currentTitle(track.title, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
-                                Text(track.artist).font(.subheadline).foregroundStyle(.secondary)
+                                Text(track.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(palette.redesign("search") ? 1 : nil)
                             }
-                            Spacer()
-                            Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
+                            Spacer(minLength: palette.redesign("search") ? 4 : nil)
+                            if !palette.redesign("search") {
+                                Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
+                            }
                         }
+                        .frame(minHeight: DowntifyStyle.minimumControlSize)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -235,18 +267,28 @@ struct CatalogSearchView: View {
         if category == .albums && !localAlbums.isEmpty {
             sectionHeader("Library albums")
             ForEach(localAlbums) { entry in
-                NavigationLink(value: entry.context) {
-                    Label("\(entry.title) · \(entry.artist)", systemImage: "square.stack")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                if palette.redesign("search") {
+                    NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
+                        .buttonStyle(.plain)
+                } else {
+                    NavigationLink(value: entry.context) {
+                        Label("\(entry.title) · \(entry.artist)", systemImage: "square.stack")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                 }
             }
         }
         if category == .artists && !localArtists.isEmpty {
             sectionHeader("Library artists")
             ForEach(localArtists) { entry in
-                NavigationLink(value: entry.context) {
-                    Label(entry.title, systemImage: "person")
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                if palette.redesign("search") {
+                    NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
+                        .buttonStyle(.plain)
+                } else {
+                    NavigationLink(value: entry.context) {
+                        Label(entry.title, systemImage: "person")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
                 }
             }
         }
@@ -276,8 +318,12 @@ struct CatalogSearchView: View {
                     ForEach(albums) { album in
                         HStack {
                             NavigationLink { albumDetail(album) } label: {
-                                Label("\(album.title) · \(album.artist)", systemImage: "square.stack")
-                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                if palette.redesign("search") {
+                                    catalogAlbumRow(album)
+                                } else {
+                                    Label("\(album.title) · \(album.artist)", systemImage: "square.stack")
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                }
                             }.buttonStyle(.plain)
                             if canRequestAlbumDownload(album), let url = album.url {
                                 serverAlbumDownloadButton(url: url, album: album)
@@ -300,7 +346,14 @@ struct CatalogSearchView: View {
                         NavigationLink { artistDetail(artist) } label: {
                             HStack(spacing: 12) {
                                 artistArtwork(artist.coverURL)
-                                Text(artist.name)
+                                if palette.redesign("search") {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(artist.name).lineLimit(1)
+                                        Text("Artist").font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                } else {
+                                    Text(artist.name)
+                                }
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -322,7 +375,7 @@ struct CatalogSearchView: View {
                     switch catalog.finderAlbumState {
                     case .loaded(let details), .partial(let details, _):
                         songResults(details.tracks, queueAlbum: true)
-                    case .loading, .idle: ProgressView("Loading album…")
+                    case .loading, .idle: ProgressView("Loading album…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     case .empty: Text("No songs found.").foregroundStyle(.secondary)
                     }
@@ -357,7 +410,7 @@ struct CatalogSearchView: View {
                         } else {
                             songResults(details.topSongs)
                         }
-                    case .loading, .idle: ProgressView("Loading artist…")
+                    case .loading, .idle: ProgressView("Loading artist…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     case .empty: Text("Artist details are unavailable.").foregroundStyle(.secondary)
                     }
@@ -370,7 +423,7 @@ struct CatalogSearchView: View {
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             }
                         }
-                    case .loading: ProgressView("Loading artist albums…")
+                    case .loading: ProgressView("Loading artist albums…").frame(maxWidth: .infinity)
                     case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
                     default: EmptyView()
                     }
@@ -415,7 +468,7 @@ struct CatalogSearchView: View {
         case .loaded(let tracks), .partial(let tracks, _):
             if tracks.isEmpty { Text("No songs found.").foregroundStyle(.secondary) }
             else { songResults(tracks, queueAlbum: true) }
-        case .loading, .idle: ProgressView("Loading album tracks…")
+        case .loading, .idle: ProgressView("Loading album tracks…").frame(maxWidth: .infinity)
         case .failed(let message), .unavailable(let message):
             VStack(alignment: .leading, spacing: 8) {
                 Text(message).foregroundStyle(.secondary)
@@ -460,15 +513,19 @@ struct CatalogSearchView: View {
                             }
                             playback.replaceQueue([PlaybackItem.resolving(song, in: library.tracks)])
                         } label: {
-                            HStack {
+                            HStack(spacing: palette.redesign("search") ? 12 : nil) {
+                                if palette.redesign("search") { songArtwork(song) }
                                 VStack(alignment: .leading, spacing: 3) {
                                     currentTitle(song.title, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
                                     Text([song.artist, song.albumName].filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.subheadline).foregroundStyle(.secondary)
+                                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(palette.redesign("search") ? 1 : nil)
                                 }
                                 Spacer(minLength: 4)
-                                Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
+                                if !palette.redesign("search") {
+                                    Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
+                                }
                             }
+                            .frame(minHeight: DowntifyStyle.minimumControlSize)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -496,6 +553,264 @@ struct CatalogSearchView: View {
             Text(title).font(.body.weight(.semibold))
                 .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
         }
+    }
+
+    /// The result's cover, or the library copy's cover when the catalog has none.
+    @ViewBuilder private func songArtwork(_ song: CatalogSong) -> some View {
+        let url = song.coverURL
+        if url == nil, song.source == "library", let track = song.libraryTrack(in: library.tracks) {
+            TrackArtwork(track: track, size: 48).accessibilityHidden(true)
+        } else {
+            CatalogCoverImage(imageURL: url, size: 48)
+        }
+    }
+
+    private func catalogAlbumRow(_ album: CatalogAlbum) -> some View {
+        HStack(spacing: 12) {
+            CatalogCoverImage(imageURL: album.coverURL, size: 48, symbol: "opticaldisc")
+            VStack(alignment: .leading, spacing: 3) {
+                Text(album.title).lineLimit(1)
+                Text(album.artist.isEmpty ? String(localized: "Album") : String(localized: "Album · \(album.artist)"))
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: Suggestions under Browse
+
+    private func loaded<Value>(_ state: CatalogLoadState<Value>) -> Value? {
+        switch state {
+        case .loaded(let value), .partial(let value, _): value
+        default: nil
+        }
+    }
+
+    private func unique<Item: Identifiable>(_ items: [Item]) -> [Item] {
+        var seen = Set<Item.ID>()
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    /// Up to three seeds: the song playing now, then recently added library songs by other artists.
+    private var recommendationSeedTracks: [(artist: String, track: String)] {
+        var seeds: [(artist: String, track: String)] = []
+        var artists = Set<String>()
+        func add(artist: String, track: String) {
+            let key = artist.lowercased()
+            guard !artist.isEmpty, !track.isEmpty, artists.insert(key).inserted, seeds.count < 3 else { return }
+            seeds.append((artist, track))
+        }
+        // Multi-artist credits ("A; B") are reduced to the lead artist so one act doesn't fill every seed.
+        if let item = playback.queue.current?.item { add(artist: item.leadArtist, track: item.title) }
+        for track in library.tracks.sorted(by: { $0.added > $1.added }) where seeds.count < 3 {
+            add(artist: PlaybackItem.library(track).leadArtist, track: track.title)
+        }
+        return seeds
+    }
+
+    /// Songs similar to what this account listens to, minus anything already in the library.
+    private func loadRecommendations() async {
+        guard catalog.session != nil, catalog.supportsDiscover == true else {
+            recommended = []
+            return
+        }
+        let seeds = recommendationSeedTracks
+        guard !seeds.isEmpty else { return }
+        recommendationsLoading = true
+        defer { if !Task.isCancelled { recommendationsLoading = false } }
+        let catalog = self.catalog
+        let lists = await withTaskGroup(of: (Int, [CatalogSong]).self) { group in
+            for (index, seed) in seeds.enumerated() {
+                group.addTask { @MainActor in
+                    (index, (try? await catalog.similarSongs(artist: seed.artist, track: seed.track)) ?? [])
+                }
+            }
+            var results = [[CatalogSong]](repeating: [], count: seeds.count)
+            for await (index, tracks) in group { results[index] = tracks }
+            return results
+        }
+        guard !Task.isCancelled else { return }
+        // Interleave the seeds' lists so the first rows mix every seed.
+        var merged: [CatalogSong] = []
+        var seen = Set<String>()
+        let longest = lists.map(\.count).max() ?? 0
+        for position in 0..<longest {
+            for list in lists where position < list.count {
+                let song = list[position]
+                let key = "\(song.artist.lowercased())|\(song.title.lowercased())"
+                guard seen.insert(key).inserted, !library.membership.containsSong(song) else { continue }
+                merged.append(song)
+            }
+        }
+        recommended = Array(merged.prefix(30))
+        recommendationSeeds = seeds.map(\.artist)
+    }
+
+    @ViewBuilder private var recommendedSection: some View {
+        if !recommended.isEmpty || recommendationsLoading {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recommended for you").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        if !recommendationSeeds.isEmpty {
+                            Text("Based on \(seedNames)")
+                                .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Button { showsAllRecommended = false; recommendationGeneration += 1 } label: {
+                        Image(systemName: "arrow.clockwise").font(.body.weight(.semibold)).downtifyControlTarget()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(recommendationsLoading)
+                    .accessibilityLabel("Refresh recommendations")
+                }
+                if recommendationsLoading && recommended.isEmpty {
+                    ProgressView("Finding songs for you…").frame(maxWidth: .infinity, minHeight: 80)
+                }
+                let visible = showsAllRecommended ? recommended : Array(recommended.prefix(6))
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, song in
+                    recommendedRow(song, index: index)
+                }
+                if recommended.count > 6 {
+                    Button(showsAllRecommended ? String(localized: "Show less") : String(localized: "Show all")) {
+                        showsAllRecommended.toggle()
+                    }
+                    .font(.subheadline.weight(.bold))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 36)
+                    .overlay(Capsule().strokeBorder(DowntifyStyle.secondaryText, lineWidth: 1))
+                    .frame(minHeight: DowntifyStyle.minimumControlSize)
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, DowntifyStyle.Space.small)
+        }
+    }
+
+    private func recommendedRow(_ song: CatalogSong, index: Int) -> some View {
+        HStack(spacing: 10) {
+            NowPlayingReader { nowPlaying in
+                let isCurrent = nowPlaying.isCurrent(song)
+                Button {
+                    playback.replaceQueue(recommended.map { PlaybackItem.resolving($0, in: library.tracks) }, startingAt: index)
+                } label: {
+                    HStack(spacing: 12) {
+                        CatalogCoverImage(imageURL: song.coverURL, size: 48)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
+                                Text(song.title)
+                                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
+                                    .lineLimit(1)
+                            }
+                            Text(song.artists.isEmpty ? song.artist : song.artists.joined(separator: ", "))
+                                .font(.subheadline)
+                                .foregroundStyle(DowntifyStyle.secondaryText)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Play \(song.title) by \(song.artist)")
+                .downtifyCurrentRowAccessibility(isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
+            }
+            if song.source != "library", catalog.externalCatalogAvailable {
+                serverDownloadButton(for: song)
+            }
+        }
+    }
+
+    @ViewBuilder private var suggestions: some View {
+        recommendedSection
+        let charts = loaded(catalog.chartsState)
+        let collections = [loaded(catalog.deezerCollectionsState), loaded(catalog.spotifyCollectionsState)].compactMap { $0 }
+        let suggestedArtists = loaded(catalog.discoverArtistsState)?.artists ?? []
+        let collectionAlbums = unique(collections.flatMap { $0.albums + $0.moreAlbums })
+        let playlists = unique((charts?.playlists ?? []) + collections.flatMap(\.playlists))
+        if !suggestedArtists.isEmpty {
+            suggestionShelf("Suggested artists") {
+                ForEach(suggestedArtists) { artist in
+                    NavigationLink { artistDetail(artist) } label: {
+                        RemoteArtworkCard(title: artist.name, subtitle: String(localized: "Artist"), imageURL: artist.coverURL,
+                                          round: true, symbol: "music.mic")
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        if !collectionAlbums.isEmpty {
+            suggestionShelf("Albums for you") { albumCards(collectionAlbums) }
+        }
+        if let tracks = charts?.tracks, !tracks.isEmpty {
+            suggestionShelf("Popular songs") {
+                ForEach(Array(tracks.enumerated()), id: \.element.id) { index, song in
+                    Button {
+                        playback.replaceQueue(tracks.map { PlaybackItem.resolving($0, in: library.tracks) }, startingAt: index)
+                    } label: {
+                        RemoteArtworkCard(title: song.title, subtitle: song.artists.isEmpty ? song.artist : song.artists.joined(separator: ", "),
+                                          imageURL: song.coverURL)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Plays this song")
+                }
+            }
+        }
+        if let albums = charts?.albums, !albums.isEmpty {
+            suggestionShelf("Popular albums") { albumCards(albums) }
+        }
+        if !playlists.isEmpty {
+            suggestionShelf("Playlists for you") {
+                ForEach(playlists) { playlist in
+                    Button {
+                        if let value = playlist.url, let url = URL(string: value), url.scheme?.lowercased() == "https" { openURL(url) }
+                    } label: {
+                        RemoteArtworkCard(title: playlist.name, subtitle: playlist.owner ?? "", imageURL: playlist.coverURL,
+                                          symbol: "music.note.list")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(playlist.url == nil)
+                    .accessibilityHint("Opens the playlist with its provider")
+                }
+            }
+        }
+        if let artists = charts?.artists, !artists.isEmpty {
+            suggestionShelf("Popular artists") {
+                ForEach(artists) { artist in
+                    NavigationLink { artistDetail(artist) } label: {
+                        RemoteArtworkCard(title: artist.name, subtitle: String(localized: "Artist"), imageURL: artist.coverURL,
+                                          round: true, symbol: "music.mic")
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+        if catalog.chartsState == .loading || catalog.discoverArtistsState == .loading {
+            ProgressView("Loading suggestions…").frame(maxWidth: .infinity)
+        }
+    }
+
+    private func albumCards(_ albums: [CatalogAlbum]) -> some View {
+        ForEach(albums) { album in
+            NavigationLink { albumDetail(album) } label: {
+                RemoteArtworkCard(title: album.title, subtitle: album.artist, imageURL: album.coverURL, symbol: "opticaldisc")
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private func suggestionShelf<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) { content() }
+                    .padding(.horizontal, 16)
+            }
+            .padding(.horizontal, -16)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, DowntifyStyle.Space.small)
     }
 
     private var linkResolver: some View {

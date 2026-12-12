@@ -8,6 +8,14 @@ Repeatable simulator checks for the iOS client, from issue #48. The harness exis
 scripts/run_simulator_checks.sh
 ```
 
+For quick iteration, `scripts/test_fast.sh` builds once and can then rerun tests without rebuilding:
+
+```bash
+scripts/test_fast.sh unit
+```
+
+`scripts/test_fast.sh ui testRedesignThemeNavigation` runs only the named `DebugHarnessUITests`, and `--no-build` reuses the last build. The harness turns off animations to shorten UI waits.
+
 - Uses the first booted simulator. Override with `DOWNTIFY_SIM_DESTINATION='platform=iOS Simulator,id=<UDID>'`.
 - Writes result bundles and logs to a temp directory (override with `DOWNTIFY_SIM_ARTIFACTS`).
 - Runs the catalog/player unit tests, the fixture UI scenarios, and a secret scan of the artifacts.

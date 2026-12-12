@@ -7,30 +7,47 @@ struct PodcastsView: View {
     @State private var session: DeviceSession?
     @State private var connectionFailed = false
     @State private var navigationID = UUID()
+    /// False when pushed onto an existing navigation stack (the profile drawer in the redesigned layout).
+    var embedsNavigationStack = true
+    @Environment(\.downtifyPalette) private var palette
 
     var body: some View {
-        NavigationStack {
-            if let session {
-                PodcastShowsList(api: api, session: session, connection: connection, playback: playback)
-            } else if connectionFailed {
-                ContentUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
-                                       description: Text("Could not read the saved server connection."))
+        Group {
+            if embedsNavigationStack {
+                NavigationStack { content.id(navigationID) }
             } else {
-                ProgressView("Checking connection…")
+                content
+                    .id(navigationID)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(palette.background.ignoresSafeArea())
+                    .navigationTitle("Podcasts")
             }
         }
-        .id(navigationID)
         .task {
             do {
                 for await value in try await connection.sessionUpdates() {
                     guard !Task.isCancelled else { return }
-                    if session != value { navigationID = UUID() }
+                    // Only a real session change resets the page. The identity never goes on the NavigationStack:
+                    // replacing a stack inside a tab crashes UIKit's navigation bar on iPad (#161).
+                    if session != nil && session != value { navigationID = UUID() }
                     session = value
                     connectionFailed = value == nil
                 }
             } catch {
                 connectionFailed = true
             }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let session {
+            PodcastShowsList(api: api, session: session, connection: connection, playback: playback)
+        } else if connectionFailed {
+            ContentUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
+                                   description: Text("Could not read the saved server connection."))
+        } else {
+            ProgressView("Checking connection…")
         }
     }
 }

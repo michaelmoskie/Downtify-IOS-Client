@@ -534,8 +534,16 @@ final class PlaybackController: ObservableObject {
             recoveryAttempts = 0
         }
         if isInterrupted {
-            resumeAfterInterruption = true
-            return
+            // iOS does not always report that an interruption ended, so an explicit play tries to take
+            // the session back. If another app or a call still holds it, keep the request for later.
+            do {
+                try audioSession.activate()
+            } catch {
+                resumeAfterInterruption = true
+                return
+            }
+            isInterrupted = false
+            resumeAfterInterruption = false
         }
         wantsPlayback = true
         if phase == .ended {
@@ -606,6 +614,12 @@ final class PlaybackController: ObservableObject {
         } else if let previous = queue.previous() {
             advance(to: previous)
         }
+    }
+
+    /// Moves to the previous song even after the first seconds (mini player swipe); keeps playing or paused.
+    func goToPreviousSong() {
+        guard podcast == nil, let previous = queue.previous() else { return }
+        advance(to: previous)
     }
 
     func persist() {
