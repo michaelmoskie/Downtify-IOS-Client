@@ -162,7 +162,7 @@ struct DowntifyTheme: Codable, Equatable {
         func isSubset(_ older: [String: String]?, of current: [String: String]?) -> Bool {
             (older ?? [:]).allSatisfy { current?[$0.key] == $0.value }
         }
-        let candidate = recoloringGreenRedesign(saved)
+        let candidate = recoloringEarlierRedesign(saved)
         for name in ["original", "redesign"] {
             guard let current = try? bundled(name, bundle: bundle), current != saved else { continue }
             var stripped = current
@@ -176,17 +176,19 @@ struct DowntifyTheme: Codable, Equatable {
         return saved
     }
 
-    /// Redesign was green before it was teal. A saved copy still carrying those greens takes the teal ones,
-    /// so it keeps matching the bundled file.
-    private static func recoloringGreenRedesign(_ saved: DowntifyTheme) -> DowntifyTheme {
-        guard saved.name == "Redesign", saved.accentLight == "14833B", saved.accentDark == "1ED760",
-              saved.brandLight == "1DB954", saved.brandDark == "1DB954" else { return saved }
+    /// Earlier builds colored Redesign green, then a greener teal. A saved copy still carrying either takes
+    /// today's colors, so it keeps matching the bundled file.
+    private static func recoloringEarlierRedesign(_ saved: DowntifyTheme) -> DowntifyTheme {
+        let accents = [saved.accentLight, saved.accentDark, saved.brandLight ?? "", saved.brandDark ?? ""]
+        guard saved.name == "Redesign",
+              accents == ["14833B", "1ED760", "1DB954", "1DB954"] || accents == ["0F766E", "2DD4BF", "14B8A6", "14B8A6"]
+        else { return saved }
         var theme = saved
-        theme.accentLight = "0F766E"; theme.accentDark = "2DD4BF"
-        theme.brandLight = "14B8A6"; theme.brandDark = "14B8A6"
-        if theme.browseColors?["Finder"] == "27866F" { theme.browseColors?["Finder"] = "0E7490" }
-        if theme.browseColors?["Podcasts"] == "006450" { theme.browseColors?["Podcasts"] = "115E59" }
-        if theme.colors?["signInBackdrop"] == "1A6B3DBF" { theme.colors?["signInBackdrop"] = "115E59BF" }
+        theme.accentLight = "0E7490"; theme.accentDark = "22D3EE"
+        theme.brandLight = "06B6D4"; theme.brandDark = "06B6D4"
+        if ["27866F", "0E7490"].contains(theme.browseColors?["Finder"]) { theme.browseColors?["Finder"] = "0369A1" }
+        if ["006450", "115E59"].contains(theme.browseColors?["Podcasts"]) { theme.browseColors?["Podcasts"] = "155E75" }
+        if ["1A6B3DBF", "115E59BF"].contains(theme.colors?["signInBackdrop"]) { theme.colors?["signInBackdrop"] = "155E75BF" }
         return theme
     }
 
