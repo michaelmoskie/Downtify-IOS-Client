@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// Pages the drawer layout pushes onto the tab in front instead of showing as tabs.
+private enum ProfileRoute: Hashable { case downloads, discover, podcasts, trash, pendingActions, about }
+
 struct LibraryHomeView: View {
     let server: SessionPresentationCoordinator.ServerSummary
     @ObservedObject var library: LibraryPresentationModel
@@ -34,6 +37,12 @@ struct LibraryHomeView: View {
     @State private var signOutRequested = false
     @State private var showingCreatePlaylist = false
     @State private var newPlaylistName = ""
+    // One navigation stack per tab, so drawer pages push onto the tab in front.
+    @State private var homePath = NavigationPath()
+    @State private var libraryPath = NavigationPath()
+    @State private var searchPath = NavigationPath()
+
+    private var usesDrawer: Bool { palette.theme?.navigationStyle == "drawer" }
 
     private var currentGrid: Bool { palette.redesign("library") ? redesignGrid : grid }
     private func toggleGrid() {
@@ -58,91 +67,58 @@ struct LibraryHomeView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            NavigationStack {
+            NavigationStack(path: $homePath) {
                 browsePage(title: "Home") { homeContent }
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
             .tabItem { Label("Home", systemImage: "house") }.tag(Tab.home)
 
-            NavigationStack {
+            NavigationStack(path: $libraryPath) {
                 browsePage(title: "Library") { libraryContent }
                     .searchable(text: $searchText, prompt: "Filter your library")
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
             .tabItem { Label("Library", systemImage: "books.vertical").accessibilityIdentifier("tab.library") }.tag(Tab.library)
 
-            NavigationStack {
+            NavigationStack(path: $searchPath) {
                 browsePage(title: "Search") { searchContent }
             }
             .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
             .tabItem { Label("Search", systemImage: "magnifyingglass").accessibilityIdentifier("tab.search") }.tag(Tab.search)
 
-            NavigationStack {
-                browsePage(title: "Discover") { discoveryContent }
-            }
-            .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("Discover", systemImage: "sparkles").accessibilityIdentifier("tab.discover") }.tag(Tab.discover)
-
-            NavigationStack {
-                DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                              playback: playback, membership: library.membership)
-            }
-                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
-
-            PodcastsView(connection: connection, playback: playback)
-                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Podcasts", systemImage: "mic") }.tag(Tab.podcasts)
-
-            if server.role?.lowercased() == "admin" {
+            if !usesDrawer {
                 NavigationStack {
-                    AdminTrashView(connection: connection, role: server.role,
-                                   pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+                    browsePage(title: "Discover") { discoveryContent }
                 }
                 .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-                .tabItem { Label("Trash", systemImage: "trash") }.tag(Tab.adminTrash)
-            }
+                .tabItem { Label("Discover", systemImage: "sparkles").accessibilityIdentifier("tab.discover") }.tag(Tab.discover)
 
-            NavigationStack {
-                Form {
-                    Section("Pending Actions") {
-                        if let error = collections.actionError {
-                            Text(error).foregroundStyle(.red)
-                            Button("Dismiss") { collections.clearError() }
-                        }
-                        if collections.pendingActions.isEmpty {
-                            Text("No actions yet").foregroundStyle(.secondary)
-                        }
-                        ForEach(collections.pendingActions) { action in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(actionDescription(action))
-                                switch action.status {
-                                case .queued: Text("Queued").foregroundStyle(.secondary)
-                                case .sent: Text("Sent").foregroundStyle(.secondary)
-                                case .failed:
-                                    Text(action.failure ?? String(localized: "Action failed")).foregroundStyle(.red)
-                                }
-                                if action.status != .queued {
-                                    Button("Dismiss") { Task { await collections.dismissAction(action.id) } }
-                                }
-                            }
-                        }
-                    }
-                    StorageSection(model: storageModel)
-                    Section("About") {
-                        NavigationLink("About Downtify") { AboutView(version: versionText) }
-                        LabeledContent("Version", value: versionText)
-                    }
+                NavigationStack {
+                    DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
+                                  playback: playback, membership: library.membership)
                 }
-                .navigationTitle("More")
-                .downtifyScrollEndClearance()
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
+
+                PodcastsView(connection: connection, playback: playback)
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Podcasts", systemImage: "mic") }.tag(Tab.podcasts)
+
+                if server.role?.lowercased() == "admin" {
+                    NavigationStack {
+                        AdminTrashView(connection: connection, role: server.role,
+                                       pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+                    }
+                    .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                    .tabItem { Label("Trash", systemImage: "trash") }.tag(Tab.adminTrash)
+                }
+
+                NavigationStack {
+                    pendingActionsPage
+                }
+                .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
+                .tabItem { Label("More", systemImage: "ellipsis").accessibilityIdentifier("tab.more") }.tag(Tab.more)
             }
-            .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
-            .tabItem { Label("More", systemImage: "ellipsis").accessibilityIdentifier("tab.more") }.tag(Tab.more)
-        }
-        .toolbar(palette.theme?.navigationStyle == "drawer" ? .hidden : .visible, for: .tabBar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if palette.theme?.navigationStyle == "drawer" { themedNavigationBar }
         }
         .overlay {
             if showingDrawer && palette.theme?.navigationStyle == "drawer" { themedDrawer }
@@ -154,6 +130,13 @@ struct LibraryHomeView: View {
         }
         .onChange(of: palette.theme?.navigationStyle) { _, style in
             if style != "drawer" { showingDrawer = false }
+            else if route(for: tab) != nil { tab = .home }
+        }
+        // Anything that selects a page without a tab in this layout pushes it onto the current tab.
+        .onChange(of: tab) { previous, selected in
+            guard usesDrawer, let route = route(for: selected) else { return }
+            tab = previous
+            push(route)
         }
         .task(id: catalogPresentation.session) { configureAutoplay() }
         .onChange(of: networkOperationLimit) { _, value in
@@ -226,35 +209,6 @@ struct LibraryHomeView: View {
         }
     }
 
-    private var themedNavigationBar: some View {
-        HStack(spacing: 0) {
-            themedTab("Home", symbol: "house.fill", target: .home)
-            themedTab("Search", symbol: "magnifyingglass", target: .search)
-            themedTab("Your Library", symbol: "books.vertical.fill", target: .library)
-        }
-        .padding(4)
-        .background(palette.surface, in: Capsule())
-        .padding(.horizontal, 32)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity)
-        .background(palette.background)
-    }
-
-    private func themedTab(_ title: LocalizedStringKey, symbol: String, target: Tab) -> some View {
-        Button { tab = target } label: {
-            VStack(spacing: 2) {
-                Image(systemName: symbol).font(.title3)
-                Text(title).font(.caption2.weight(.medium))
-            }
-            .foregroundStyle(tab == target ? Color.primary : Color.secondary)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(tab == target ? Color.primary.opacity(0.14) : Color.clear, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(tab == target ? .isSelected : [])
-    }
-
     private var themedDrawer: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
@@ -283,6 +237,7 @@ struct LibraryHomeView: View {
                         if server.role?.lowercased() == "admin" { drawerTab("Trash", symbol: "trash", target: .adminTrash) }
                         Divider()
                         drawerAction("Settings", symbol: "gearshape") { showingDrawer = false; showingSettings = true }
+                        drawerAction("About", symbol: "info.circle") { showingDrawer = false; push(.about) }
                         drawerAction("Refresh library", symbol: "arrow.clockwise") { showingDrawer = false; Task { await refresh() } }
                         drawerAction("Sign out", symbol: "rectangle.portrait.and.arrow.right") {
                             showingDrawer = false; showingSignOutConfirmation = true
@@ -296,6 +251,90 @@ struct LibraryHomeView: View {
             }
         }
         .accessibilityAddTraits(.isModal)
+    }
+
+    private func route(for tab: Tab) -> ProfileRoute? {
+        switch tab {
+        case .downloads: .downloads
+        case .discover: .discover
+        case .podcasts: .podcasts
+        case .adminTrash: .trash
+        case .more: .pendingActions
+        case .home, .library, .search: nil
+        }
+    }
+
+    private func push(_ route: ProfileRoute) {
+        switch tab {
+        case .library: libraryPath.append(route)
+        case .search: searchPath.append(route)
+        default: homePath.append(route)
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ route: ProfileRoute) -> some View {
+        switch route {
+        case .downloads:
+            DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
+                          playback: playback, membership: library.membership)
+        case .discover:
+            // Not `browsePage`, which declares the destinations itself.
+            ScrollView {
+                VStack(spacing: DowntifyStyle.Space.regular) { discoveryContent }
+                    .padding(DowntifyStyle.Space.regular)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+            }
+            .downtifyScrollEndClearance()
+            .scrollDismissesKeyboard(.interactively)
+            .background(palette.background.ignoresSafeArea())
+            .navigationTitle("Discover")
+        case .podcasts:
+            PodcastsView(connection: connection, playback: playback, embedsNavigationStack: false)
+        case .trash:
+            AdminTrashView(connection: connection, role: server.role,
+                           pairingID: "\(server.serverID):\(server.deviceID):\(server.username ?? ""):\(server.role ?? "")")
+        case .pendingActions:
+            pendingActionsPage
+        case .about:
+            AboutView(version: versionText, showsDoneButton: false)
+        }
+    }
+
+    private var pendingActionsPage: some View {
+                Form {
+                    Section("Pending Actions") {
+                        if let error = collections.actionError {
+                            Text(error).foregroundStyle(.red)
+                            Button("Dismiss") { collections.clearError() }
+                        }
+                        if collections.pendingActions.isEmpty {
+                            Text("No actions yet").foregroundStyle(.secondary)
+                        }
+                        ForEach(collections.pendingActions) { action in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(actionDescription(action))
+                                switch action.status {
+                                case .queued: Text("Queued").foregroundStyle(.secondary)
+                                case .sent: Text("Sent").foregroundStyle(.secondary)
+                                case .failed:
+                                    Text(action.failure ?? String(localized: "Action failed")).foregroundStyle(.red)
+                                }
+                                if action.status != .queued {
+                                    Button("Dismiss") { Task { await collections.dismissAction(action.id) } }
+                                }
+                            }
+                        }
+                    }
+                    StorageSection(model: storageModel)
+                    Section("About") {
+                        NavigationLink("About Downtify") { AboutView(version: versionText) }
+                        LabeledContent("Version", value: versionText)
+                    }
+                }
+        .navigationTitle("More")
+        .downtifyScrollEndClearance()
     }
 
     private func drawerAction(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
@@ -380,13 +419,17 @@ struct LibraryHomeView: View {
         .toolbarBackground(palette.background, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                if palette.theme?.navigationStyle == "drawer" {
+                if usesDrawer {
                     Button { showingDrawer = true } label: { profileAvatar(size: 32) }
                         .accessibilityLabel("Open navigation menu")
                 }
             }
-            ToolbarItem(placement: .topBarTrailing) {
-                if palette.theme?.navigationStyle == "drawer" {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if usesDrawer {
+                    if tab == .home {
+                        Button { push(.downloads) } label: { Image(systemName: "arrow.down.circle") }
+                            .accessibilityLabel("Downloads")
+                    }
                     Button { showingSettings = true } label: { Image(systemName: "gearshape") }
                         .accessibilityLabel("Settings")
                 } else { accountMenu }
@@ -397,6 +440,7 @@ struct LibraryHomeView: View {
                                serverDownloads: serverDownloads,
                                onMoveToTrash: server.role?.lowercased() == "admin" ? { trashTrack = $0 } : nil)
         }
+        .navigationDestination(for: ProfileRoute.self) { destination($0) }
     }
 
     private var accountMenu: some View {
