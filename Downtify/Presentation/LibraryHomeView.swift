@@ -669,7 +669,26 @@ struct LibraryHomeView: View {
                                        UserDefaults.standard.set(destination, forKey: "catalog.discover.section")
                                        tab = .discover
                                    }
-                               })
+                               },
+                               loadSuggestions: loadSearchSuggestions)
+    }
+
+    private func loadSearchSuggestions() {
+        let catalog = catalogPresentation
+        switch catalog.chartsState {
+        case .idle, .unavailable, .failed: catalog.loadCharts()
+        default: break
+        }
+        guard catalog.supportsDiscover == true else { return }
+        switch catalog.discoverArtistsState {
+        case .idle, .unavailable, .failed:
+            catalog.loadDiscover(library: discoveryLibraryArtists,
+                                 albums: Array(library.catalog.albumsByID.values).map { CatalogLibraryAlbum(artist: $0.artist, title: $0.title) },
+                                 playlistNames: (collections.playlists ?? []).filter { $0.liked != true }.map(\.name),
+                                 playlistIDs: (collections.playlists ?? []).filter { $0.liked != true }.map(\.id),
+                                 shown: [])
+        default: break
+        }
     }
 
     private func libraryTrack(forCatalogSong song: CatalogSong) -> LibraryTrack? {
@@ -2106,6 +2125,7 @@ private struct CatalogSearchContainer: View {
     let onAddToDevice: (CatalogSong) -> Void
     let deviceState: (CatalogSong) -> DeviceSaveState
     let onBrowse: (String) -> Void
+    let loadSuggestions: () -> Void
 
     var body: some View {
         CatalogSearchView(catalog: catalog, library: library, playback: playback,
@@ -2118,7 +2138,7 @@ private struct CatalogSearchContainer: View {
                           onDownload: { song in Task { await serverDownloads.request(song: song) } },
                           downloadState: libraryState,
                           onAddToDevice: onAddToDevice,
-                          deviceState: deviceState, onBrowse: onBrowse)
+                          deviceState: deviceState, onBrowse: onBrowse, loadSuggestions: loadSuggestions)
     }
 }
 
