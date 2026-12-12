@@ -524,6 +524,24 @@ final class PlaybackTests: XCTestCase {
                                                  seconds: 6, currentDuration: 200), "short songs are not overlapped")
     }
 
+    /// The mini player swipe goes back a song even late in the track, and keeps a paused player paused.
+    @MainActor
+    func testGoToPreviousSongIgnoresElapsedTimeAndKeepsPause() async throws {
+        let fixture = PlaybackFixture()
+        await fixture.controller.updateSession(deviceSession()) { [] }
+        fixture.controller.replaceQueue([track("first"), track("second")], startingAt: 1, autoplay: false)
+        fixture.controller.seek(to: 30)
+        XCTAssertGreaterThanOrEqual(fixture.controller.position, 3, "past the point where Previous restarts the song")
+        let phase = fixture.controller.phase
+        XCTAssertNotEqual(phase, .playing)
+        fixture.controller.goToPreviousSong()
+        XCTAssertEqual(fixture.controller.queue.current?.track.id, "first")
+        XCTAssertEqual(fixture.controller.position, 0)
+        XCTAssertEqual(fixture.controller.phase, phase)
+        fixture.controller.goToPreviousSong()
+        XCTAssertEqual(fixture.controller.queue.current?.track.id, "first", "nothing before the first song")
+    }
+
     @MainActor
     func testRemoteSeekAndEndOfTrackAdvance() async throws {
         let fixture = PlaybackFixture()

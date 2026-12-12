@@ -245,11 +245,23 @@ private struct MiniPlayerView: View {
     private var item: PlaybackItem? { playback.queue.current?.item }
     private var isActive: Bool { playback.phase == .playing || playback.phase == .buffering || playback.phase == .loading }
 
+    /// How far the song info follows the finger; the neighbouring song slides in from the side.
+    @State private var dragOffset: CGFloat = 0
+    @State private var infoWidth: CGFloat = 0
+    @State private var skips = 0
+
+    private var nextID: UUID? { playback.podcast == nil ? playback.queue.next(automatic: false) : nil }
+    private var previousID: UUID? { playback.podcast == nil ? playback.queue.previous() : nil }
+    private func entryItem(_ id: UUID?) -> PlaybackItem? {
+        guard let id else { return nil }
+        return playback.queue.order.first { $0.id == id }?.item
+    }
+
     var body: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
             : AnyLayout(HStackLayout(spacing: 4))
-        layout {
+        return layout {
             if let podcast = playback.podcast {
                 Button(action: open) {
                     DowntifyMediaRow(title: podcast.episode.title, subtitle: podcast.show.name, accessibilityLineLimit: 2) {
@@ -261,15 +273,32 @@ private struct MiniPlayerView: View {
                 .accessibilityHint("Open Now Playing")
             } else if let item {
                 Button(action: open) {
-                    DowntifyMediaRow(title: item.displayTitle, subtitle: item.displayArtist, accessibilityLineLimit: 2) {
-                        PlaybackItemArtwork(item: item, size: 44)
-                    } accessory: {
-                        EmptyView()
+                    ZStack {
+                        if dragOffset < 0, let next = entryItem(nextID) {
+                            songRow(next).offset(x: dragOffset + infoWidth + Self.swipeGap)
+                        }
+                        if dragOffset > 0, let previous = entryItem(previousID) {
+                            songRow(previous).offset(x: dragOffset - infoWidth - Self.swipeGap)
+                        }
+                        songRow(item).offset(x: dragOffset)
                     }
+                    .clipped()
+                    .background {
+                        GeometryReader { proxy in
+                            Color.clear
+                                .onAppear { infoWidth = proxy.size.width }
+                                .onChange(of: proxy.size.width) { _, width in infoWidth = width }
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .highPriorityGesture(swipeGesture)
+                .sensoryFeedback(.selection, trigger: skips)
                 .accessibilityLabel("Now playing, \(item.displayTitle) by \(item.displayArtist)")
                 .accessibilityHint("Open Now Playing")
+                .accessibilityAction(named: Text("Next track")) { playback.skipNext() }
+                .accessibilityAction(named: Text("Previous track")) { playback.goToPreviousSong() }
             }
             HStack(spacing: 4) {
                 if case .failed = playback.phase {
@@ -306,6 +335,57 @@ private struct MiniPlayerView: View {
                     .accessibilityHidden(true)
                     .transaction { if reduceMotion { $0.animation = nil } }
             }
+        }
+    }
+
+    private static let swipeGap: CGFloat = 16
+
+    private func songRow(_ item: PlaybackItem) -> some View {
+        DowntifyMediaRow(title: item.displayTitle, subtitle: item.displayArtist, accessibilityLineLimit: 2) {
+            PlaybackItemArtwork(item: item, size: 44)
+        } accessory: {
+            EmptyView()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Swipe left for the next song and right for the previous one. The info follows the finger, the
+    /// neighbouring song slides in, and a short or slow drag springs back.
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard playback.podcast == nil, abs(value.translation.width) > abs(value.translation.height) else { return }
+                let dx = value.translation.width
+                let hasNeighbour = dx < 0 ? nextID != nil : previousID != nil
+                dragOffset = hasNeighbour ? dx : dx * 0.25
+            }
+            .onEnded { value in
+                guard playback.podcast == nil else { return }
+                let width = max(infoWidth, 1)
+                let dx = value.translation.width
+                let flung = value.predictedEndTranslation.width
+                if dx < -width * 0.3 || flung < -width * 0.6, nextID != nil {
+                    finishSwipe(to: -width - Self.swipeGap) { playback.skipNext() }
+                } else if dx > width * 0.3 || flung > width * 0.6, previousID != nil {
+                    finishSwipe(to: width + Self.swipeGap) { playback.goToPreviousSong() }
+                } else {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) { dragOffset = 0 }
+                }
+            }
+    }
+
+    private func finishSwipe(to target: CGFloat, change: @escaping () -> Void) {
+        let settle = {
+            change()
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { dragOffset = 0 }
+            skips += 1
+        }
+        if reduceMotion {
+            settle()
+        } else {
+            withAnimation(.easeOut(duration: 0.18)) { dragOffset = target } completion: { settle() }
         }
     }
 }
