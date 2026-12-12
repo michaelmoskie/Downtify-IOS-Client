@@ -162,17 +162,32 @@ struct DowntifyTheme: Codable, Equatable {
         func isSubset(_ older: [String: String]?, of current: [String: String]?) -> Bool {
             (older ?? [:]).allSatisfy { current?[$0.key] == $0.value }
         }
+        let candidate = recoloringGreenRedesign(saved)
         for name in ["original", "redesign"] {
             guard let current = try? bundled(name, bundle: bundle), current != saved else { continue }
             var stripped = current
-            stripped.colors = saved.colors
-            stripped.browseColors = saved.browseColors
-            if stripped == saved, isSubset(saved.colors, of: current.colors),
-               isSubset(saved.browseColors, of: current.browseColors) {
+            stripped.colors = candidate.colors
+            stripped.browseColors = candidate.browseColors
+            if stripped == candidate, isSubset(candidate.colors, of: current.colors),
+               isSubset(candidate.browseColors, of: current.browseColors) {
                 return current
             }
         }
         return saved
+    }
+
+    /// Redesign was green before it was teal. A saved copy still carrying those greens takes the teal ones,
+    /// so it keeps matching the bundled file.
+    private static func recoloringGreenRedesign(_ saved: DowntifyTheme) -> DowntifyTheme {
+        guard saved.name == "Redesign", saved.accentLight == "14833B", saved.accentDark == "1ED760",
+              saved.brandLight == "1DB954", saved.brandDark == "1DB954" else { return saved }
+        var theme = saved
+        theme.accentLight = "0F766E"; theme.accentDark = "2DD4BF"
+        theme.brandLight = "14B8A6"; theme.brandDark = "14B8A6"
+        if theme.browseColors?["Finder"] == "27866F" { theme.browseColors?["Finder"] = "0E7490" }
+        if theme.browseColors?["Podcasts"] == "006450" { theme.browseColors?["Podcasts"] = "115E59" }
+        if theme.colors?["signInBackdrop"] == "1A6B3DBF" { theme.colors?["signInBackdrop"] = "115E59BF" }
+        return theme
     }
 
     static func bundled(_ name: String, bundle: Bundle = .main) throws -> DowntifyTheme {
