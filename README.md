@@ -62,6 +62,14 @@ xcodebuild -project Downtify.xcodeproj -scheme Downtify -destination 'platform=i
 xcodebuild -project Downtify.xcodeproj -scheme Downtify -destination 'platform=iOS Simulator,id=<SIMULATOR_UDID>' -derivedDataPath /tmp/DowntifyDerived test-without-building
 ```
 
+## Compatibility
+
+The app targets iOS and iPadOS 17 or later and needs a reachable Downtify server for server-backed features. See the [changelog](CHANGELOG.md) for build-specific requirements. Record tested device, OS, and server versions in the [TestFlight release checklist](docs/TESTFLIGHT_RELEASE_CHECKLIST.md) for each candidate.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for bug reports, testing, and pull requests.
+
 ## Simulator checklist
 
 Run the test suite above for deterministic playback, persistence, network-contract, and presentation behavior. Then use **Product → Run** to review the complete user flow:
