@@ -763,3 +763,5 @@
 "Popular artists" = "Népszerű előadók";
 "Popular songs" = "Népszerű dalok";
 "Suggested artists" = "Javasolt előadók";
+"%lld hr %lld min" = "%lld ó %lld p";
+"%lld min" = "%lld p";

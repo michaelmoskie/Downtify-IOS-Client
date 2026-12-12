@@ -191,3 +191,48 @@ extension View {
         modifier(ArtworkTintModifier(track: track, tint: tint))
     }
 }
+
+/// Square card for horizontally scrolling shelves; artists get a round image and centered text.
+struct ShelfCard: View {
+    let entry: LibraryBrowseEntry
+    var size: CGFloat = 148
+
+    var body: some View {
+        VStack(alignment: entry.isArtist ? .center : .leading, spacing: 6) {
+            LibraryEntryArtwork(entry: entry, size: size)
+            Text(entry.title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Text(entry.isArtist ? String(localized: "Artist") : (entry.artist.isEmpty ? entry.kindSubtitle : entry.artist))
+                .font(.caption)
+                .foregroundStyle(DowntifyStyle.secondaryText)
+                .lineLimit(2)
+        }
+        .frame(width: size, alignment: entry.isArtist ? .center : .leading)
+        .multilineTextAlignment(entry.isArtist ? .center : .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Large circular play/pause button in the brand color, used on collection pages.
+struct DowntifyPlayButton: View {
+    var isPlaying = false
+    var size: CGFloat = 56
+    let action: () -> Void
+    @Environment(\.downtifyPalette) private var palette
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: size * 0.38, weight: .bold))
+                .foregroundStyle(palette.onBrand)
+                .offset(x: isPlaying ? 0 : size * 0.03)
+                .frame(width: size, height: size)
+                .background(palette.brand, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+    }
+}

@@ -766,3 +766,5 @@
 "Popular artists" = "Popüler sanatçılar";
 "Popular songs" = "Popüler şarkılar";
 "Suggested artists" = "Önerilen sanatçılar";
+"%lld hr %lld min" = "%lld sa %lld dk";
+"%lld min" = "%lld dk";

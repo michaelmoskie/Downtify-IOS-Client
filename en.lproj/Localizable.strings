@@ -761,3 +761,5 @@
 "Popular artists" = "Popular artists";
 "Popular songs" = "Popular songs";
 "Suggested artists" = "Suggested artists";
+"%lld hr %lld min" = "%lld hr %lld min";
+"%lld min" = "%lld min";

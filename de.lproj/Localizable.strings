@@ -756,3 +756,5 @@
 "Popular artists" = "Beliebte Künstler";
 "Popular songs" = "Beliebte Titel";
 "Suggested artists" = "Vorgeschlagene Künstler";
+"%lld hr %lld min" = "%lld Std. %lld Min.";
+"%lld min" = "%lld Min.";
