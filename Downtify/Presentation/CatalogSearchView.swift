@@ -13,6 +13,19 @@ struct CatalogSearchView: View {
     var deviceState: (CatalogSong) -> DeviceSaveState = { _ in .unavailable(.notInLibrary) }
     var onBrowse: (String) -> Void = { _ in }
 
+    @State private var recommended: [CatalogSong] = []
+    @State private var recommendationSeeds: [String] = []
+    @State private var recommendationsLoading = false
+    @State private var recommendationGeneration = 0
+    @State private var showsAllRecommended = false
+
+    private var seedNames: String { recommendationSeeds.joined(separator: ", ") }
+
+    private struct RecommendationRequest: Equatable {
+        let session: DeviceSession?
+        let generation: Int
+    }
+
     private enum SearchCategory: String, CaseIterable {
         case songs, artists, albums
     }
@@ -103,6 +116,7 @@ struct CatalogSearchView: View {
                 catalogResults
             } else if palette.redesign("search") {
                 browseShortcuts
+                recommendedSection
             } else {
                 ContentUnavailableView("Search your music", systemImage: "magnifyingglass",
                                        description: Text("Search saved music and available catalog results."))
@@ -128,6 +142,10 @@ struct CatalogSearchView: View {
             catalog.search(normalizedQuery)
         }
         .onAppear { catalog.start() }
+        .task(id: RecommendationRequest(session: catalog.session, generation: recommendationGeneration)) {
+            guard palette.redesign("search") else { return }
+            await loadRecommendations()
+        }
         .task(id: albumCountLookupKey) { loadAlbumTrackCounts() }
         .confirmationDialog(pendingAlbumAdd?.confirmation.title ?? "", isPresented: isConfirmingAlbumAdd,
                             titleVisibility: .visible) {
@@ -549,6 +567,153 @@ struct CatalogSearchView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         .contentShape(Rectangle())
+    }
+
+    // MARK: Suggestions under Browse
+
+    private func loaded<Value>(_ state: CatalogLoadState<Value>) -> Value? {
+        switch state {
+        case .loaded(let value), .partial(let value, _): value
+        default: nil
+        }
+    }
+
+    private func unique<Item: Identifiable>(_ items: [Item]) -> [Item] {
+        var seen = Set<Item.ID>()
+        return items.filter { seen.insert($0.id).inserted }
+    }
+
+    /// Up to three seeds: the song playing now, then recently added library songs by other artists.
+    private var recommendationSeedTracks: [(artist: String, track: String)] {
+        var seeds: [(artist: String, track: String)] = []
+        var artists = Set<String>()
+        func add(artist: String, track: String) {
+            let key = artist.lowercased()
+            guard !artist.isEmpty, !track.isEmpty, artists.insert(key).inserted, seeds.count < 3 else { return }
+            seeds.append((artist, track))
+        }
+        // Multi-artist credits ("A; B") are reduced to the lead artist so one act doesn't fill every seed.
+        if let item = playback.queue.current?.item { add(artist: item.leadArtist, track: item.title) }
+        for track in library.tracks.sorted(by: { $0.added > $1.added }) where seeds.count < 3 {
+            add(artist: PlaybackItem.library(track).leadArtist, track: track.title)
+        }
+        return seeds
+    }
+
+    /// Songs similar to what this account listens to, minus anything already in the library.
+    private func loadRecommendations() async {
+        guard catalog.session != nil, catalog.supportsDiscover == true else {
+            recommended = []
+            return
+        }
+        let seeds = recommendationSeedTracks
+        guard !seeds.isEmpty else { return }
+        recommendationsLoading = true
+        defer { if !Task.isCancelled { recommendationsLoading = false } }
+        let catalog = self.catalog
+        let lists = await withTaskGroup(of: (Int, [CatalogSong]).self) { group in
+            for (index, seed) in seeds.enumerated() {
+                group.addTask { @MainActor in
+                    (index, (try? await catalog.similarSongs(artist: seed.artist, track: seed.track)) ?? [])
+                }
+            }
+            var results = [[CatalogSong]](repeating: [], count: seeds.count)
+            for await (index, tracks) in group { results[index] = tracks }
+            return results
+        }
+        guard !Task.isCancelled else { return }
+        // Interleave the seeds' lists so the first rows mix every seed.
+        var merged: [CatalogSong] = []
+        var seen = Set<String>()
+        let longest = lists.map(\.count).max() ?? 0
+        for position in 0..<longest {
+            for list in lists where position < list.count {
+                let song = list[position]
+                let key = "\(song.artist.lowercased())|\(song.title.lowercased())"
+                guard seen.insert(key).inserted, !library.membership.containsSong(song) else { continue }
+                merged.append(song)
+            }
+        }
+        recommended = Array(merged.prefix(30))
+        recommendationSeeds = seeds.map(\.artist)
+    }
+
+    @ViewBuilder private var recommendedSection: some View {
+        if !recommended.isEmpty || recommendationsLoading {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Recommended for you").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        if !recommendationSeeds.isEmpty {
+                            Text("Based on \(seedNames)")
+                                .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Button { showsAllRecommended = false; recommendationGeneration += 1 } label: {
+                        Image(systemName: "arrow.clockwise").font(.body.weight(.semibold)).downtifyControlTarget()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(recommendationsLoading)
+                    .accessibilityLabel("Refresh recommendations")
+                }
+                if recommendationsLoading && recommended.isEmpty {
+                    ProgressView("Finding songs for you…").frame(maxWidth: .infinity, minHeight: 80)
+                }
+                let visible = showsAllRecommended ? recommended : Array(recommended.prefix(6))
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, song in
+                    recommendedRow(song, index: index)
+                }
+                if recommended.count > 6 {
+                    Button(showsAllRecommended ? String(localized: "Show less") : String(localized: "Show all")) {
+                        showsAllRecommended.toggle()
+                    }
+                    .font(.subheadline.weight(.bold))
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 36)
+                    .overlay(Capsule().strokeBorder(DowntifyStyle.secondaryText, lineWidth: 1))
+                    .frame(minHeight: DowntifyStyle.minimumControlSize)
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, DowntifyStyle.Space.small)
+        }
+    }
+
+    private func recommendedRow(_ song: CatalogSong, index: Int) -> some View {
+        HStack(spacing: 10) {
+            NowPlayingReader { nowPlaying in
+                let isCurrent = nowPlaying.isCurrent(song)
+                Button {
+                    playback.replaceQueue(recommended.map { PlaybackItem.resolving($0, in: library.tracks) }, startingAt: index)
+                } label: {
+                    HStack(spacing: 12) {
+                        CatalogCoverImage(imageURL: song.coverURL, size: 48)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
+                                Text(song.title)
+                                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
+                                    .lineLimit(1)
+                            }
+                            Text(song.artists.isEmpty ? song.artist : song.artists.joined(separator: ", "))
+                                .font(.subheadline)
+                                .foregroundStyle(DowntifyStyle.secondaryText)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Play \(song.title) by \(song.artist)")
+                .downtifyCurrentRowAccessibility(isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
+            }
+            if song.source != "library", catalog.externalCatalogAvailable {
+                serverDownloadButton(for: song)
+            }
+        }
     }
 
     private var linkResolver: some View {
