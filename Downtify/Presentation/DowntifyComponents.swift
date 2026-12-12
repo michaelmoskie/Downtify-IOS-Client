@@ -295,3 +295,28 @@ struct DowntifyPillButtonStyle: ButtonStyle {
         }
     }
 }
+
+/// Initial-letter avatar for the signed-in user; opens the profile drawer.
+struct ProfileAvatar: View {
+    let name: String
+    var size: CGFloat = 32
+    @Environment(\.downtifyPalette) private var palette
+
+    private var initial: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines).first.map { String($0).uppercased() } ?? "D"
+    }
+
+    private var hue: Double {
+        Double(name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 360 }) / 360
+    }
+
+    var body: some View {
+        Text(initial)
+            .font(.system(size: size * 0.46, weight: .bold))
+            .foregroundStyle(palette.color("avatarText", default: .black))
+            .frame(width: size, height: size)
+            // Without `avatarBackground` each name gets its own pastel color.
+            .background(palette.color("avatarBackground", default: Color(hue: hue, saturation: 0.5, brightness: 0.9)), in: Circle())
+            .accessibilityHidden(true)
+    }
+}

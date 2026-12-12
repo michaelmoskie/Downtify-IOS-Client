@@ -31,6 +31,7 @@ struct LibraryHomeView: View {
     @State private var trashTrack: LibraryTrack?
     @State private var showingSettings = false
     @State private var showingDrawer = false
+    @State private var signOutRequested = false
     @State private var showingCreatePlaylist = false
     @State private var newPlaylistName = ""
 
@@ -184,9 +185,13 @@ struct LibraryHomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: $showingSettings, onDismiss: {
+            // The confirmation belongs to this view, so it is shown only once the sheet is gone.
+            if signOutRequested { signOutRequested = false; showingSignOutConfirmation = true }
+        }) {
             NavigationStack {
-                SettingsView(appearance: $appearance, language: $language, networkOperationLimit: $networkOperationLimit, playback: playback)
+                SettingsView(appearance: $appearance, language: $language, networkOperationLimit: $networkOperationLimit, playback: playback,
+                             account: settingsAccount, storage: settingsAccount == nil ? nil : storageModel)
             }
         }
         .sheet(isPresented: $showingCreatePlaylist, onDismiss: { newPlaylistName = "" }) {
@@ -304,6 +309,14 @@ struct LibraryHomeView: View {
 
     private func drawerTab(_ title: LocalizedStringKey, symbol: String, target: Tab) -> some View {
         drawerAction(title, symbol: symbol) { tab = target; showingDrawer = false }
+    }
+
+    /// Settings shows who is signed in only in the drawer layout, which has no account menu.
+    private var settingsAccount: SettingsAccount? {
+        guard palette.theme?.navigationStyle == "drawer" && palette.redesign("settings") else { return nil }
+        return SettingsAccount(name: server.username.flatMap { $0.isEmpty ? nil : $0 } ?? server.name,
+                               server: server.name, role: server.role,
+                               signOut: { signOutRequested = true; showingSettings = false })
     }
 
     private func profileAvatar(size: CGFloat) -> some View {
