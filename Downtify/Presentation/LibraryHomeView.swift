@@ -42,7 +42,7 @@ struct LibraryHomeView: View {
 
     private enum Tab { case home, library, search, discover, downloads, podcasts, adminTrash, more }
     private enum Category: String, CaseIterable, Identifiable {
-        case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists"
+        case all = "All", songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists", downloaded = "Downloaded"
         var id: Self { self }
     }
 
@@ -150,7 +150,7 @@ struct LibraryHomeView: View {
         .onAppear { if palette.redesign("library") { category = .all } }
         .onChange(of: palette.theme?.componentStyles?["library"]) { _, style in
             if style == "redesign" { category = .all }
-            else if category == .all { category = .albums }
+            else if category == .all || category == .downloaded { category = .albums }
         }
         .onChange(of: palette.theme?.navigationStyle) { _, style in
             if style != "drawer" { showingDrawer = false }
@@ -603,12 +603,12 @@ struct LibraryHomeView: View {
         } else {
         ViewThatFits(in: .horizontal) {
             Picker("Library category", selection: $category) {
-                ForEach(Category.allCases.filter { $0 != .all }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                ForEach(Category.allCases.filter { $0 != .all && $0 != .downloaded }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .fixedSize(horizontal: true, vertical: false)
             Picker("Library category", selection: $category) {
-                ForEach(Category.allCases.filter { $0 != .all }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                ForEach(Category.allCases.filter { $0 != .all && $0 != .downloaded }) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
             }
         }
         }
@@ -620,9 +620,9 @@ struct LibraryHomeView: View {
         .accessibilityIdentifier("library.shuffle")
 
         HStack {
-            if category != .playlists { sortMenu }
+            if category != .playlists && category != .downloaded { sortMenu }
             Spacer()
-            if category != .songs && !dynamicTypeSize.isAccessibilitySize {
+            if category != .songs && category != .downloaded && !dynamicTypeSize.isAccessibilitySize {
                 Button { toggleGrid() } label: {
                     Image(systemName: currentGrid ? "list.bullet" : "square.grid.2x2").downtifyControlTarget()
                 }
@@ -644,6 +644,27 @@ struct LibraryHomeView: View {
             browseGroups(Array(library.catalog.artistsByID.values), emptyTitle: "No artists")
         case .playlists:
             playlistContent
+        case .downloaded:
+            downloadedContent
+        }
+    }
+
+    @ViewBuilder
+    private var downloadedContent: some View {
+        let ready = offlineDownloads.currentDownloads.filter { $0.state == .ready }.map(\.track)
+        let tracks = query.isEmpty ? ready : ready.filter {
+            $0.title.localizedStandardContains(query) || $0.artist.localizedStandardContains(query)
+        }
+        Button("Manage downloads", systemImage: "arrow.down.circle") { tab = .downloads }
+            .buttonStyle(.bordered)
+        if tracks.isEmpty && !query.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else if tracks.isEmpty {
+            DowntifyUnavailableView(title: "Nothing downloaded yet", symbol: "arrow.down.circle",
+                                    message: Text("Use the download button on an album or playlist to listen offline."))
+        } else {
+            LibraryTrackList(tracks: tracks, context: nil, playback: playback,
+                             onMoveToTrash: server.role?.lowercased() == "admin" ? { trashTrack = $0 } : nil)
         }
     }
 
@@ -1032,6 +1053,8 @@ struct NetworkDebugOverlay: View {
 
 private struct LibraryEntryList: View {
     @Environment(\.downtifyPalette) private var palette
+    @EnvironmentObject private var downloads: OfflineDownloads
+    @EnvironmentObject private var collections: LibraryCollectionsModel
     let entries: [LibraryBrowseEntry]
     let grid: Bool
     var carousel = false
@@ -1098,7 +1121,13 @@ private struct LibraryEntryList: View {
                             artwork(entry, size: 54)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(entry.title).font(.body.weight(.semibold)).lineLimit(1)
-                                Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                HStack(spacing: 5) {
+                                    if isFullyOnDevice(entry) {
+                                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                                            .accessibilityLabel("On this device")
+                                    }
+                                    Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                }
                             }
                             Spacer(minLength: 0)
                         }
@@ -1129,6 +1158,23 @@ private struct LibraryEntryList: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    /// Albums, artists, playlists and Liked songs whose every song is saved on this device get the download mark.
+    private func isFullyOnDevice(_ entry: LibraryBrowseEntry) -> Bool {
+        let ready = downloads.currentDownloads.filter { $0.state == .ready }.map(\.track)
+        guard !ready.isEmpty else { return false }
+        let ids = Set(ready.map(\.id))
+        switch entry.context {
+        case .album(let id): return entry.count > 0 && ready.filter { $0.albumID == id }.count >= entry.count
+        case .artist(let id): return entry.count > 0 && ready.filter { $0.artistID == id }.count >= entry.count
+        case .playlist(let name):
+            guard let list = collections.playlist(named: name)?.trackIDs, !list.isEmpty else { return false }
+            return list.allSatisfy(ids.contains)
+        case .liked:
+            guard let liked = collections.likedIDs, !liked.isEmpty else { return false }
+            return liked.allSatisfy(ids.contains)
         }
     }
 
@@ -2246,7 +2292,8 @@ private struct LibraryTrackList: View {
                             playback.replaceQueue(tracks, startingAt: index)
                         } label: {
                             TrackRow(track: track, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying,
-                                     showsArtwork: showsArtwork)
+                                     showsArtwork: showsArtwork,
+                                     isOnDevice: (palette.redesign("library") || palette.redesign("collection")) && downloadByID[track.id]?.state == .ready)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(track.accessibleMetadata))

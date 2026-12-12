@@ -776,3 +776,6 @@
 "or" = "ou";
 "Account" = "Compte";
 "Administrator" = "Administrateur";
+"Manage downloads" = "Gérer les téléchargements";
+"Nothing downloaded yet" = "Rien n’a encore été téléchargé";
+"Use the download button on an album or playlist to listen offline." = "Utilisez le bouton de téléchargement d’un album ou d’une playlist pour écouter hors ligne.";

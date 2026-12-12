@@ -144,10 +144,13 @@ private struct PlaybackItemArtwork: View {
 }
 
 struct TrackRow: View {
+    @Environment(\.downtifyPalette) private var palette
     let track: LibraryTrack
     var isCurrent = false
     var isPlaying = false
     var showsArtwork = true
+    /// Shows the download mark for songs saved on this device.
+    var isOnDevice = false
 
     var body: some View {
         DowntifyMediaRow(title: track.displayTitle, subtitle: track.displayArtist,
@@ -155,10 +158,16 @@ struct TrackRow: View {
                          isCurrent: isCurrent, isPlaying: isPlaying) {
             if showsArtwork { TrackArtwork(track: track, size: 56) }
         } accessory: {
-            Text(durationText(track.duration))
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(DowntifyStyle.secondaryText)
-                .accessibilityHidden(true)
+            HStack(spacing: 6) {
+                if isOnDevice {
+                    Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                        .accessibilityLabel("On this device")
+                }
+                Text(durationText(track.duration))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(DowntifyStyle.secondaryText)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

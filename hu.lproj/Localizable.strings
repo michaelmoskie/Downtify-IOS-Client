@@ -776,3 +776,6 @@
 "or" = "vagy";
 "Account" = "Fiók";
 "Administrator" = "Rendszergazda";
+"Manage downloads" = "Letöltések kezelése";
+"Nothing downloaded yet" = "Még nincs letöltés";
+"Use the download button on an album or playlist to listen offline." = "Offline hallgatáshoz használd az album vagy lejátszási lista letöltés gombját.";

@@ -779,3 +779,6 @@
 "or" = "veya";
 "Account" = "Hesap";
 "Administrator" = "Yönetici";
+"Manage downloads" = "İndirmeleri yönet";
+"Nothing downloaded yet" = "Henüz bir şey indirilmedi";
+"Use the download button on an album or playlist to listen offline." = "Çevrimdışı dinlemek için albüm ya da çalma listesindeki indirme düğmesini kullan.";

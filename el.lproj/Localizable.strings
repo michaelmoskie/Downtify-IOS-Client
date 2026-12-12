@@ -776,3 +776,6 @@
 "or" = "ή";
 "Account" = "Λογαριασμός";
 "Administrator" = "Διαχειριστής";
+"Manage downloads" = "Διαχείριση λήψεων";
+"Nothing downloaded yet" = "Δεν έχει γίνει λήψη ακόμα";
+"Use the download button on an album or playlist to listen offline." = "Χρησιμοποίησε το κουμπί λήψης σε άλμπουμ ή λίστα για να ακούς εκτός σύνδεσης.";
