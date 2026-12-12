@@ -167,3 +167,27 @@ struct RemoteArtworkCard: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+private struct ArtworkTintModifier: ViewModifier {
+    let track: LibraryTrack?
+    @Binding var tint: Color?
+    @EnvironmentObject private var artwork: ArtworkLoader
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.task(id: track?.id) {
+            guard let track else { tint = nil; return }
+            if let cached = artwork.cachedTint(for: track) { tint = cached; return }
+            let loaded = await artwork.tint(for: track)
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { tint = loaded }
+        }
+    }
+}
+
+extension View {
+    /// Loads the cover color of `track` into `tint`; nil while loading or when the track has no cover.
+    func artworkTint(for track: LibraryTrack?, into tint: Binding<Color?>) -> some View {
+        modifier(ArtworkTintModifier(track: track, tint: tint))
+    }
+}
