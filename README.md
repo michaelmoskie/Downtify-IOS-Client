@@ -20,7 +20,7 @@ Downtify for iOS is a SwiftUI app for connecting to your own Downtify server. Br
 | --- | --- |
 | **Adaptive playback** | Start with a buffer sized to your connection speed and recover from temporary stream failures. When switching between Wi-Fi and cellular, keep the current track at the quality it started with when possible, or switch quality immediately. |
 | **Queue and preloading** | Mix library and catalog tracks in one queue that survives app restarts. Use **Play next**, drag to reorder, shuffle or repeat. The app preloads the current track and up to five upcoming tracks so cached tracks can play through a connection drop. |
-| **Now Playing** | Jump to an artist or album from the player, including catalog releases. Tap a synced lyric to seek, switch to plain lyrics when available, or adjust the lyric timing per track. |
+| **Now Playing** | Jump to an artist or album from the player, including catalog releases. Tap a synced lyric to seek, switch to plain lyrics when available, or adjust the lyric timing per track. Swipe the mini player to change songs. |
 | **Offline listening and sync** | Use **Add to Device** to keep music on your iPhone or iPad. Track likes and playlist favorites made offline sync when the server is reachable again, and playback or library refreshes wait for the connection instead of retrying blindly while you're offline. |
 | **Library and playlists** | Browse and search your synced library, edit playlists and see when a catalog result is already in your library. |
 | **Search and discover** | Search and play from the server catalog, browse Finder and charts, or explore personalized suggestions. **Similar** keeps finding more tracks as you scroll. |
@@ -28,6 +28,7 @@ Downtify for iOS is a SwiftUI app for connecting to your own Downtify server. Br
 | **iOS playback controls** | Keep listening in the background with playback controls and album artwork on the Lock Screen and in Control Center. |
 | **Quick pairing** | Find compatible servers on your local network, scan a pairing QR code from **Settings → Apps** on your server, or paste a pairing link or server address (the **Paste** button accepts browser-style URLs). If setup fails, the error explains why, and **Copy details** copies diagnostics without your server address for a bug report. |
 | **Languages** | English, Bulgarian, French, German, Greek, Hungarian, Brazilian Portuguese, Spanish and Turkish. Pick one in **Settings**, or follow the system language. German and some other translations are machine-assisted and still being reviewed, so please report awkward wording. |
+| **Themes** | Choose the Original or Redesign theme in **Settings**, or import your own. Redesign adds cover-tinted headers and mini player, suggestions in Search and a downloaded-only filter in Your Library. |
 | **Network and storage tools** | See what the player is buffering in the network overlay, adjust the concurrent request limit, and review or clear app storage while staying signed in. |
 
 ## Screenshots
@@ -85,6 +86,12 @@ Repository: **[henriquesebastiao/downtify](https://github.com/henriquesebastiao/
 
 Getting started: **[Downtify installation guide](https://downtify.henriquesebastiao.com/getting-started/installation/)**
 
+## Contributors
+
+- [Michael Moskie](https://github.com/michaelmoskie): author and maintainer
+- [Ahmet Yunus BAYRAM](https://github.com/AhmetYunusBAYRAM): the Redesign screens ([#88](https://github.com/michaelmoskie/Downtify-IOS-Client/pull/88)) and other contributions
+- [David “kinkshaming” Mann](https://github.com/kinkshaming): localization
+
 ## License
 
 This project is licensed under the [GNU General Public License version 3](LICENSE), matching the Android reference app.
@@ -105,6 +112,9 @@ If `release-notes/<version>-<build>.json` exists (for example `0.1.2-8.json`), i
 
 - [Porting plan](docs/PORTING_PLAN.md)
 - [Simulator automation (debug harness)](docs/SIMULATOR_AUTOMATION.md)
+- [Changelog](CHANGELOG.md)
+- [TestFlight 0.1.2 (21): what to test](docs/TESTFLIGHT_0.1.2-21_TEST_INFO.md)
+- [Runtime themes](docs/RUNTIME_THEMES.md)
 - [Android parity audit](docs/ANDROID_PARITY_AUDIT.md)
 - [Search, Finder and Discover parity audit](docs/WEBUI_PARITY_AUDIT.md)
 - [Agent handoffs](agents/README.md)

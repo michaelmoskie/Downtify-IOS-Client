@@ -242,6 +242,14 @@ struct AboutView: View {
                 aboutSectionHeader("Author")
             }
             Section {
+                ForEach(["Ahmet Yunus BAYRAM", "David “kinkshaming” Mann"], id: \.self) { name in
+                    Text(verbatim: name)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            } header: {
+                aboutSectionHeader("Contributors")
+            }
+            Section {
                 Text("Version \(version)")
                     .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .center)

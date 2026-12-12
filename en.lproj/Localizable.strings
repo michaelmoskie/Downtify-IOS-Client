@@ -777,3 +777,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Redesign theme: signing in takes two steps, and Settings shows your account";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Fixed: Play could do nothing after another app or a call interrupted playback";
+"Fixed: loading indicators in Search are centered" = "Fixed: loading indicators in Search are centered";
+"Fixed: the lyrics timing value no longer wraps" = "Fixed: the lyrics timing value no longer wraps";
+"Contributors" = "Contributors";

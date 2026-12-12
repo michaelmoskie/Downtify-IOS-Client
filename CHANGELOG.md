@@ -38,6 +38,7 @@ Not in this build: the Now Playing layout and server-down banner from #88.
 Contributors:
 - Ahmet Yunus BAYRAM (@AhmetYunusBAYRAM): the features above are ported from their redesign in #88
 - Michael Moskie (@michaelmoskie)
+- David "kinkshaming" Mann (@kinkshaming): localization
 
 ## 0.1.2 (20) — 2026-12-05
 

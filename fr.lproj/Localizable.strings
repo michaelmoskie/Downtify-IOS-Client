@@ -779,3 +779,8 @@
 "Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Thème Redesign : nouvel écran Téléchargements, et la bibliothèque peut n’afficher que la musique téléchargée";
 "Redesign theme: signing in takes two steps, and Settings shows your account" = "Thème Redesign : la connexion se fait en deux étapes et les réglages affichent votre compte";
 "Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Thème Redesign : Téléchargements est sur l’accueil et les pages du menu s’ouvrent dans l’onglet actif";
+"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Corrigé : l’ouverture des podcasts pouvait planter sur iPad ou rester bloquée sur la vérification de la connexion";
+"Fixed: Play could do nothing after another app or a call interrupted playback" = "Corrigé : Lecture pouvait ne rien faire après une interruption par une autre app ou un appel";
+"Fixed: loading indicators in Search are centered" = "Corrigé : les indicateurs de chargement de la recherche sont centrés";
+"Fixed: the lyrics timing value no longer wraps" = "Corrigé : la valeur de synchronisation des paroles ne passe plus à la ligne";
+"Contributors" = "Contributeurs";
