@@ -78,6 +78,8 @@
 		000000000000000000000096 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogAPI.swift; sourceTree = "<group>"; };
 		000000000000000000000097 = { isa = PBXBuildFile; fileRef = 000000000000000000000096; };
 		000000000000000000000094 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		00000000000000000000E000 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSearchTrigger.swift; sourceTree = "<group>"; };
+		00000000000000000000E001 = { isa = PBXBuildFile; fileRef = 00000000000000000000E000; };
 		000000000000000000000204 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMembership.swift; sourceTree = "<group>"; };
 		000000000000000000000205 = { isa = PBXBuildFile; fileRef = 000000000000000000000204; };
 		000000000000000000000095 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
@@ -105,6 +107,8 @@
 		000000000000000000000302 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageInspectorTests.swift; sourceTree = "<group>"; };
 		00000000000000000000006A = { isa = PBXBuildFile; fileRef = 000000000000000000000069; };
 		000000000000000000000206 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMembershipTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSearchTriggerTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E003 = { isa = PBXBuildFile; fileRef = 00000000000000000000E002; };
 		000000000000000000000207 = { isa = PBXBuildFile; fileRef = 000000000000000000000206; };
 		000000000000000000000202 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaActionTests.swift; sourceTree = "<group>"; };
 		000000000000000000000208 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogActionWiringTests.swift; sourceTree = "<group>"; };
@@ -458,6 +462,7 @@
 				000000000000000000000035,
 				00000000000000000000006D,
 				000000000000000000000094,
+				00000000000000000000E000,
 				000000000000000000000204,
 							00000000000000000000F001,
 							00000000000000000000F003,
@@ -578,6 +583,7 @@
 				00000000000000000000F202,
 				000000000000000000000069,
 				000000000000000000000206,
+				00000000000000000000E002,
 				000000000000000000000202,
 				000000000000000000000208,
 				000000000000000000000400,
@@ -643,6 +649,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				00000000000000000000E001,
 				000000000000000000000A09,
 				000000000000000000000A05,
 				000000000000000000000A0B,
@@ -762,6 +769,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				00000000000000000000E003,
 				000000000000000000000A07,
 				000000000000000000000A0D,
 				000000000000000000000A03,

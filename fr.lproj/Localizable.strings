@@ -784,3 +784,4 @@
 "Fixed: loading indicators in Search are centered" = "Corrigé : les indicateurs de chargement de la recherche sont centrés";
 "Fixed: the lyrics timing value no longer wraps" = "Corrigé : la valeur de synchronisation des paroles ne passe plus à la ligne";
 "Contributors" = "Contributeurs";
+"Keep typing or press Search to search the catalog." = "Continuez à saisir ou appuyez sur Rechercher pour chercher dans le catalogue.";

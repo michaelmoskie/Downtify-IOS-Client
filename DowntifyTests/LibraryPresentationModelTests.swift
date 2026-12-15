@@ -83,6 +83,46 @@ final class LibraryPresentationModelTests: XCTestCase {
         continuation.finish()
     }
 
+    func testCancelSearchDiscardsLateResultForShortenedQuery() async throws {
+        let session = makeSession()
+        let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()
+        let gate = CatalogPresentationTestGate()
+        let model = CatalogPresentationModel(api: CatalogServingStub(libraryOnly: false, gate: gate),
+                                             sessionUpdates: { updates })
+        model.start()
+        continuation.yield(session)
+        await waitUntil { model.policyState == .ready }
+        model.search("old")
+        await gate.waitUntilStarted()
+        XCTAssertTrue(model.hasActiveSearch(for: "old"))
+
+        model.cancelSearch()
+        await gate.release()
+        try await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(model.searchQuery, "")
+        XCTAssertEqual(model.searchSongsState, .idle)
+        XCTAssertFalse(model.hasActiveSearch(for: "old"))
+        continuation.finish()
+    }
+
+    func testHasActiveSearchMatchesOnlyTheLoadedQuery() async throws {
+        let session = makeSession()
+        let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()
+        let model = CatalogPresentationModel(api: CatalogServingStub(libraryOnly: false), sessionUpdates: { updates })
+        model.start()
+        continuation.yield(session)
+        await waitUntil { model.policyState == .ready }
+        model.search("Roads")
+        await waitUntil {
+            if case .loaded = model.searchSongsState { return true }
+            return false
+        }
+        XCTAssertTrue(model.hasActiveSearch(for: " Roads "))
+        XCTAssertFalse(model.hasActiveSearch(for: "Road"))
+        XCTAssertFalse(model.hasActiveSearch(for: ""))
+        continuation.finish()
+    }
+
     func testLibraryOnlyPolicyKeepsLocalSearchAndDisablesExternalFinderDetails() async throws {
         let session = makeSession()
         let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()

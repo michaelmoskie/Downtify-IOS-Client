@@ -784,3 +784,4 @@
 "Fixed: loading indicators in Search are centered" = "Διορθώθηκε: οι ενδείξεις φόρτωσης στην Αναζήτηση είναι κεντραρισμένες";
 "Fixed: the lyrics timing value no longer wraps" = "Διορθώθηκε: η τιμή συγχρονισμού των στίχων δεν αναδιπλώνεται πια";
 "Contributors" = "Συνεισφέροντες";
+"Keep typing or press Search to search the catalog." = "Συνεχίστε να πληκτρολογείτε ή πατήστε Αναζήτηση για αναζήτηση στον κατάλογο.";

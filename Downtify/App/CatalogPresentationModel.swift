@@ -151,6 +151,22 @@ final class CatalogPresentationModel: ObservableObject {
                      isEmpty: \.isEmpty) { self.searchArtistsState = $0 }
     }
 
+    /// Stops any catalog search in flight and clears its results; late responses are ignored.
+    func cancelSearch() {
+        search("")
+    }
+
+    /// True when `query` already has catalog results loaded or loading, so submitting it again would only repeat them.
+    func hasActiveSearch(for query: String) -> Bool {
+        let normalized = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty,
+              searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) == normalized else { return false }
+        switch searchSongsState {
+        case .loading, .loaded, .partial, .empty: return true
+        case .idle, .failed, .unavailable: return false
+        }
+    }
+
     func resolveURL(_ url: String) {
         guard let session else {
             urlResolutionState = .unavailable(message: "Connect to a server to resolve a link.")

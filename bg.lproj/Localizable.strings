@@ -784,3 +784,4 @@
 "Fixed: loading indicators in Search are centered" = "Поправено: индикаторите за зареждане в търсенето са центрирани";
 "Fixed: the lyrics timing value no longer wraps" = "Поправено: стойността за синхронизиране на текста вече не се пренася на нов ред";
 "Contributors" = "Сътрудници";
+"Keep typing or press Search to search the catalog." = "Продължете да пишете или натиснете „Търсене“, за да търсите в каталога.";

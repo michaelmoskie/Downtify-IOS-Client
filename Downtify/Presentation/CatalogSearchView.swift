@@ -37,6 +37,8 @@ struct CatalogSearchView: View {
 
     @State private var category: SearchCategory = .songs
     @State private var query = ""
+    /// The query the listener last submitted with Search; typing something else clears it.
+    @State private var submittedQuery: String?
     @State private var queueMessage: LocalizedStringKey?
     @State private var link = ""
     @State private var pendingAlbumAdd: PendingAlbumAdd?
@@ -90,6 +92,17 @@ struct CatalogSearchView: View {
     }
 
     private var normalizedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Server catalog search runs only after Search is pressed or more than three letters or digits are typed (#199).
+    private var catalogSearchEnabled: Bool {
+        submittedQuery == normalizedQuery || CatalogSearchTrigger.shouldSearchWhileTyping(normalizedQuery)
+    }
+
+    private func submitSearch() {
+        let submitted = normalizedQuery
+        guard CatalogSearchTrigger.canSubmit(submitted) else { return }
+        submittedQuery = submitted
+        if !catalog.hasActiveSearch(for: submitted) { catalog.search(submitted) }
+    }
     private var localSongs: [LibraryTrack] { LibraryTrackOrdering.matching(library.tracks, query: normalizedQuery) }
     private var localAlbums: [LibraryBrowseEntry] {
         guard !normalizedQuery.isEmpty else { return [] }
@@ -113,6 +126,7 @@ struct CatalogSearchView: View {
                 .background(palette.redesign("search") ? palette.elevated : Color(uiColor: .secondarySystemBackground),
                             in: RoundedRectangle(cornerRadius: palette.redesign("search") ? 8 : 5))
                 .submitLabel(.search)
+                .onSubmit(submitSearch)
                 .focused($searchFocused)
                 .accessibilityLabel("Search songs, albums, and artists")
                 .accessibilityIdentifier("catalog.searchField")
@@ -143,10 +157,16 @@ struct CatalogSearchView: View {
             }
         }
         .task(id: normalizedQuery) {
-            guard !normalizedQuery.isEmpty else { return }
+            let typed = normalizedQuery
+            if let submittedQuery, submittedQuery != typed { self.submittedQuery = nil }
+            guard CatalogSearchTrigger.shouldSearchWhileTyping(typed) else {
+                // Too short to search while typing: drop any search in flight and results for an older query.
+                if submittedQuery != typed { catalog.cancelSearch() }
+                return
+            }
             try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            catalog.search(normalizedQuery)
+            guard !Task.isCancelled, !catalog.hasActiveSearch(for: typed) else { return }
+            catalog.search(typed)
         }
         .onAppear { catalog.start() }
         .task(id: "\(catalog.policyGeneration):\(catalog.supportsDiscover == true)") { if palette.redesign("search") { loadSuggestions() } }
@@ -295,6 +315,18 @@ struct CatalogSearchView: View {
     }
 
     @ViewBuilder private var catalogResults: some View {
+        if !catalogSearchEnabled {
+            Text("Keep typing or press Search to search the catalog.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("catalog.searchHint")
+        } else {
+            catalogSearchResults
+        }
+    }
+
+    @ViewBuilder private var catalogSearchResults: some View {
         if category == .songs {
             switch catalog.searchSongsState {
             case .loading:

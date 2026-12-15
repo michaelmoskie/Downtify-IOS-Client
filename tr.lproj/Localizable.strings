@@ -787,3 +787,4 @@
 "Fixed: loading indicators in Search are centered" = "Düzeltildi: Arama'daki yükleme göstergeleri ortalandı";
 "Fixed: the lyrics timing value no longer wraps" = "Düzeltildi: Şarkı sözü zamanlama değeri artık alt satıra geçmiyor";
 "Contributors" = "Katkıda bulunanlar";
+"Keep typing or press Search to search the catalog." = "Kataloğda aramak için yazmaya devam edin veya Ara'ya basın.";
