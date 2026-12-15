@@ -785,3 +785,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Javítva: a dalszöveg időzítésének értéke már nem törik új sorba";
 "Contributors" = "Közreműködők";
 "Keep typing or press Search to search the catalog." = "Gépeljen tovább, vagy nyomja meg a Keresés gombot a katalógusban való kereséshez.";
+"Organize downloads" = "Letöltések rendezése";
+"Unknown album" = "Ismeretlen album";
+"Playlists appear here after your library syncs." = "A lejátszási listák a könyvtár szinkronizálása után jelennek meg itt.";
+"None of your playlists have songs on this device." = "Egyik lejátszási listájának sincs dala ezen az eszközön.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Minden dal egyszer van tárolva ezen az eszközön. Eltávolítása minden itteni előadóból, albumból és lejátszási listából eltávolítja.";
+"Back to %@" = "Vissza ide: %@";
+"No songs from here are on this device anymore." = "Innen már egy dal sincs ezen az eszközön.";

@@ -785,3 +785,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Corrigé : la valeur de synchronisation des paroles ne passe plus à la ligne";
 "Contributors" = "Contributeurs";
 "Keep typing or press Search to search the catalog." = "Continuez à saisir ou appuyez sur Rechercher pour chercher dans le catalogue.";
+"Organize downloads" = "Organiser les téléchargements";
+"Unknown album" = "Album inconnu";
+"Playlists appear here after your library syncs." = "Les playlists apparaissent ici après la synchronisation de votre bibliothèque.";
+"None of your playlists have songs on this device." = "Aucune de vos playlists n’a de morceaux sur cet appareil.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Chaque morceau n’est stocké qu’une fois sur cet appareil. Le supprimer le retire de chaque artiste, album et playlist ici.";
+"Back to %@" = "Retour à %@";
+"No songs from here are on this device anymore." = "Aucun morceau d’ici n’est plus sur cet appareil.";

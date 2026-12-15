@@ -6,7 +6,10 @@ struct DownloadsView: View {
     @ObservedObject var serverDownloads: ServerDownloadPresentationModel
     @ObservedObject var playback: PlaybackController
     let membership: LibraryMembership
+    /// Latest synced library metadata, used to label downloads when it is newer than what was saved with them.
+    var libraryTracks: [String: LibraryTrack] = [:]
     @EnvironmentObject private var downloads: OfflineDownloads
+    @EnvironmentObject private var collections: LibraryCollectionsModel
     @EnvironmentObject private var catalog: CatalogPresentationModel
     @Environment(\.downtifyPalette) private var palette
     @State private var session: DeviceSession?
@@ -19,6 +22,9 @@ struct DownloadsView: View {
     @State private var pendingAlbumAdd: PendingAlbumAdd?
     @State private var section = Section.device
     @State private var freeBytes: Int64?
+    @State private var organization = DownloadOrganization.songs
+    /// Artist, album or playlist groups opened inside Downloads, innermost last.
+    @State private var openGroups: [DownloadGroupReference] = []
 
     private enum Section: Hashable { case device, server }
     private var redesign: Bool { palette.redesign("downloads") }
@@ -132,8 +138,13 @@ struct DownloadsView: View {
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 8)
             } else {
-                LazyVStack(spacing: 4) {
-                    ForEach(items) { item in redesignLocalRow(item) }
+                organizationPicker
+                if organization == .songs {
+                    LazyVStack(spacing: 4) {
+                        ForEach(items) { item in redesignLocalRow(item) }
+                    }
+                } else {
+                    groupList(items)
                 }
             }
         }
@@ -266,6 +277,203 @@ struct DownloadsView: View {
         return DowntifyStyle.secondaryText
     }
 
+    // MARK: - Artists, albums and playlists (#201)
+
+    private var organizationPicker: some View {
+        Picker("Organize downloads", selection: $organization) {
+            Text("Songs").tag(DownloadOrganization.songs)
+            Text("Artists").tag(DownloadOrganization.artists)
+            Text("Albums").tag(DownloadOrganization.albums)
+            Text("Playlists").tag(DownloadOrganization.playlists)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("downloads.organization")
+        .onChange(of: organization) { openGroups = [] }
+    }
+
+    private func groups(_ kind: DownloadGroup.Kind, _ items: [OfflineDownload]) -> [DownloadGroup] {
+        switch kind {
+        case .artist: DownloadGrouping.artists(items, library: libraryTracks)
+        case .album: DownloadGrouping.albums(items, library: libraryTracks)
+        case .playlist: DownloadGrouping.playlists(items, library: libraryTracks, playlists: collections.playlists ?? [])
+        }
+    }
+
+    private var listKind: DownloadGroup.Kind {
+        switch organization {
+        case .artists: .artist
+        case .playlists: .playlist
+        case .albums, .songs: .album
+        }
+    }
+
+    /// Groups open in place inside Downloads rather than as pushed pages: in the tab bar's More overflow, Downloads
+    /// already sits inside the system navigation, and a pushed page there shows a second navigation bar.
+    @ViewBuilder
+    private func groupList(_ items: [OfflineDownload]) -> some View {
+        if let open = openGroups.last {
+            groupDetail(open, items: items)
+        } else {
+            let kind = listKind
+            let groups = groups(kind, items)
+            VStack(alignment: .leading, spacing: 4) {
+                if kind == .playlist && collections.playlists == nil {
+                    Text("Playlists appear here after your library syncs.")
+                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                } else if kind == .playlist && groups.isEmpty {
+                    Text("None of your playlists have songs on this device.")
+                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                }
+                LazyVStack(spacing: 4) {
+                    ForEach(groups) { group in groupRow(group) }
+                }
+            }
+        }
+    }
+
+    private func groupTitle(_ group: DownloadGroup?) -> String {
+        guard let group else { return String(localized: "Downloads") }
+        if !group.title.isEmpty { return group.title }
+        return group.kind == .artist ? String(localized: "Unknown artist") : String(localized: "Unknown album")
+    }
+
+    private func organizationTitle(_ organization: DownloadOrganization) -> String {
+        switch organization {
+        case .songs: String(localized: "Songs")
+        case .artists: String(localized: "Artists")
+        case .albums: String(localized: "Albums")
+        case .playlists: String(localized: "Playlists")
+        }
+    }
+
+    private func groupRow(_ group: DownloadGroup) -> some View {
+        Button {
+            openGroups.append(DownloadGroupReference(kind: group.kind, id: group.id, title: groupTitle(group)))
+        } label: {
+            HStack(spacing: 12) {
+                TrackArtwork(track: group.items.first(where: { $0.track.hasCover })?.track, size: 48)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(groupTitle(group)).font(.body).lineLimit(1)
+                    Text([group.items.count == 1 ? String(localized: "1 song") : String(localized: "\(group.items.count) songs"),
+                          group.subtitle].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("downloads.group.\(group.id)")
+    }
+
+    /// Rebuilt from the current downloads each time, so removing or finishing a song updates the open group.
+    @ViewBuilder
+    private func groupDetail(_ reference: DownloadGroupReference, items: [OfflineDownload]) -> some View {
+        let group = groups(reference.kind, items).first { $0.id == reference.id }
+        let parent = openGroups.dropLast().last?.title ?? organizationTitle(organization)
+        VStack(alignment: .leading, spacing: DowntifyStyle.Space.regular) {
+            Button {
+                openGroups.removeLast()
+            } label: {
+                Label(parent, systemImage: "chevron.left").font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(palette.accent)
+            .accessibilityLabel("Back to \(parent)")
+            .accessibilityIdentifier("downloads.group.back")
+            Text(group.map(groupTitle) ?? reference.title)
+                .font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            if let group {
+                groupPlayButtons(group)
+                if reference.kind == .artist {
+                    LazyVStack(spacing: 4) {
+                        ForEach(DownloadGrouping.albums(items, library: libraryTracks, artistKey: reference.id)) { album in
+                            groupRow(album)
+                        }
+                    }
+                } else {
+                    LazyVStack(spacing: 4) {
+                        ForEach(group.items) { item in groupItemRow(item, in: group) }
+                    }
+                }
+                Text("Each song is stored once on this device. Removing it removes it from every artist, album and playlist here.")
+                    .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+            } else {
+                Text("No songs from here are on this device anymore.")
+                    .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+            }
+        }
+    }
+
+    private func groupPlayButtons(_ group: DownloadGroup) -> some View {
+        let ready = group.readyTracks
+        return HStack(spacing: 12) {
+            Button("Play", systemImage: "play.fill") {
+                playback.setShuffle(false)
+                playback.replaceQueue(ready)
+            }
+            .buttonStyle(.borderedProminent)
+            Button("Shuffle", systemImage: "shuffle") {
+                playback.replaceQueue(ready, startingAt: Int.random(in: ready.indices))
+                playback.setShuffle(true)
+            }
+            .buttonStyle(.bordered)
+        }
+        .disabled(ready.isEmpty)
+    }
+
+    private func groupItemRow(_ item: DownloadGroupItem, in group: DownloadGroup) -> some View {
+        HStack(spacing: 12) {
+            NowPlayingReader { nowPlaying in
+                let isCurrent = nowPlaying.isCurrent(item.track)
+                Button {
+                    let ready = group.items.filter { $0.download.state == .ready }
+                    guard let index = ready.firstIndex(where: { $0.id == item.id }) else { return }
+                    playback.setShuffle(false)
+                    playback.replaceQueue(ready.map(\.track), startingAt: index)
+                } label: {
+                    HStack(spacing: 12) {
+                        TrackArtwork(track: item.track, size: 44).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
+                                Text(item.track.displayTitle).font(.body).lineLimit(1)
+                                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
+                            }
+                            Text(item.track.displayArtist).font(.subheadline)
+                                .foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                            if item.download.state != .ready {
+                                Text(localStatus(item.download)).font(.caption).foregroundStyle(statusColor(item.download))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .downtifyCurrentRowAccessibility(isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
+            }
+            statusIcon(item.download)
+            Menu {
+                localActions(item.download)
+            } label: {
+                Image(systemName: "ellipsis").foregroundStyle(DowntifyStyle.secondaryText).downtifyControlTarget()
+            }
+            .accessibilityLabel("Actions for \(item.track.displayTitle)")
+        }
+        .padding(.vertical, 2)
+    }
+
     private var localSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("On This Device", systemImage: "iphone.gen3")
@@ -282,7 +490,12 @@ struct DownloadsView: View {
                                        description: Text("Songs you add to this device appear here."))
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
             } else {
-                ForEach(items) { item in localRow(item) }
+                organizationPicker
+                if organization == .songs {
+                    ForEach(items) { item in localRow(item) }
+                } else {
+                    groupList(items)
+                }
             }
             HStack {
                 Label("Saved", systemImage: "internaldrive")
@@ -988,4 +1201,10 @@ struct MoveToTrashConfirmationView: View {
         if case APIError.httpStatus(409, _) = error { return "The server could not confirm this request. Refresh the library and try again; nothing was moved." }
         return "The request could not be completed. Check the connection and try again."
     }
+}
+
+private struct DownloadGroupReference: Hashable {
+    let kind: DownloadGroup.Kind
+    let id: String
+    let title: String
 }

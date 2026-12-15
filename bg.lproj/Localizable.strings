@@ -785,3 +785,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Поправено: стойността за синхронизиране на текста вече не се пренася на нов ред";
 "Contributors" = "Сътрудници";
 "Keep typing or press Search to search the catalog." = "Продължете да пишете или натиснете „Търсене“, за да търсите в каталога.";
+"Organize downloads" = "Подреждане на изтеглянията";
+"Unknown album" = "Неизвестен албум";
+"Playlists appear here after your library syncs." = "Плейлистите се показват тук, след като библиотеката се синхронизира.";
+"None of your playlists have songs on this device." = "Нито един от плейлистите ви няма песни на това устройство.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Всяка песен се съхранява веднъж на това устройство. Премахването ѝ я премахва от всеки изпълнител, албум и плейлист тук.";
+"Back to %@" = "Назад към %@";
+"No songs from here are on this device anymore." = "Вече няма песни оттук на това устройство.";

@@ -783,3 +783,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Fixed: the lyrics timing value no longer wraps";
 "Contributors" = "Contributors";
 "Keep typing or press Search to search the catalog." = "Keep typing or press Search to search the catalog.";
+"Organize downloads" = "Organize downloads";
+"Unknown album" = "Unknown album";
+"Playlists appear here after your library syncs." = "Playlists appear here after your library syncs.";
+"None of your playlists have songs on this device." = "None of your playlists have songs on this device.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here.";
+"Back to %@" = "Back to %@";
+"No songs from here are on this device anymore." = "No songs from here are on this device anymore.";

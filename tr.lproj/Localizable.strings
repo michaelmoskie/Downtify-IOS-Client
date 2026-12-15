@@ -788,3 +788,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Düzeltildi: Şarkı sözü zamanlama değeri artık alt satıra geçmiyor";
 "Contributors" = "Katkıda bulunanlar";
 "Keep typing or press Search to search the catalog." = "Kataloğda aramak için yazmaya devam edin veya Ara'ya basın.";
+"Organize downloads" = "İndirmeleri düzenle";
+"Unknown album" = "Bilinmeyen albüm";
+"Playlists appear here after your library syncs." = "Çalma listeleri, kitaplığınız eşitlendikten sonra burada görünür.";
+"None of your playlists have songs on this device." = "Çalma listelerinizin hiçbirinde bu cihazda şarkı yok.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Her şarkı bu cihazda bir kez saklanır. Kaldırmak, onu buradaki tüm sanatçı, albüm ve çalma listelerinden kaldırır.";
+"Back to %@" = "%@ öğesine dön";
+"No songs from here are on this device anymore." = "Buradaki şarkıların hiçbiri artık bu cihazda değil.";

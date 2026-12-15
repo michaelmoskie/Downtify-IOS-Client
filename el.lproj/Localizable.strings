@@ -785,3 +785,10 @@
 "Fixed: the lyrics timing value no longer wraps" = "Διορθώθηκε: η τιμή συγχρονισμού των στίχων δεν αναδιπλώνεται πια";
 "Contributors" = "Συνεισφέροντες";
 "Keep typing or press Search to search the catalog." = "Συνεχίστε να πληκτρολογείτε ή πατήστε Αναζήτηση για αναζήτηση στον κατάλογο.";
+"Organize downloads" = "Οργάνωση λήψεων";
+"Unknown album" = "Άγνωστο άλμπουμ";
+"Playlists appear here after your library syncs." = "Οι λίστες αναπαραγωγής εμφανίζονται εδώ μετά τον συγχρονισμό της βιβλιοθήκης σας.";
+"None of your playlists have songs on this device." = "Καμία από τις λίστες αναπαραγωγής σας δεν έχει τραγούδια σε αυτήν τη συσκευή.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Κάθε τραγούδι αποθηκεύεται μία φορά σε αυτήν τη συσκευή. Η αφαίρεσή του το αφαιρεί από κάθε καλλιτέχνη, άλμπουμ και λίστα αναπαραγωγής εδώ.";
+"Back to %@" = "Πίσω σε %@";
+"No songs from here are on this device anymore." = "Δεν υπάρχουν πλέον τραγούδια από εδώ σε αυτήν τη συσκευή.";

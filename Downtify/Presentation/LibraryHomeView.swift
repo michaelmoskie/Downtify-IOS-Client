@@ -99,7 +99,7 @@ struct LibraryHomeView: View {
 
                 NavigationStack {
                     DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                                  playback: playback, membership: library.membership)
+                                  playback: playback, membership: library.membership, libraryTracks: library.catalog.tracksByID)
                 }
                     .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
                     .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
@@ -281,7 +281,7 @@ struct LibraryHomeView: View {
         switch route {
         case .downloads:
             DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                          playback: playback, membership: library.membership)
+                          playback: playback, membership: library.membership, libraryTracks: library.catalog.tracksByID)
         case .discover:
             // Not `browsePage`, which declares the destinations itself.
             ScrollView {
