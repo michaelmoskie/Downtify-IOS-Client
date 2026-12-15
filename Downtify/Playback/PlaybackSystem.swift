@@ -182,25 +182,22 @@ final class NowPlayingArtworkCoordinator {
 }
 
 /// Lock screen artwork from the app's own caches: the server's library covers through `ArtworkLoader`,
-/// catalog and podcast covers through the shared URL cache that `AsyncImage` fills.
+/// catalog and podcast covers through `RemoteArtworkLoader`. Both keep what they have shown on disk (#163).
 @MainActor
 final class AppNowPlayingArtworkProvider: NowPlayingArtworkProviding {
     private static let size = 600
     private let artwork: ArtworkLoader
-    private let session: URLSession
+    private let remote: RemoteArtworkLoader
 
-    init(artwork: ArtworkLoader, session: URLSession = .shared) {
+    init(artwork: ArtworkLoader, remote: RemoteArtworkLoader = .shared) {
         self.artwork = artwork
-        self.session = session
+        self.remote = remote
     }
 
     func cachedArtwork(for source: NowPlayingArtworkSource) -> UIImage? {
         switch source {
-        case .track(let track):
-            return artwork.cachedImage(for: track)
-        case .remote(let url):
-            return session.configuration.urlCache?.cachedResponse(for: Self.request(url))
-                .flatMap { UIImage(data: $0.data) }
+        case .track(let track): artwork.cachedImage(for: track)
+        case .remote(let url): remote.cachedImage(for: url)
         }
     }
 
@@ -210,14 +207,8 @@ final class AppNowPlayingArtworkProvider: NowPlayingArtworkProviding {
             return await artwork.image(for: track, size: Self.size)
         case .remote(let url):
             // Third-party host: never attach the server token.
-            guard let (data, response) = try? await session.data(for: Self.request(url)),
-                  (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else { return nil }
-            return UIImage(data: data)
+            return await remote.image(for: url)
         }
-    }
-
-    private static func request(_ url: URL) -> URLRequest {
-        URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
     }
 }
 

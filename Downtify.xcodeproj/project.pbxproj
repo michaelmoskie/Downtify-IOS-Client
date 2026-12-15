@@ -109,6 +109,8 @@
 		000000000000000000000302 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageInspectorTests.swift; sourceTree = "<group>"; };
 		00000000000000000000006A = { isa = PBXBuildFile; fileRef = 000000000000000000000069; };
 		000000000000000000000206 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMembershipTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E00A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkDiskCacheTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E00B = { isa = PBXBuildFile; fileRef = 00000000000000000000E00A; };
 		00000000000000000000E006 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadGroupingTests.swift; sourceTree = "<group>"; };
 		00000000000000000000E007 = { isa = PBXBuildFile; fileRef = 00000000000000000000E006; };
 		00000000000000000000E002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSearchTriggerTests.swift; sourceTree = "<group>"; };
@@ -132,6 +134,8 @@
 		000000000000000000000065 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineDownloadAPI.swift; sourceTree = "<group>"; };
 		000000000000000000000066 = { isa = PBXBuildFile; fileRef = 000000000000000000000065; };
 		000000000000000000000063 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineDownloads.swift; sourceTree = "<group>"; };
+		00000000000000000000E008 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkDiskCache.swift; sourceTree = "<group>"; };
+		00000000000000000000E009 = { isa = PBXBuildFile; fileRef = 00000000000000000000E008; };
 		000000000000000000000064 = { isa = PBXBuildFile; fileRef = 000000000000000000000063; };
 		000000000000000000000061 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackNormalization.swift; sourceTree = "<group>"; };
 		000000000000000000000062 = { isa = PBXBuildFile; fileRef = 000000000000000000000061; };
@@ -479,6 +483,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000063,
+				00000000000000000000E008,
 				000000000000000000000039,
 				00000000000000000000003B,
 				00000000000000000000003F,
@@ -588,6 +593,7 @@
 				00000000000000000000F202,
 				000000000000000000000069,
 				000000000000000000000206,
+				00000000000000000000E00A,
 				00000000000000000000E006,
 				00000000000000000000E002,
 				000000000000000000000202,
@@ -655,6 +661,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				00000000000000000000E009,
 				00000000000000000000E005,
 				00000000000000000000E001,
 				000000000000000000000A09,
@@ -776,6 +783,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				00000000000000000000E00B,
 				00000000000000000000E007,
 				00000000000000000000E003,
 				000000000000000000000A07,

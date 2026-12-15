@@ -130,7 +130,7 @@ private struct PlaybackItemArtwork: View {
             TrackArtwork(track: track, size: size)
         } else if let url = item?.catalogSong?.coverURL.flatMap(URL.init(string:)),
                   url.scheme?.lowercased() == "https" {
-            AsyncImage(url: url) { image in
+            CachedAsyncImage(url: url) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 ArtworkPlaceholder(size: size)
@@ -1761,10 +1761,14 @@ final class ArtworkLoader: ObservableObject {
     private let transport: any HTTPDataLoading
     private let cache = NSCache<NSString, UIImage>()
     private var cachedSession: DeviceSession?
+    /// Covers already shown, kept per server across launches and used when the server cannot be reached (#163).
+    private let disk: ArtworkDiskCache
 
-    init(connection: ConnectionService, transport: any HTTPDataLoading = ConnectionHTTPTransport()) {
+    init(connection: ConnectionService, transport: any HTTPDataLoading = ConnectionHTTPTransport(),
+         disk: ArtworkDiskCache = .shared) {
         self.connection = connection
         self.transport = transport
+        self.disk = disk
         cache.countLimit = 200
         cache.totalCostLimit = 32 * 1024 * 1024
     }
@@ -1773,6 +1777,13 @@ final class ArtworkLoader: ObservableObject {
         cache.removeAllObjects()
         tints.removeAll()
         cachedSession = nil
+    }
+
+    /// Also deletes the saved covers on disk, for "Clear App Cache and Saved Data".
+    func removeAllIncludingDisk() async throws {
+        removeAll()
+        RemoteArtworkLoader.shared.removeAll()
+        try await disk.removeAll()
     }
 
     private var tints: [String: Color] = [:]
@@ -1812,7 +1823,7 @@ final class ArtworkLoader: ObservableObject {
         }
     }
 
-    private func image(key: String, route: (ServerAddress) -> (URL, URLQueryItem)) async -> UIImage? {
+    private func image(key: String, route: @escaping (ServerAddress) -> (URL, URLQueryItem)) async -> UIImage? {
         do {
             guard let session = try await connection.restoreSession() else {
                 cache.removeAllObjects()
@@ -1825,6 +1836,23 @@ final class ArtworkLoader: ObservableObject {
                 cachedSession = session
             }
             if let image = cache.object(forKey: key as NSString) { return image }
+            // A saved cover shows at once, even offline; an old one is refreshed in the background.
+            if let saved = await disk.entry(for: key, namespace: session.serverID), let image = UIImage(data: saved.data),
+               cachedSession == session {
+                cache.setObject(image, forKey: key as NSString, cost: saved.data.count)
+                if saved.isStale {
+                    Task { [weak self] in _ = try? await self?.fetch(key: key, route: route, session: session) }
+                }
+                return image
+            }
+            return try await fetch(key: key, route: route, session: session)
+        } catch {
+            return nil
+        }
+    }
+
+    private func fetch(key: String, route: (ServerAddress) -> (URL, URLQueryItem), session: DeviceSession) async throws -> UIImage? {
+        do {
             let address = try await LibraryAPIClient(transport: transport).verifiedAddress(for: session)
             let (url, query) = route(address)
             guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
@@ -1838,6 +1866,7 @@ final class ArtworkLoader: ObservableObject {
             guard !Task.isCancelled, try await connection.restoreSession() == session,
                   cachedSession == session, let image = UIImage(data: data) else { return nil }
             cache.setObject(image, forKey: key as NSString, cost: data.count)
+            await disk.store(data, for: key, namespace: session.serverID)
             #if DEBUG
             ArtworkLoader.debugLoadCount += 1
             #endif

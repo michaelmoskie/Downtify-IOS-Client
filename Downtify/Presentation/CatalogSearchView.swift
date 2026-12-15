@@ -892,7 +892,7 @@ struct CatalogSearchView: View {
     @ViewBuilder private func artistArtwork(_ value: String?) -> some View {
         Group {
             if let value, let url = URL(string: value), url.scheme?.lowercased() == "https" {
-                AsyncImage(url: url) { phase in
+                CachedAsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() }
                     else { artistArtworkPlaceholder }
                 }

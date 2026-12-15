@@ -314,7 +314,7 @@ struct PodcastArtwork: View {
         let url = show.artworkURL.flatMap { URL(string: $0) }.flatMap {
             $0.scheme?.lowercased() == "https" && $0.host != nil && $0.user == nil && $0.password == nil ? $0 : nil
         }
-        AsyncImage(url: url) { phase in
+        CachedAsyncImage(url: url) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {

@@ -498,7 +498,7 @@ struct CatalogDiscoverView: View {
 
     @ViewBuilder private func artwork(_ value: String?, fallback: String) -> some View {
         if let value, let url = URL(string: value), url.scheme == "https" {
-            AsyncImage(url: url) { phase in
+            CachedAsyncImage(url: url) { phase in
                 if let image = phase.image { image.resizable().scaledToFill() }
                 else { artworkPlaceholder(fallback) }
             }.frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 8))

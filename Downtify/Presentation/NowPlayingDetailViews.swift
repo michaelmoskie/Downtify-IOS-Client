@@ -700,7 +700,7 @@ private struct RemoteArtwork: View {
     var body: some View {
         Group {
             if let url = url.flatMap(URL.init(string:)), url.scheme?.lowercased() == "https" {
-                AsyncImage(url: url) { image in
+                CachedAsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     TrackArtwork(track: fallback, size: size)
