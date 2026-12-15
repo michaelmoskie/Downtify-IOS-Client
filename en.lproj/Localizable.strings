@@ -790,3 +790,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here.";
 "Back to %@" = "Back to %@";
 "No songs from here are on this device anymore." = "No songs from here are on this device anymore.";
+"Rest of this album" = "Rest of this album";
+"Play Full Album" = "Play Full Album";
+"Add Missing" = "Add Missing";

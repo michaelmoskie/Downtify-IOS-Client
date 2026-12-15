@@ -61,6 +61,8 @@ struct DebugHarnessConfiguration: Equatable {
     var fixtureReadyDownloads = false
     /// Allows an opt-in catalog request to appear in the next library feed.
     var fixtureLibraryRequest = false
+    /// `-DowntifyFixtureCatalogAlbum`: Finder serves a fuller catalog edition of the fixture album (#136).
+    var fixtureCatalogAlbum = false
     /// Set when staging configuration is invalid. The harness then refuses all network traffic (fail closed).
     let configurationError: DebugHarnessError?
     /// `-DowntifyFixtureLyrics none|synced|plain|both|error`. `none` (default) keeps the lyrics capability off.
@@ -96,6 +98,7 @@ struct DebugHarnessConfiguration: Equatable {
             fixture.fixtureSimilar = value(after: "-DowntifyFixtureSimilar", in: arguments).flatMap(parseFixtureSimilar)
             fixture.fixtureReadyDownloads = arguments.contains("-DowntifyFixtureReadyDownloads")
             fixture.fixtureLibraryRequest = arguments.contains("-DowntifyFixtureLibraryRequest")
+            fixture.fixtureCatalogAlbum = arguments.contains("-DowntifyFixtureCatalogAlbum")
             return fixture
         }
         do {
@@ -303,7 +306,8 @@ struct DebugHarness {
         switch configuration.mode {
         case .fixture: return DebugFixtureTransport(faults: configuration.faults, trackCount: configuration.fixtureTrackCount,
                                                     lyrics: configuration.fixtureLyrics, similar: configuration.fixtureSimilar,
-                                                    libraryRequest: configuration.fixtureLibraryRequest)
+                                                    libraryRequest: configuration.fixtureLibraryRequest,
+                                                    catalogAlbum: configuration.fixtureCatalogAlbum)
         case .staging: return DebugGuardedTransport(configuration: configuration)
         }
     }

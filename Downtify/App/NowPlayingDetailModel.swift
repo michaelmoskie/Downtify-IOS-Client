@@ -27,7 +27,10 @@ final class NowPlayingDetailModel: ObservableObject {
         self.api = api
     }
 
-    func loadArtist(_ target: NowPlayingArtistTarget, session: DeviceSession?, providerDetailsAvailable: Bool) async {
+    /// `catalog` is the app's configured catalog service; the model's own is a fallback.
+    func loadArtist(_ target: NowPlayingArtistTarget, session: DeviceSession?, providerDetailsAvailable: Bool,
+                    catalog: (any CatalogServing)? = nil) async {
+        let api = catalog ?? self.api
         let request = UUID()
         artistRequest = request
         guard let session else {
@@ -39,7 +42,6 @@ final class NowPlayingDetailModel: ObservableObject {
             return
         }
         artistState = .loading
-        let api = self.api
         do {
             var id = target.providerArtistID
             if id == nil {
@@ -75,7 +77,10 @@ final class NowPlayingDetailModel: ObservableObject {
         }
     }
 
-    func loadAlbum(_ target: NowPlayingAlbumTarget, session: DeviceSession?, providerDetailsAvailable: Bool) async {
+    /// `catalog` is the app's configured catalog service; the model's own is a fallback.
+    func loadAlbum(_ target: NowPlayingAlbumTarget, session: DeviceSession?, providerDetailsAvailable: Bool,
+                    catalog: (any CatalogServing)? = nil) async {
+        let api = catalog ?? self.api
         let request = UUID()
         albumRequest = request
         guard let session else {

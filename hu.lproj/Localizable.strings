@@ -792,3 +792,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Minden dal egyszer van tárolva ezen az eszközön. Eltávolítása minden itteni előadóból, albumból és lejátszási listából eltávolítja.";
 "Back to %@" = "Vissza ide: %@";
 "No songs from here are on this device anymore." = "Innen már egy dal sincs ezen az eszközön.";
+"Rest of this album" = "Az album többi része";
+"Play Full Album" = "Teljes album lejátszása";
+"Add Missing" = "Hiányzók hozzáadása";

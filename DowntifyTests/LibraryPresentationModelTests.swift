@@ -1055,6 +1055,31 @@ final class LibraryPresentationModelTests: XCTestCase {
         continuation.finish()
     }
 
+    func testBatchSendsTheRestWhenOneSongIsAlreadyQueued() async throws {
+        let (model, transport, continuation) = await makeRecordingModel(batchBody: #"{"job_ids":["j-b"],"count":1}"#)
+        let queued = try versionSong(id: "q1", title: "Airbag", artist: "Radiohead")
+        let missing = try versionSong(id: "q2", title: "Lucky", artist: "Radiohead")
+        await model.request(song: queued)
+        await model.requestBatch(songs: [queued, missing])
+
+        let batch = try XCTUnwrap(transport.posts.first { $0.path.hasSuffix("/api/download/batch") })
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: batch.body) as? [String: Any])
+        let sent = try XCTUnwrap(object["songs"] as? [[String: Any]])
+        XCTAssertEqual(sent.compactMap { $0["song_id"] as? String }, ["q2"])
+        XCTAssertEqual(model.actionStates[missing.id.description], .queued(jobID: "j-b"))
+        continuation.finish()
+    }
+
+    func testBatchWithFewerJobsThanSongsReportsUnknownOutcome() async throws {
+        let (model, _, continuation) = await makeRecordingModel(batchBody: #"{"job_ids":["j-a"],"count":1}"#)
+        let first = try versionSong(id: "f1", title: "Creep", artist: "Radiohead")
+        let second = try versionSong(id: "f2", title: "Nude", artist: "Radiohead")
+        await model.requestBatch(songs: [first, second])
+        XCTAssertEqual(model.actionStates[first.id.description], .outcomeUnknown)
+        XCTAssertEqual(model.actionStates[second.id.description], .outcomeUnknown)
+        continuation.finish()
+    }
+
     func testBatchSkipsRowsAlreadyQueuedThroughAnotherVersion() async throws {
         let (model, transport, continuation) = await makeRecordingModel()
         let original = try versionSong(id: "v1", title: "Karma Police", artist: "Radiohead")

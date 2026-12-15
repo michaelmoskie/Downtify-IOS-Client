@@ -792,3 +792,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Κάθε τραγούδι αποθηκεύεται μία φορά σε αυτήν τη συσκευή. Η αφαίρεσή του το αφαιρεί από κάθε καλλιτέχνη, άλμπουμ και λίστα αναπαραγωγής εδώ.";
 "Back to %@" = "Πίσω σε %@";
 "No songs from here are on this device anymore." = "Δεν υπάρχουν πλέον τραγούδια από εδώ σε αυτήν τη συσκευή.";
+"Rest of this album" = "Το υπόλοιπο άλμπουμ";
+"Play Full Album" = "Αναπαραγωγή ολόκληρου του άλμπουμ";
+"Add Missing" = "Προσθήκη όσων λείπουν";

@@ -62,6 +62,8 @@ final class CatalogPresentationModel: ObservableObject {
     private static let maxConcurrentAlbumCountLookups = 3
 
     private let api: any CatalogServing
+    /// The catalog service this model talks to, for screens that load their own catalog details.
+    var service: any CatalogServing { api }
     private let sessionUpdates: @Sendable () async throws -> AsyncStream<DeviceSession?>
     private var observation: Task<Void, Never>?
     private var policyTask: Task<Void, Never>?

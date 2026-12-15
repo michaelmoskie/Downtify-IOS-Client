@@ -792,3 +792,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Chaque morceau n’est stocké qu’une fois sur cet appareil. Le supprimer le retire de chaque artiste, album et playlist ici.";
 "Back to %@" = "Retour à %@";
 "No songs from here are on this device anymore." = "Aucun morceau d’ici n’est plus sur cet appareil.";
+"Rest of this album" = "Reste de cet album";
+"Play Full Album" = "Lire tout l’album";
+"Add Missing" = "Ajouter les manquants";

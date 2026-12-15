@@ -203,21 +203,51 @@ enum AlbumPageRow: Identifiable, Equatable {
 
 enum AlbumTrackMerge {
     /// Provider order first; library tracks the provider list lacks follow in their given order.
+    /// Matching runs strongest evidence first across the whole album, so a weak match for an early song cannot take
+    /// a library track that a later song matches exactly. No library track is used twice (#136).
     static func rows(catalogTracks: [CatalogSong], libraryTracks: [LibraryTrack]) -> [AlbumPageRow] {
         var unused = libraryTracks
-        var rows: [AlbumPageRow] = []
-        for song in catalogTracks {
-            let key = CatalogNameMatch.normalize(song.title)
-            let candidates = unused.indices.filter { CatalogNameMatch.normalize(unused[$0].title) == key }
-            let index = candidates.first { index in
-                guard let number = song.trackNumber, number > 0 else { return false }
-                return unused[index].trackNumber == number
-            } ?? candidates.first
-            if let index {
-                rows.append(.owned(unused.remove(at: index), catalog: song))
-            } else {
-                rows.append(.catalogOnly(song))
+        var matches: [LibraryTrack?] = Array(repeating: nil, count: catalogTracks.count)
+        let title: (String) -> String = CatalogNameMatch.normalize
+        let cleanTitle: (String) -> String = { LibraryMembership.songKey(artist: "", title: $0) }
+
+        func assign(_ pick: (CatalogSong, [Int]) -> Int?) {
+            for (songIndex, song) in catalogTracks.enumerated() where matches[songIndex] == nil {
+                if let index = pick(song, Array(unused.indices)) { matches[songIndex] = unused.remove(at: index) }
             }
+        }
+        /// A match by name alone only when one unmatched song and one library track share it.
+        func assignUnique(_ key: @escaping (String) -> String) {
+            for (songIndex, song) in catalogTracks.enumerated() where matches[songIndex] == nil {
+                let songKey = key(song.title)
+                guard !songKey.isEmpty else { continue }
+                let rivals = catalogTracks.indices.filter { matches[$0] == nil && key(catalogTracks[$0].title) == songKey }
+                let candidates = unused.indices.filter { key(unused[$0].title) == songKey }
+                if rivals.count == 1, candidates.count == 1 { matches[songIndex] = unused.remove(at: candidates[0]) }
+            }
+        }
+
+        // 1. The server already tied this catalog row to a library file.
+        assign { song, _ in song.libraryTrack(in: unused).flatMap { track in unused.firstIndex { $0.id == track.id } } }
+        // 2. Same title and track number.
+        assign { song, indices in
+            guard let number = song.trackNumber, number > 0 else { return nil }
+            return indices.first { title(unused[$0].title) == title(song.title) && unused[$0].trackNumber == number }
+        }
+        // 3. Same title and a duration within three seconds.
+        assign { song, indices in
+            guard let duration = song.duration, duration > 0 else { return nil }
+            return indices.first {
+                title(unused[$0].title) == title(song.title) && unused[$0].duration > 0
+                    && abs(unused[$0].duration - duration) <= 3
+            }
+        }
+        // 4. Same title, then the same title without version tags such as "Remastered", when unambiguous.
+        assignUnique(title)
+        assignUnique(cleanTitle)
+
+        let rows = zip(catalogTracks, matches).map { song, track -> AlbumPageRow in
+            track.map { .owned($0, catalog: song) } ?? .catalogOnly(song)
         }
         return rows + unused.map(AlbumPageRow.libraryOnly)
     }

@@ -18,12 +18,15 @@ final class DebugFixtureTransport: HTTPDataLoading, @unchecked Sendable {
     private let lyrics: DebugHarnessConfiguration.FixtureLyrics
     private let similar: DebugHarnessConfiguration.FixtureSimilar?
     private let libraryRequest: Bool
+    /// Serves a four-song catalog edition of "Fixture Album" through Finder (#136).
+    private let catalogAlbum: Bool
     private var failedSimilarPage = false
 
     init(faults: [DebugRoute: DebugFaultKind], trackCount: Int = 2,
          lyrics: DebugHarnessConfiguration.FixtureLyrics = .none, similar: DebugHarnessConfiguration.FixtureSimilar? = nil,
-         libraryRequest: Bool = false) {
+         libraryRequest: Bool = false, catalogAlbum: Bool = false) {
         self.trackCount = trackCount
+        self.catalogAlbum = catalogAlbum
         self.faults = faults
         self.lyrics = lyrics
         self.similar = similar
@@ -57,7 +60,11 @@ final class DebugFixtureTransport: HTTPDataLoading, @unchecked Sendable {
     private func respondTo(method: String, path: String, url: URL, body: Data?) async throws -> (Data, URLResponse) {
         switch (method, path) {
         case ("GET", "/api/server/info"):
-            return respond(url, 200, Self.serverInfo(lyrics: lyrics != .none, discover: similar != nil))
+            return respond(url, 200, Self.serverInfo(lyrics: lyrics != .none, discover: similar != nil || catalogAlbum))
+        case ("GET", "/api/finder/search") where catalogAlbum:
+            return respond(url, 200, #"{"albums":[{"source":"deezer","album_id":"777","name":"Fixture Album","artist":"Fixture Artist"}],"songs":[],"artists":[]}"#)
+        case ("GET", "/api/finder/album") where catalogAlbum:
+            return respond(url, 200, Self.catalogAlbumBody)
         case ("POST", "/api/auth/token"), ("POST", "/api/auth/pair"):
             return respond(url, 200, Self.authResponse)
         case ("GET", "/api/auth/status"):
@@ -123,6 +130,14 @@ final class DebugFixtureTransport: HTTPDataLoading, @unchecked Sendable {
             return respond(url, 404, #"{"detail":"not found"}"#)
         }
     }
+
+    static let catalogAlbumBody: String = {
+        let titles = ["Fixture One", "Fixture Two", "Fixture Three", "Fixture Four"]
+        let tracks = titles.enumerated().map { index, title in
+            #"{"source":"deezer","song_id":"fixture-catalog-\#(index + 1)","name":"\#(title)","artists":["Fixture Artist"],"album_name":"Fixture Album","duration":30,"track_number":\#(index + 1),"url":"https://www.deezer.com/track/77\#(index + 1)","deezer_album_id":"777"}"#
+        }.joined(separator: ",")
+        return #"{"name":"Fixture Album","artist":"Fixture Artist","source":"deezer","deezer_album_id":"777","url":"https://www.deezer.com/album/777","tracks":[\#(tracks)]}"#
+    }()
 
     /// Real song titles served by the Similar fixture: three pages of 20, in order.
     static let similarPool: [(artist: String, title: String)] = [

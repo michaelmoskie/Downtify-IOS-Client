@@ -795,3 +795,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Her şarkı bu cihazda bir kez saklanır. Kaldırmak, onu buradaki tüm sanatçı, albüm ve çalma listelerinden kaldırır.";
 "Back to %@" = "%@ öğesine dön";
 "No songs from here are on this device anymore." = "Buradaki şarkıların hiçbiri artık bu cihazda değil.";
+"Rest of this album" = "Albümün geri kalanı";
+"Play Full Album" = "Tüm albümü çal";
+"Add Missing" = "Eksikleri ekle";

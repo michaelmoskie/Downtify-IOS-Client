@@ -792,3 +792,6 @@
 "Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Всяка песен се съхранява веднъж на това устройство. Премахването ѝ я премахва от всеки изпълнител, албум и плейлист тук.";
 "Back to %@" = "Назад към %@";
 "No songs from here are on this device anymore." = "Вече няма песни оттук на това устройство.";
+"Rest of this album" = "Останалата част от албума";
+"Play Full Album" = "Пусни целия албум";
+"Add Missing" = "Добави липсващите";

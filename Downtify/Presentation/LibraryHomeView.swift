@@ -1287,6 +1287,21 @@ private struct LibraryContextView: View {
     @State private var showsBarTitle = false
 
     private var isAlbum: Bool { if case .album = context { true } else { false } }
+
+    /// The catalog album to complete this library album with (#136).
+    private var albumCatalogTarget: NowPlayingAlbumTarget? {
+        guard case .album(let id) = context, let album = library.catalog.albumsByID[id] else { return nil }
+        return NowPlayingAlbumTarget(title: album.title, artist: album.artist, libraryAlbumID: id)
+    }
+
+    @ViewBuilder
+    private func albumCatalogSection(_ tracks: [LibraryTrack]) -> some View {
+        if let target = albumCatalogTarget {
+            LibraryAlbumCatalogSection(target: target, libraryTracks: tracks, library: library,
+                                       playback: playback, serverDownloads: serverDownloads)
+                .padding(.top, DowntifyStyle.Space.small)
+        }
+    }
     private var isArtist: Bool { if case .artist = context { true } else { false } }
 
     var body: some View {
@@ -1410,7 +1425,7 @@ private struct LibraryContextView: View {
                     let albums = library.catalog.albums(for: id)
                     if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
                         NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library, playback: playback,
                                                     serverDownloads: serverDownloads, catalog: catalog)
                         } label: {
                             Label("Find more albums", systemImage: "plus.circle")
@@ -1431,6 +1446,7 @@ private struct LibraryContextView: View {
                     Text(error).foregroundStyle(.secondary)
                     Button("Dismiss") { collections.clearError() }
                 }
+                albumCatalogSection(tracks)
             }
             .padding(DowntifyStyle.Space.regular)
             .frame(maxWidth: 760)
@@ -1500,6 +1516,7 @@ private struct LibraryContextView: View {
                     Text(error).foregroundStyle(.secondary)
                     Button("Dismiss") { collections.clearError() }
                 }
+                albumCatalogSection(tracks)
                 if case .artist(let id) = context {
                     let albums = library.catalog.albums(for: id)
                     if !albums.isEmpty {
@@ -1518,7 +1535,7 @@ private struct LibraryContextView: View {
                     }
                     if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
                         NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library, playback: playback,
                                                     serverDownloads: serverDownloads, catalog: catalog)
                         } label: {
                             Label("Find more albums", systemImage: "plus.circle")
@@ -1827,6 +1844,7 @@ private struct LibraryContextView: View {
 private struct ArtistCatalogAlbumsView: View {
     let artist: String
     @ObservedObject var library: LibraryPresentationModel
+    let playback: PlaybackController
     @ObservedObject var serverDownloads: ServerDownloadPresentationModel
     @ObservedObject var catalog: CatalogPresentationModel
     @State private var albums: [CatalogAlbum] = []
@@ -1842,7 +1860,8 @@ private struct ArtistCatalogAlbumsView: View {
             }
             ForEach(albums) { album in
                 NavigationLink {
-                    ArtistCatalogAlbumView(album: album, library: library, serverDownloads: serverDownloads, catalog: catalog)
+                    ArtistCatalogAlbumView(album: album, library: library, playback: playback,
+                                           serverDownloads: serverDownloads, catalog: catalog)
                 } label: {
                     VStack(alignment: .leading) {
                         Text(album.title)
@@ -1863,7 +1882,7 @@ private struct ArtistCatalogAlbumsView: View {
             }
             isLoading = true
             do {
-                let results = try await CatalogAPI().searchAlbums(query: artist, limit: 50, session: session)
+                let results = try await catalog.service.searchAlbums(query: artist, limit: 50, session: session)
                 guard !Task.isCancelled else { return }
                 albums = results.filter { $0.artist.localizedCaseInsensitiveCompare(artist) == .orderedSame }
             } catch is CancellationError { return }
@@ -1937,6 +1956,7 @@ private struct ArtistCatalogAlbumView: View {
     @Environment(\.downtifyPalette) private var palette
     let album: CatalogAlbum
     @ObservedObject var library: LibraryPresentationModel
+    let playback: PlaybackController
     @ObservedObject var serverDownloads: ServerDownloadPresentationModel
     @ObservedObject var catalog: CatalogPresentationModel
     @State private var songs: [CatalogSong] = []
@@ -1955,11 +1975,6 @@ private struct ArtistCatalogAlbumView: View {
         }
     }
 
-    private func status(_ song: CatalogSong) -> String {
-        if isInLibrary(song) || song.source == "library" { return String(localized: "In Library") }
-        return MediaActionPresentation.library(serverDownloads.actionState(for: song), itemTitle: song.title).title
-    }
-
     var body: some View {
         List {
             if isLoading { ProgressView("Loading album…") }
@@ -1967,32 +1982,13 @@ private struct ArtistCatalogAlbumView: View {
             if !isLoading && error == nil && songs.isEmpty { Text("No songs found.").foregroundStyle(.secondary) }
             let missing = songs.filter(canRequest)
             if !missing.isEmpty {
-                Button(String(localized: "Add Missing Songs to Library"), systemImage: "plus.circle") {
+                Button(String(localized: "Add Missing"), systemImage: "plus.circle") {
                     Task { await serverDownloads.requestBatch(songs: missing) }
                 }
+                .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
             }
-            ForEach(songs) { song in
-                VStack(alignment: .leading) {
-                    HStack {
-                        NowPlayingReader { nowPlaying in
-                            let isCurrent = nowPlaying.isCurrent(song)
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
-                                Text(song.title)
-                                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
-                            }
-                            .accessibilityElement(children: .combine)
-                            .downtifyCurrentRowAccessibility(isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
-                        }
-                        Spacer()
-                        Button(status(song)) { Task { await serverDownloads.request(song: song) } }
-                            .disabled(!canRequest(song))
-                    }
-                    if case .failed(let message) = serverDownloads.actionState(for: song) {
-                        Text(message).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
+            // Each song plays right away, from the library copy when there is one (#136).
+            CatalogSongRows(songs: songs, library: library, playback: playback, serverDownloads: serverDownloads)
             if !songs.isEmpty {
                 Text("Songs appear in your Library after the server adds them and the library syncs.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -2012,9 +2008,9 @@ private struct ArtistCatalogAlbumView: View {
             do {
                 let id = album.deezerAlbumID ?? (album.source.lowercased() == "deezer" ? album.albumID : nil)
                 if let id, !id.isEmpty, id.utf8.allSatisfy({ (48...57).contains($0) }), catalog.supportsDiscover == true {
-                    songs = try await CatalogAPI().finderAlbum(id: id, session: session).tracks
+                    songs = try await catalog.service.finderAlbum(id: id, session: session).tracks
                 } else if let url = album.url {
-                    songs = try await CatalogAPI().resolve(url: url, session: session).tracks
+                    songs = try await catalog.service.resolve(url: url, session: session).tracks
                 } else {
                     error = String(localized: "Album details are unavailable.")
                 }

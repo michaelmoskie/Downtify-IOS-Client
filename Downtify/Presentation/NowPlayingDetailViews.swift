@@ -61,7 +61,7 @@ struct NowPlayingArtistPage: View {
         .task(id: LoadKey(target: target, session: catalog.session,
                           available: catalog.providerFinderDetailsAvailable, retry: retryCount)) {
             await model.loadArtist(target, session: catalog.session,
-                                   providerDetailsAvailable: catalog.providerFinderDetailsAvailable)
+                                   providerDetailsAvailable: catalog.providerFinderDetailsAvailable, catalog: catalog.service)
         }
     }
 
@@ -282,9 +282,10 @@ struct NowPlayingAlbumPage: View {
                     return song
                 }
                 if !missing.isEmpty {
-                    Button(String(localized: "Add Missing Songs to Library"), systemImage: "plus.circle") {
+                    Button(String(localized: "Add Missing"), systemImage: "plus.circle") {
                         Task { await serverDownloads.requestBatch(songs: missing) }
                     }
+                    .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
                     .buttonStyle(.bordered)
                 }
                 catalogStatus(hasRows: !rows.isEmpty)
@@ -312,7 +313,7 @@ struct NowPlayingAlbumPage: View {
         .task(id: LoadKey(target: target, session: catalog.session,
                           available: catalog.providerFinderDetailsAvailable, retry: retryCount)) {
             await model.loadAlbum(target, session: catalog.session,
-                                  providerDetailsAvailable: catalog.providerFinderDetailsAvailable)
+                                  providerDetailsAvailable: catalog.providerFinderDetailsAvailable, catalog: catalog.service)
         }
     }
 
@@ -371,7 +372,8 @@ struct NowPlayingAlbumPage: View {
     }
 
     private func canRequest(_ song: CatalogSong) -> Bool {
-        guard catalog.externalCatalogAvailable, song.source != "library" else { return false }
+        guard catalog.externalCatalogAvailable, song.source != "library",
+              !library.membership.containsSong(song) else { return false }
         switch serverDownloads.actionState(for: song) {
         case .idle, .failed: return true
         default: return false
@@ -384,6 +386,118 @@ struct NowPlayingAlbumPage: View {
         guard let index = playableRows.firstIndex(of: row) else { return }
         playback.setShuffle(false)
         playback.replaceQueue(items, startingAt: index)
+    }
+}
+
+/// The rest of a library album from the catalog, shown under the album's own songs (#136). Songs missing from the
+/// library play right away and can be added to it; offline downloading stays a separate action on the page.
+/// When the catalog has nothing more, or is unavailable, the section stays empty and the page looks as before.
+struct LibraryAlbumCatalogSection: View {
+    let target: NowPlayingAlbumTarget
+    let libraryTracks: [LibraryTrack]
+    @ObservedObject var library: LibraryPresentationModel
+    let playback: PlaybackController
+    @ObservedObject var serverDownloads: ServerDownloadPresentationModel
+    @EnvironmentObject private var catalog: CatalogPresentationModel
+    @StateObject private var model = NowPlayingDetailModel()
+    @State private var retryCount = 0
+
+    private struct LoadKey: Equatable {
+        let target: NowPlayingAlbumTarget
+        let session: DeviceSession?
+        let available: Bool
+        let retry: Int
+    }
+
+    var body: some View {
+        let catalogTracks: [CatalogSong] = switch model.albumState {
+        case .loaded(let value), .partial(let value, _): value.tracks
+        default: []
+        }
+        let rows = AlbumTrackMerge.rows(catalogTracks: catalogTracks, libraryTracks: libraryTracks)
+        let missing = rows.enumerated().filter { if case .catalogOnly = $0.element { true } else { false } }
+        VStack(alignment: .leading, spacing: DowntifyStyle.Space.regular) {
+            switch model.albumState {
+            case .loading:
+                ProgressView("Loading album…").frame(maxWidth: .infinity)
+            case .failed(let message):
+                CatalogNote(message: message) { retryCount += 1 }
+            case .loaded, .partial:
+                if !missing.isEmpty { section(rows: rows, missing: missing) }
+            case .idle, .empty, .unavailable:
+                EmptyView()
+            }
+        }
+        .task(id: LoadKey(target: target, session: catalog.session,
+                          available: catalog.providerFinderDetailsAvailable, retry: retryCount)) {
+            guard catalog.providerFinderDetailsAvailable else { return }
+            await model.loadAlbum(target, session: catalog.session, providerDetailsAvailable: true,
+                                  catalog: catalog.service)
+        }
+    }
+
+    @ViewBuilder
+    private func section(rows: [AlbumPageRow], missing: [(offset: Int, element: AlbumPageRow)]) -> some View {
+        let owned = rows.filter { $0.libraryTrack != nil }.count
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Rest of this album").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text(String(localized: "\(Int(owned)) of \(Int(rows.count)) songs in your library"))
+                .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        let requestable = missing.compactMap { $0.element.catalogSong }.filter(canRequest)
+        // Side by side when both fit on one line each; stacked otherwise (long translations, large text).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: DowntifyStyle.Space.small) { sectionButtons(rows: rows, requestable: requestable) }
+                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+            VStack(alignment: .leading, spacing: DowntifyStyle.Space.small) {
+                sectionButtons(rows: rows, requestable: requestable)
+            }
+        }
+        ForEach(missing, id: \.element.id) { index, row in
+            AlbumRowView(row: row, position: index + 1, isPlayable: catalog.externalCatalogAvailable,
+                         serverDownloads: serverDownloads, canRequest: canRequest) {
+                play(rows: rows, from: row)
+            }
+            Divider()
+        }
+        Text("Songs appear in your Library after the server adds them and the library syncs.")
+            .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+    }
+
+    @ViewBuilder
+    private func sectionButtons(rows: [AlbumPageRow], requestable: [CatalogSong]) -> some View {
+        if catalog.externalCatalogAvailable, let first = rows.first {
+            Button("Play Full Album", systemImage: "play.fill") { play(rows: rows, from: first) }
+                .buttonStyle(.borderedProminent)
+        }
+        if !requestable.isEmpty {
+            Button(String(localized: "Add Missing"), systemImage: "plus.circle") {
+                Task { await serverDownloads.requestBatch(songs: requestable) }
+            }
+            .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
+            .buttonStyle(.bordered)
+        }
+    }
+
+    private func canRequest(_ song: CatalogSong) -> Bool {
+        guard catalog.externalCatalogAvailable, song.source != "library",
+              !library.membership.containsSong(song) else { return false }
+        switch serverDownloads.actionState(for: song) {
+        case .idle, .failed: return true
+        default: return false
+        }
+    }
+
+    /// Plays the whole album in album order, starting at `row`.
+    private func play(rows: [AlbumPageRow], from row: AlbumPageRow) {
+        let playable = catalog.externalCatalogAvailable ? rows : rows.filter { $0.libraryTrack != nil }
+        guard let index = playable.firstIndex(of: row) else { return }
+        playback.setShuffle(false)
+        playback.replaceQueue(AlbumTrackMerge.playbackItems(playable, includeCatalog: catalog.externalCatalogAvailable),
+                              startingAt: index)
     }
 }
 
@@ -443,7 +557,7 @@ private struct PlayShuffleButtons: View {
 }
 
 /// Provider songs, played from the library copy when the library has exactly one match.
-private struct CatalogSongRows: View {
+struct CatalogSongRows: View {
     let songs: [CatalogSong]
     @ObservedObject var library: LibraryPresentationModel
     let playback: PlaybackController
