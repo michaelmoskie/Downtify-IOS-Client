@@ -766,20 +766,6 @@
 "Manage downloads" = "Διαχείριση λήψεων";
 "Nothing downloaded yet" = "Δεν έχει γίνει λήψη ακόμα";
 "Use the download button on an album or playlist to listen offline." = "Χρησιμοποίησε το κουμπί λήψης σε άλμπουμ ή λίστα για να ακούς εκτός σύνδεσης.";
-"Swipe the mini player left or right to change songs" = "Σύρετε το μίνι πρόγραμμα αναπαραγωγής αριστερά ή δεξιά για να αλλάξετε τραγούδι";
-"Artwork tints now follow the cover's main color" = "Οι αποχρώσεις ακολουθούν πλέον το κύριο χρώμα του εξωφύλλου";
-"A Similar search can now be started from the keyboard" = "Η αναζήτηση παρόμοιων μπορεί πλέον να ξεκινήσει από το πληκτρολόγιο";
-"Redesign theme: a new teal color replaces the green" = "Θέμα Redesign: ένα νέο γαλαζοπράσινο χρώμα αντικαθιστά το πράσινο";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Θέμα Redesign: η αναζήτηση δείχνει εξώφυλλα, προτεινόμενα τραγούδια και σειρές προτάσεων";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Θέμα Redesign: το μίνι πρόγραμμα αναπαραγωγής παίρνει το χρώμα του από το εξώφυλλο και έχει κουμπί «Μου αρέσει»";
-"Redesign theme: album, playlist and artist pages have new headers" = "Θέμα Redesign: νέες κεφαλίδες στις σελίδες άλμπουμ, λιστών και καλλιτεχνών";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Θέμα Redesign: νέα εμφάνιση στις λήψεις, και η βιβλιοθήκη μπορεί να δείχνει μόνο τη μουσική που έχετε κατεβάσει";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Θέμα Redesign: η σύνδεση γίνεται σε δύο βήματα και οι ρυθμίσεις δείχνουν τον λογαριασμό σας";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Θέμα Redesign: οι λήψεις βρίσκονται στην αρχική και οι σελίδες του μενού ανοίγουν στην τρέχουσα καρτέλα";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Διορθώθηκε: το άνοιγμα των Podcasts μπορούσε να κλείσει την εφαρμογή στο iPad ή να μείνει στον έλεγχο σύνδεσης";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Διορθώθηκε: η Αναπαραγωγή μπορούσε να μην κάνει τίποτα μετά από διακοπή από άλλη εφαρμογή ή κλήση";
-"Fixed: loading indicators in Search are centered" = "Διορθώθηκε: οι ενδείξεις φόρτωσης στην Αναζήτηση είναι κεντραρισμένες";
-"Fixed: the lyrics timing value no longer wraps" = "Διορθώθηκε: η τιμή συγχρονισμού των στίχων δεν αναδιπλώνεται πια";
 "Contributors" = "Συνεισφέροντες";
 "Keep typing or press Search to search the catalog." = "Συνεχίστε να πληκτρολογείτε ή πατήστε Αναζήτηση για αναζήτηση στον κατάλογο.";
 "Organize downloads" = "Οργάνωση λήψεων";
@@ -828,3 +814,12 @@
 "Close equalizer window" = "Κλείσιμο παραθύρου ισοσταθμιστή";
 "Close playlist window" = "Κλείσιμο παραθύρου λίστας αναπαραγωγής";
 "Close Now Playing" = "Κλείσιμο αναπαραγωγής";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Νέο θέμα iAmp: η κλασική εμφάνιση ενός προγράμματος αναπαραγωγής υπολογιστή με ρολόι LED, ζωντανό αναλυτή φάσματος, παράθυρο ισοσταθμιστή και παράθυρο λίστας αναπαραγωγής";
+"Balance: shift playback left or right in Settings → Playback" = "Ισορροπία: μετακινήστε την αναπαραγωγή αριστερά ή δεξιά από Ρυθμίσεις → Αναπαραγωγή";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "Η αναζήτηση φαίνεται ίδια σε κάθε θέμα, με πλακίδια περιήγησης, προτάσεις και εξώφυλλα";
+"Catalog search starts when you press Search or type more than three letters" = "Η αναζήτηση στον κατάλογο ξεκινά όταν πατάτε Αναζήτηση ή πληκτρολογείτε περισσότερα από τρία γράμματα";
+"On This Device can be browsed by artist, album and playlist" = "Το «Σε αυτή τη συσκευή» μπορεί να περιηγηθεί ανά καλλιτέχνη, άλμπουμ και λίστα αναπαραγωγής";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Τα άλμπουμ της βιβλιοθήκης δείχνουν το υπόλοιπο άλμπουμ, με Αναπαραγωγή όλου του άλμπουμ και Προσθήκη όσων λείπουν";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "Τα εξώφυλλα που έχετε δει αποθηκεύονται, ώστε να εμφανίζονται ξανά εκτός σύνδεσης και μετά από επανεκκίνηση";
