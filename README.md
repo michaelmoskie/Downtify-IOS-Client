@@ -18,17 +18,17 @@ Downtify for iOS is a SwiftUI app for connecting to your own Downtify server. Br
 
 | Feature | What you can do |
 | --- | --- |
-| **Adaptive playback** | Start with a buffer sized to your connection speed and recover from temporary stream failures. When switching between Wi-Fi and cellular, keep the current track at the quality it started with when possible, or switch quality immediately. |
+| **Adaptive playback** | Start with a buffer sized to your connection speed and recover from temporary stream failures. Set the left/right balance in **Settings → Playback**. When switching between Wi-Fi and cellular, keep the current track at the quality it started with when possible, or switch quality immediately. |
 | **Queue and preloading** | Mix library and catalog tracks in one queue that survives app restarts. Use **Play next**, drag to reorder, shuffle or repeat. The app preloads the current track and up to five upcoming tracks so cached tracks can play through a connection drop. |
 | **Now Playing** | Jump to an artist or album from the player, including catalog releases. Tap a synced lyric to seek, switch to plain lyrics when available, or adjust the lyric timing per track. Swipe the mini player to change songs. |
-| **Offline listening and sync** | Use **Add to Device** to keep music on your iPhone or iPad. Track likes and playlist favorites made offline sync when the server is reachable again, and playback or library refreshes wait for the connection instead of retrying blindly while you're offline. |
-| **Library and playlists** | Browse and search your synced library, edit playlists and see when a catalog result is already in your library. |
-| **Search and discover** | Search and play from the server catalog, browse Finder and charts, or explore personalized suggestions. **Similar** keeps finding more tracks as you scroll. |
+| **Offline listening and sync** | Use **Add to Device** to keep music on your iPhone or iPad, and browse what's on the device by song, artist, album or playlist. Covers you've seen stay available offline. Track likes and playlist favorites made offline sync when the server is reachable again, and playback or library refreshes wait for the connection instead of retrying blindly while you're offline. |
+| **Library and playlists** | Browse and search your synced library, edit playlists and see when a catalog result is already in your library. Library album pages show the rest of the album from the catalog, with **Play Full Album** and **Add Missing**. |
+| **Search and discover** | Search your library as you type and the server catalog when you press **Search** or type more than three letters. Browse tiles and suggestions open Finder, charts, For You and more. **Similar** keeps finding more tracks as you scroll. |
 | **Server downloads** | Use **Add to Library** to queue a catalog download on your server and follow its progress in the app. |
 | **iOS playback controls** | Keep listening in the background with playback controls and album artwork on the Lock Screen and in Control Center. |
 | **Quick pairing** | Find compatible servers on your local network, scan a pairing QR code from **Settings → Apps** on your server, or paste a pairing link or server address (the **Paste** button accepts browser-style URLs). If setup fails, the error explains why, and **Copy details** copies diagnostics without your server address for a bug report. |
 | **Languages** | English, Bulgarian, French, German, Greek, Hungarian, Brazilian Portuguese, Spanish and Turkish. Pick one in **Settings**, or follow the system language. German and some other translations are machine-assisted and still being reviewed, so please report awkward wording. |
-| **Themes** | Choose the Original, Redesign or iAmp theme in **Settings**, or import your own. Redesign adds cover-tinted headers and mini player, suggestions in Search and a downloaded-only filter in Your Library. iAmp is a dark, classic desktop-player look with an LED time display, a live spectrum analyzer, a balance control and a playlist-style queue. |
+| **Themes** | Choose the Original, Redesign or iAmp theme in **Settings**, or import your own. Redesign adds cover-tinted headers and mini player and a downloaded-only filter in Your Library. iAmp is a dark, classic desktop-player look: an LED clock and live spectrum analyzer, with equalizer and playlist windows below the player. |
 | **Network and storage tools** | See what the player is buffering in the network overlay, adjust the concurrent request limit, and review or clear app storage while staying signed in. |
 
 ## Screenshots
@@ -115,7 +115,7 @@ If `release-notes/<version>-<build>.json` exists (for example `0.1.2-8.json`), i
 - [Porting plan](docs/PORTING_PLAN.md)
 - [Simulator automation (debug harness)](docs/SIMULATOR_AUTOMATION.md)
 - [Changelog](CHANGELOG.md)
-- [TestFlight 0.1.2 (21): what to test](docs/TESTFLIGHT_0.1.2-21_TEST_INFO.md)
+- [TestFlight 0.1.2 (22): what to test](docs/TESTFLIGHT_0.1.2-22_TEST_INFO.md)
 - [Runtime themes](docs/RUNTIME_THEMES.md)
 - [Android parity audit](docs/ANDROID_PARITY_AUDIT.md)
 - [Search, Finder and Discover parity audit](docs/WEBUI_PARITY_AUDIT.md)

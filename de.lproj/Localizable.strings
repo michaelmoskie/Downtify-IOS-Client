@@ -759,20 +759,6 @@
 "Manage downloads" = "Downloads verwalten";
 "Nothing downloaded yet" = "Noch nichts geladen";
 "Use the download button on an album or playlist to listen offline." = "Tippe bei einem Album oder einer Playlist auf Laden, um offline zu hören.";
-"Swipe the mini player left or right to change songs" = "Wische den Miniplayer nach links oder rechts, um den Song zu wechseln";
-"Artwork tints now follow the cover's main color" = "Farbtöne folgen jetzt der Hauptfarbe des Covers";
-"A Similar search can now be started from the keyboard" = "Die Ähnlich-Suche lässt sich jetzt über die Tastatur starten";
-"Redesign theme: a new teal color replaces the green" = "Redesign-Design: Ein neues Blaugrün ersetzt das Grün";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Redesign-Design: Die Suche zeigt Cover, Songempfehlungen und Vorschlagsreihen";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Redesign-Design: Der Miniplayer übernimmt die Farbe des Covers und hat eine Gefällt-mir-Taste";
-"Redesign theme: album, playlist and artist pages have new headers" = "Redesign-Design: Album-, Playlist- und Künstlerseiten haben neue Kopfbereiche";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Redesign-Design: Downloads sieht neu aus, und deine Mediathek kann nur heruntergeladene Musik anzeigen";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Redesign-Design: Die Anmeldung erfolgt in zwei Schritten, und die Einstellungen zeigen dein Konto";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Redesign-Design: Downloads ist auf der Startseite, und Menüseiten öffnen sich im aktuellen Tab";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Behoben: Das Öffnen von Podcasts konnte auf dem iPad abstürzen oder bei der Verbindungsprüfung hängen bleiben";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Behoben: Wiedergabe tat manchmal nichts, nachdem eine andere App oder ein Anruf sie unterbrochen hatte";
-"Fixed: loading indicators in Search are centered" = "Behoben: Ladeanzeigen in der Suche sind zentriert";
-"Fixed: the lyrics timing value no longer wraps" = "Behoben: Der Wert für das Liedtext-Timing wird nicht mehr umbrochen";
 "Contributors" = "Mitwirkende";
 "Keep typing or press Search to search the catalog." = "Tippe weiter oder drücke auf „Suchen“, um den Katalog zu durchsuchen.";
 "Organize downloads" = "Downloads ordnen";
@@ -821,3 +807,12 @@
 "Close equalizer window" = "Equalizer-Fenster schließen";
 "Close playlist window" = "Wiedergabelisten-Fenster schließen";
 "Close Now Playing" = "„Wiedergabe“ schließen";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Neues iAmp-Design: der klassische Look eines Desktop-Players mit LED-Uhr, Live-Spektrumanalysator, Equalizer-Fenster und Wiedergabelisten-Fenster";
+"Balance: shift playback left or right in Settings → Playback" = "Balance: Verschiebe die Wiedergabe unter Einstellungen → Wiedergabe nach links oder rechts";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "Die Suche sieht in jedem Design gleich aus, mit Stöbern-Kacheln, Vorschlägen und Covern";
+"Catalog search starts when you press Search or type more than three letters" = "Die Katalogsuche startet, wenn du auf „Suchen“ tippst oder mehr als drei Buchstaben eingibst";
+"On This Device can be browsed by artist, album and playlist" = "„Auf diesem Gerät“ lässt sich nach Künstler, Album und Wiedergabeliste durchsuchen";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Alben in der Mediathek zeigen den Rest des Albums, mit „Ganzes Album abspielen“ und „Fehlende hinzufügen“";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "Bereits angezeigte Cover werden gespeichert und erscheinen auch offline und nach einem Neustart";
