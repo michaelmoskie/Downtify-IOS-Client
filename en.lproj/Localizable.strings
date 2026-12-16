@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Songs, artists, albums";
 "Songs, albums, artists" = "Songs, albums, artists";
 "Search songs, albums, and artists" = "Search songs, albums, and artists";
-"Search your music" = "Search your music";
-"Search saved music and available catalog results." = "Search saved music and available catalog results.";
 "In your library" = "In your library";
 "Library albums" = "Library albums";
 "Library artists" = "Library artists";
@@ -390,7 +388,6 @@
 "No songs found." = "No songs found.";
 "Queued" = "Queued";
 "Search Deezer's catalog for songs, albums, and artists." = "Search Deezer's catalog for songs, albums, and artists.";
-"Search category" = "Search category";
 "Searching catalog…" = "Searching catalog…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Songs appear in your Library after the server adds them and the library syncs.";
 "This feature is unavailable on this server." = "This feature is unavailable on this server.";
@@ -793,3 +790,39 @@
 "Rest of this album" = "Rest of this album";
 "Play Full Album" = "Play Full Album";
 "Add Missing" = "Add Missing";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ left";
+"%@ right" = "%@ right";
+"%lld songs, %@" = "%lld songs, %@";
+"Balance" = "Balance";
+"Center" = "Center";
+"L" = "L";
+"R" = "R";
+"Nothing playing" = "Nothing playing";
+"Pauses and returns to the start" = "Pauses and returns to the start";
+"Resume" = "Resume";
+"Stop" = "Stop";
+"Switches between elapsed and remaining time" = "Switches between elapsed and remaining time";
+"Time elapsed" = "Time elapsed";
+"Time remaining" = "Time remaining";
+"iAmp is a dark theme." = "iAmp is a dark theme.";
+
+/* iAmp classic windows */
+"Edit queue" = "Edit queue";
+"Options" = "Options";
+"Oscilloscope" = "Oscilloscope";
+"Remove from queue" = "Remove from queue";
+"Select" = "Select";
+"Select current song" = "Select current song";
+"Select none" = "Select none";
+"Song info" = "Song info";
+"Song options" = "Song options";
+"Spectrum analyzer" = "Spectrum analyzer";
+"Visualizer" = "Visualizer";
+"Volume" = "Volume";
+"Equalizer window" = "Equalizer window";
+"Playlist window" = "Playlist window";
+"Close equalizer window" = "Close equalizer window";
+"Close playlist window" = "Close playlist window";
+"Close Now Playing" = "Close Now Playing";

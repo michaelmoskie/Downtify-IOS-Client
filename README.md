@@ -28,7 +28,7 @@ Downtify for iOS is a SwiftUI app for connecting to your own Downtify server. Br
 | **iOS playback controls** | Keep listening in the background with playback controls and album artwork on the Lock Screen and in Control Center. |
 | **Quick pairing** | Find compatible servers on your local network, scan a pairing QR code from **Settings → Apps** on your server, or paste a pairing link or server address (the **Paste** button accepts browser-style URLs). If setup fails, the error explains why, and **Copy details** copies diagnostics without your server address for a bug report. |
 | **Languages** | English, Bulgarian, French, German, Greek, Hungarian, Brazilian Portuguese, Spanish and Turkish. Pick one in **Settings**, or follow the system language. German and some other translations are machine-assisted and still being reviewed, so please report awkward wording. |
-| **Themes** | Choose the Original or Redesign theme in **Settings**, or import your own. Redesign adds cover-tinted headers and mini player, suggestions in Search and a downloaded-only filter in Your Library. |
+| **Themes** | Choose the Original, Redesign or iAmp theme in **Settings**, or import your own. Redesign adds cover-tinted headers and mini player, suggestions in Search and a downloaded-only filter in Your Library. iAmp is a dark, classic desktop-player look with an LED time display, a live spectrum analyzer, a balance control and a playlist-style queue. |
 | **Network and storage tools** | See what the player is buffering in the network overlay, adjust the concurrent request limit, and review or clear app storage while staying signed in. |
 
 ## Screenshots
@@ -95,6 +95,8 @@ Getting started: **[Downtify installation guide](https://downtify.henriquesebast
 ## License
 
 This project is licensed under the [GNU General Public License version 3](LICENSE), matching the Android reference app.
+
+The iAmp theme bundles two fonts under the SIL Open Font License 1.1, with their licenses alongside them in `Downtify/Fonts/`: [Pixelify Sans](https://github.com/google/fonts/tree/main/ofl/pixelifysans) and [DSEG7 Classic](https://github.com/keshikan/DSEG).
 
 ## About page release notes
 

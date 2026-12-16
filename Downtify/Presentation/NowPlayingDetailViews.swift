@@ -46,7 +46,7 @@ struct NowPlayingArtistPage: View {
                 }
                 catalogSection(libraryAlbums: albums)
                 if tracks.isEmpty && albums.isEmpty && isCatalogSettledWithoutContent {
-                    ContentUnavailableView("Nothing to show for this artist", systemImage: "music.mic")
+                    DowntifyUnavailableView("Nothing to show for this artist", systemImage: "music.mic")
                 }
             }
             .padding(DowntifyStyle.Space.regular)
@@ -78,13 +78,13 @@ struct NowPlayingArtistPage: View {
                 RemoteArtwork(url: catalogValue?.artist.coverURL, fallback: libraryTracks.first(where: \.hasCover), size: 96,
                               circular: true)
                 Text(target.name)
-                    .font(.title.bold())
+                    .downtifyFont(.title, bold: true)
                     .accessibilityAddTraits(.isHeader)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let bio = catalogValue?.bio, !bio.isEmpty {
                 Text(bio)
-                    .font(.subheadline)
+                    .downtifyFont(.subheadline)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                     .lineLimit(bioExpanded ? nil : 4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -95,7 +95,7 @@ struct NowPlayingArtistPage: View {
                         Button("Show more") { bioExpanded = true }
                     }
                 }
-                .font(.subheadline)
+                .downtifyFont(.subheadline)
             }
         }
     }
@@ -203,7 +203,7 @@ struct SheetTransportBar: View {
             HStack(spacing: 4) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(titles.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(titles.subtitle).font(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                    Text(titles.subtitle).downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
@@ -231,7 +231,7 @@ struct SheetTransportBar: View {
             .buttonStyle(.borderless)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
+            .downtifySurface(palette, palette.surface, radius: 16)
             .padding(.horizontal, DowntifyStyle.Space.regular)
             .padding(.bottom, DowntifyStyle.Space.small)
             .accessibilityElement(children: .contain)
@@ -286,7 +286,7 @@ struct NowPlayingAlbumPage: View {
                         Task { await serverDownloads.requestBatch(songs: missing) }
                     }
                     .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.downtifyBordered)
                 }
                 catalogStatus(hasRows: !rows.isEmpty)
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
@@ -298,7 +298,7 @@ struct NowPlayingAlbumPage: View {
                 }
                 if rows.contains(where: { if case .catalogOnly = $0 { true } else { false } }) {
                     Text("Songs appear in your Library after the server adds them and the library syncs.")
-                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                 }
             }
             .padding(DowntifyStyle.Space.regular)
@@ -321,18 +321,18 @@ struct NowPlayingAlbumPage: View {
         VStack(alignment: .center, spacing: DowntifyStyle.Space.small) {
             RemoteArtwork(url: catalogValue?.album.coverURL, fallback: libraryTracks.first(where: \.hasCover), size: 180)
             Text(target.title)
-                .font(.title2.bold())
+                .downtifyFont(.title2, bold: true)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
             if let artist = NowPlayingNavigationResolver.artistTarget(forAlbum: target, catalog: library.catalog) {
                 NavigationLink(value: NowPlayingRoute.artist(artist)) {
-                    Text(artist.name).font(.title3)
+                    Text(artist.name).downtifyFont(.title3)
                 }
                 .accessibilityHint("Opens the artist page")
             }
             if let detail = albumDetail(rows: rows) {
-                Text(detail).font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                Text(detail).downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
             }
         }
         .frame(maxWidth: .infinity)
@@ -440,9 +440,9 @@ struct LibraryAlbumCatalogSection: View {
     private func section(rows: [AlbumPageRow], missing: [(offset: Int, element: AlbumPageRow)]) -> some View {
         let owned = rows.filter { $0.libraryTrack != nil }.count
         VStack(alignment: .leading, spacing: 4) {
-            Text("Rest of this album").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Rest of this album").downtifyFont(.title2, bold: true).accessibilityAddTraits(.isHeader)
             Text(String(localized: "\(Int(owned)) of \(Int(rows.count)) songs in your library"))
-                .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -464,21 +464,21 @@ struct LibraryAlbumCatalogSection: View {
             Divider()
         }
         Text("Songs appear in your Library after the server adds them and the library syncs.")
-            .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+            .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
     }
 
     @ViewBuilder
     private func sectionButtons(rows: [AlbumPageRow], requestable: [CatalogSong]) -> some View {
         if catalog.externalCatalogAvailable, let first = rows.first {
             Button("Play Full Album", systemImage: "play.fill") { play(rows: rows, from: first) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.downtifyProminent)
         }
         if !requestable.isEmpty {
             Button(String(localized: "Add Missing"), systemImage: "plus.circle") {
                 Task { await serverDownloads.requestBatch(songs: requestable) }
             }
             .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
-            .buttonStyle(.bordered)
+            .buttonStyle(.downtifyBordered)
         }
     }
 
@@ -524,7 +524,7 @@ private struct CatalogNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DowntifyStyle.Space.small) {
             Label(LocalizedStringKey(message), systemImage: "info.circle")
-                .font(.subheadline)
+                .downtifyFont(.subheadline)
                 .foregroundStyle(DowntifyStyle.secondaryText)
             if let retry {
                 Button("Retry", action: retry)
@@ -544,7 +544,7 @@ private struct PlayShuffleButtons: View {
                 playback.setShuffle(false)
                 playback.replaceQueue(items)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.downtifyProminent)
             Button {
                 playback.replaceQueue(items, startingAt: Int.random(in: items.indices))
                 playback.setShuffle(true)
@@ -628,13 +628,13 @@ private struct AlbumRowView: View {
             Button(action: play) {
                 DowntifyMediaRow(title: title, subtitle: subtitle) {
                     Text(verbatim: "\(number)")
-                        .font(.body.monospacedDigit())
+                        .downtifyFont(.body, monospacedDigit: true)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                         .frame(minWidth: 28)
                 } accessory: {
                     if let duration, duration.isFinite, duration > 0 {
                         Text(Duration.seconds(Int(duration.rounded())).formatted(.time(pattern: .minuteSecond)))
-                            .font(.caption.monospacedDigit())
+                            .downtifyFont(.caption, monospacedDigit: true)
                             .foregroundStyle(DowntifyStyle.secondaryText)
                             .accessibilityHidden(true)
                     }

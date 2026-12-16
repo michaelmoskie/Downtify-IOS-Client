@@ -82,7 +82,7 @@ struct FoundationView: View {
                 .accessibilityAddTraits(.isHeader)
 
             Text("Connect to your Downtify server to explore and play your library.")
-                .font(.body)
+                .downtifyFont(.body)
                 .foregroundStyle(DowntifyStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -93,11 +93,11 @@ struct FoundationView: View {
         DowntifyCard {
             VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
                 Label("Server setup", systemImage: "server.rack")
-                    .font(.headline)
+                    .downtifyFont(.headline)
 
                 if let recoverableError {
                     Text(recoverableError)
-                        .font(.body)
+                        .downtifyFont(.body)
                         .foregroundStyle(DowntifyStyle.error)
                         .fixedSize(horizontal: false, vertical: true)
                     Button("Try again") {
@@ -122,7 +122,7 @@ struct FoundationView: View {
                 Button { model.probeAddress() } label: {
                     if model.isWorking { ProgressView().frame(maxWidth: .infinity).accessibilityLabel("Connecting to server") }
                     else { Text("Connect to server").frame(maxWidth: .infinity) }
-                }.buttonStyle(.borderedProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.address.isEmpty)
+                }.buttonStyle(.downtifyProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.address.isEmpty)
 
                 Button { model.startDiscovery() } label: {
                     Label(model.isDiscovering ? String(localized: "Searching local network…") : String(localized: "Find servers on this network"), systemImage: "dot.radiowaves.left.and.right")
@@ -139,15 +139,15 @@ struct FoundationView: View {
                 }
                 ForEach(model.servers, id: \.address.baseURL.absoluteString) { server in
                     Button { model.probe(server) } label: {
-                        VStack(alignment: .leading) { Text(server.name).fontWeight(.medium); Text(server.address.baseURL.absoluteString).font(.caption).foregroundStyle(DowntifyStyle.secondaryText) }
+                        VStack(alignment: .leading) { Text(server.name).fontWeight(.medium); Text(server.address.baseURL.absoluteString).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText) }
                     }
                 }
                 if let message = model.discoveryMessage {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(message).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                        Text(message).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                         if model.needsPermissionRecovery {
                             Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.downtifyBordered)
                         }
                     }
                 }
@@ -157,7 +157,7 @@ struct FoundationView: View {
                         Button { UIPasteboard.general.string = details } label: {
                             Label("Copy details", systemImage: "doc.on.doc")
                         }
-                        .font(.footnote)
+                        .downtifyFont(.footnote)
                         .accessibilityHint("Copies technical details without your server address, to include in a bug report")
                         .accessibilityIdentifier("connect.copyDetails")
                     }
@@ -165,28 +165,28 @@ struct FoundationView: View {
 
                 if let target = model.target {
                     Divider()
-                    Label(target.name, systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(palette.accent)
-                    Text(target.address).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                    Label(target.name, systemImage: "checkmark.circle.fill").downtifyFont(.headline).foregroundStyle(palette.accent)
+                    Text(target.address).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                     if target.supportsPasswordSignIn {
                         Text("Sign in with password").font(.subheadline.weight(.semibold))
                         TextField("Username", text: $model.username).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
                         SecureField("Password", text: $model.password).textFieldStyle(.roundedBorder)
-                        Button(model.cooldownSeconds > 0 ? String(localized: "Wait \(model.cooldownSeconds)s") : String(localized: "Sign in")) { model.signIn() }.buttonStyle(.borderedProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.cooldownSeconds > 0 || model.username.isEmpty || model.password.isEmpty).accessibilityIdentifier("connect.signInButton")
+                        Button(model.cooldownSeconds > 0 ? String(localized: "Wait \(model.cooldownSeconds)s") : String(localized: "Sign in")) { model.signIn() }.buttonStyle(.downtifyProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.cooldownSeconds > 0 || model.username.isEmpty || model.password.isEmpty).accessibilityIdentifier("connect.signInButton")
                     }
                     Text("Pairing code").font(.subheadline.weight(.semibold))
                     TextField("Enter code", text: $model.pairingCode).textInputAutocapitalization(.never).autocorrectionDisabled().textFieldStyle(.roundedBorder)
-                    Button(model.cooldownSeconds > 0 ? String(localized: "Wait \(model.cooldownSeconds)s") : String(localized: "Pair device")) { model.pair() }.buttonStyle(.borderedProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.cooldownSeconds > 0 || model.pairingCode.isEmpty)
+                    Button(model.cooldownSeconds > 0 ? String(localized: "Wait \(model.cooldownSeconds)s") : String(localized: "Pair device")) { model.pair() }.buttonStyle(.downtifyProminent).foregroundStyle(palette.onBrand).tint(palette.brand).disabled(model.isWorking || model.cooldownSeconds > 0 || model.pairingCode.isEmpty)
                     if model.cooldownSeconds > 0 {
                         Text("Sign-in is paused for this server. Try again in \(model.cooldownSeconds) seconds.")
-                            .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                            .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                     }
                     if target.usesInsecureHTTP {
                         Label("This server uses unencrypted HTTP", systemImage: "lock.slash.fill")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(DowntifyStyle.error)
                         Text("Your password, pairing code, and access token could be read by others on the network.")
-                            .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                            .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                         Toggle("I understand and want to continue", isOn: $model.consentToInsecureHTTP)
-                            .font(.caption)
+                            .downtifyFont(.caption)
                     }
                 }
             }
@@ -265,7 +265,7 @@ struct FoundationView: View {
                 .accessibilityAddTraits(.isHeader)
 
             Text("Connect to your Downtify server to explore and play your library.")
-                .font(.body)
+                .downtifyFont(.body)
                 .foregroundStyle(DowntifyStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -277,7 +277,7 @@ struct FoundationView: View {
             Label { Text(message).fixedSize(horizontal: false, vertical: true) } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
-            .font(.subheadline)
+            .downtifyFont(.subheadline)
             .foregroundStyle(DowntifyStyle.error)
             Button("Try again") { retryAction?() }
                 .buttonStyle(DowntifyPillButtonStyle(prominent: false))
@@ -348,7 +348,7 @@ struct FoundationView: View {
                                     .background(palette.brand.opacity(0.15), in: Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(server.name).font(.body.weight(.semibold))
-                                    Text(server.address.baseURL.absoluteString).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                                    Text(server.address.baseURL.absoluteString).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(DowntifyStyle.secondaryText)
@@ -359,11 +359,11 @@ struct FoundationView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .downtifySurface(palette, palette.surface, radius: 12, continuous: true)
             }
             if let message = model.discoveryMessage {
                 VStack(spacing: 8) {
-                    Text(message).font(.caption).foregroundStyle(DowntifyStyle.secondaryText).multilineTextAlignment(.center)
+                    Text(message).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText).multilineTextAlignment(.center)
                     if model.needsPermissionRecovery {
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
                             .buttonStyle(DowntifyPillButtonStyle(prominent: false))
@@ -387,8 +387,8 @@ struct FoundationView: View {
                     .background(palette.brand, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(target.name).font(.headline)
-                    Text(target.address).font(.caption).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                    Text(target.name).downtifyFont(.headline)
+                    Text(target.address).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 Button("Change") { model.changeServer() }
@@ -398,7 +398,7 @@ struct FoundationView: View {
                     .accessibilityLabel("Change server")
             }
             .padding(12)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .downtifySurface(palette, palette.surface, radius: 12, continuous: true)
             .accessibilityElement(children: .contain)
 
             if target.supportsPasswordSignIn {
@@ -456,7 +456,7 @@ struct FoundationView: View {
 
             if model.cooldownSeconds > 0 {
                 Text("Sign-in is paused for this server. Try again in \(model.cooldownSeconds) seconds.")
-                    .font(.caption).foregroundStyle(DowntifyStyle.secondaryText).multilineTextAlignment(.center)
+                    .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText).multilineTextAlignment(.center)
             }
             if let error = model.error { errorText(error) }
 
@@ -465,10 +465,10 @@ struct FoundationView: View {
                     Label("This server uses unencrypted HTTP", systemImage: "lock.slash.fill")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(DowntifyStyle.error)
                     Text("Your password, pairing code, and access token could be read by others on the network.")
-                        .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     Toggle("I understand and want to continue", isOn: $model.consentToInsecureHTTP)
-                        .font(.caption)
+                        .downtifyFont(.caption)
                         .tint(palette.brand)
                 }
                 .padding(DowntifyStyle.Space.regular)
@@ -486,10 +486,10 @@ struct FoundationView: View {
                 .accessibilityHidden(true)
             content()
         }
-        .font(.body)
+        .downtifyFont(.body)
         .padding(.horizontal, 16)
         .frame(minHeight: 52)
-        .background(palette.elevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .downtifySurface(palette, palette.elevated, radius: 10, continuous: true)
     }
 
     private func errorText(_ message: String) -> some View {
@@ -497,13 +497,13 @@ struct FoundationView: View {
             Label { Text(message).fixedSize(horizontal: false, vertical: true) } icon: {
                 Image(systemName: "exclamationmark.circle.fill")
             }
-            .font(.subheadline)
+            .downtifyFont(.subheadline)
             .foregroundStyle(DowntifyStyle.error)
             if let details = model.errorDetails {
                 Button { UIPasteboard.general.string = details } label: {
                     Label("Copy details", systemImage: "doc.on.doc")
                 }
-                .font(.footnote)
+                .downtifyFont(.footnote)
                 .accessibilityHint("Copies technical details without your server address, to include in a bug report")
                 .accessibilityIdentifier("connect.copyDetails")
             }
@@ -754,15 +754,15 @@ private struct PairingCodeScanner: View {
         NavigationStack {
             Group {
                 if cameraDenied {
-                    ContentUnavailableView("Camera access is off", systemImage: "camera.fill",
+                    DowntifyUnavailableView("Camera access is off", systemImage: "camera.fill",
                         description: Text("Allow camera access in Settings to scan a pairing code."))
                     Button("Open Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.downtifyProminent)
                 } else {
                     CameraQRReader(onCode: onCode, onDenied: { cameraDenied = true }, onError: { scanError = $0 })
                         .overlay(alignment: .bottom) {
                             Text(scanError ?? "Point your camera at the server’s pairing QR code.")
-                                .font(.callout).padding().frame(maxWidth: .infinity)
+                                .downtifyFont(.callout).padding().frame(maxWidth: .infinity)
                                 .background(.ultraThinMaterial)
                         }
                 }

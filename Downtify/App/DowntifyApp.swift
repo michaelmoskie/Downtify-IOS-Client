@@ -6,6 +6,13 @@ struct DowntifyApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let container = AppContainer()
 
+    init() {
+        // Navigation bars exist before any view appears, so the saved iAmp theme sets their font here.
+        let saved = UserDefaults.standard.string(forKey: DowntifyTheme.storageKey) ?? ""
+        let theme = try? DowntifyTheme.decode(Data(saved.utf8))
+        IAmpUIKitAppearance.apply(DowntifyPalette(oled: false, theme: theme).isIAmp)
+    }
+
     var body: some Scene {
         WindowGroup {
             AppShellView(name: container.displayName, presentation: container.sessionPresentation,
@@ -21,6 +28,7 @@ struct DowntifyApp: App {
                 .task { container.collections.start() }
                 .environmentObject(container.offlineDownloads)
                 .environmentObject(container.playback.nowPlaying)
+                .environmentObject(container.spectrum)
                 #if DEBUG
                 .overlay(alignment: .topLeading) {
                     if container.harness != nil {

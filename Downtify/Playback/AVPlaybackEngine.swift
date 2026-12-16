@@ -17,6 +17,10 @@ protocol PlaybackEngining: AnyObject {
     func pause()
     func seek(to position: TimeInterval)
     func setEqualizer(_ equalizer: PlaybackEqualizer)
+    /// Stereo balance, -1 (left) … +1 (right).
+    func setBalance(_ balance: Double)
+    /// Copies played audio for the visualizer while on.
+    func setAudioAnalysis(_ enabled: Bool)
     func reset()
     func resetMediaServices()
     func setNormalization(_ normalization: PlaybackNormalization)
@@ -29,6 +33,8 @@ protocol PlaybackEngining: AnyObject {
 
 extension PlaybackEngining {
     func setEqualizer(_ equalizer: PlaybackEqualizer) {}
+    func setBalance(_ balance: Double) {}
+    func setAudioAnalysis(_ enabled: Bool) {}
     func setNormalization(_ normalization: PlaybackNormalization) {}
     func beginCrossfade(over seconds: TimeInterval) {}
     func cancelCrossfade() {}
@@ -61,6 +67,10 @@ final class AVPlaybackEngine: PlaybackEngining {
     private var equalizer = PlaybackEqualizer()
     /// Shared with every tap, so moving a band takes effect at once.
     private let equalizerSettings = EqualizerSettings()
+    /// Shared with every tap, so moving the balance takes effect at once.
+    private let balanceSettings = PlaybackBalanceSettings()
+    private var balance = 0.0
+    private var audioAnalysis = false
     private var currentStream: PlaybackStream?
     /// The previous song while it fades out, with the loader that keeps its stream alive.
     private var outgoing: (player: AVPlayer, loader: AudioRangeLoader?)?
@@ -255,18 +265,41 @@ final class AVPlaybackEngine: PlaybackEngining {
         if toggled { normalizeIfNeeded() }
     }
 
-    /// Installs one audio tap for the equalizer and loudness normalization, or removes it when both are off.
+    func setBalance(_ balance: Double) {
+        let balance = PlaybackBalance.clamped(balance)
+        balanceSettings.update(balance)
+        let toggled = (balance == 0) != (self.balance == 0)
+        self.balance = balance
+        if toggled { normalizeIfNeeded() }
+    }
+
+    func setAudioAnalysis(_ enabled: Bool) {
+        guard enabled != audioAnalysis else { return }
+        audioAnalysis = enabled
+        normalizeIfNeeded()
+    }
+
+    /// The equalizer, balance or visualizer needs a tap even when normalization is off.
+    private var processesAudio: Bool { equalizer.enabled || balance != 0 || audioAnalysis }
+
+    private func audioMix(for track: AVAssetTrack, gain: Float) -> AVAudioMix? {
+        PlaybackAudioTap.audioMix(for: track, gain: gain, equalizer: equalizer.enabled ? equalizerSettings : nil,
+                                  analysis: audioAnalysis ? .shared : nil,
+                                  balance: balance != 0 ? balanceSettings : nil)
+    }
+
+    /// Installs one audio tap for the equalizer, balance, visualizer and loudness normalization, or removes it
+    /// when all are off.
     private func normalizeIfNeeded() {
         guard let item = player.currentItem, let stream = currentStream else { return }
         let normalize = normalization != .off
-        guard normalize || equalizer.enabled else {
+        guard normalize || processesAudio else {
             item.audioMix = nil
             return
         }
         if let normalizationTrack {
             let gain: Float = normalize ? measurement?.gain(for: normalization) ?? 1 : 1
-            item.audioMix = PlaybackAudioTap.audioMix(for: normalizationTrack, gain: gain,
-                                                      equalizer: equalizer.enabled ? equalizerSettings : nil)
+            item.audioMix = audioMix(for: normalizationTrack, gain: gain)
             if !normalize || measurement != nil { return }
         }
         guard normalizationTask == nil else { return }
@@ -286,8 +319,8 @@ final class AVPlaybackEngine: PlaybackEngining {
                 return
             }
             // Equalizer first, at unit gain, while loudness is measured.
-            if firstLoad, self.equalizer.enabled {
-                item.audioMix = PlaybackAudioTap.audioMix(for: track, gain: 1, equalizer: self.equalizerSettings)
+            if firstLoad, self.processesAudio {
+                item.audioMix = self.audioMix(for: track, gain: 1)
             }
             let measurementTask = Task.detached(priority: .utility) {
                 try? await PlaybackLevelMeasurement.measure(stream)

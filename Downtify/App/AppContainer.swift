@@ -55,6 +55,8 @@ struct AppContainer {
     let libraryPresentation: LibraryPresentationModel
     let catalogPresentation: CatalogPresentationModel
     let playback: PlaybackController
+    /// Spectrum bars for the iAmp visualizer.
+    let spectrum: PlaybackSpectrumMonitor
     let artwork: ArtworkLoader
     let offlineDownloads: OfflineDownloads
     let serverDownloadQueue: ServerDownloadQueue
@@ -130,6 +132,9 @@ struct AppContainer {
         )
         controller.lyricsTransport = environment.transport
         playback = controller
+        let spectrum = PlaybackSpectrumMonitor()
+        spectrum.onDemandChanged = { [weak controller] enabled in controller?.setAudioAnalysis(enabled) }
+        self.spectrum = spectrum
         Task { @MainActor in
             for await state in catalogPresentation.$policyState.values {
                 guard state == .ready, let only = catalogPresentation.isLibraryOnly else { continue }

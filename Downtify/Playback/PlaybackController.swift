@@ -41,6 +41,8 @@ final class PlaybackController: ObservableObject {
     @Published private(set) var autoplay: Bool
     /// Seconds the end of one song overlaps the start of the next; 0 turns crossfade off.
     @Published private(set) var crossfade: TimeInterval
+    /// Stereo balance, -1 (left only) … 0 (centre) … +1 (right only).
+    @Published private(set) var balance: Double
     /// Supplies the songs Autoplay appends, given the last song in the queue. Set once a server is connected.
     var autoplayProvider: (@MainActor (PlaybackItem) async -> [PlaybackItem])?
     private var autoplayTask: Task<Void, Never>?
@@ -129,8 +131,10 @@ final class PlaybackController: ObservableObject {
         normalization = store.loadNormalization()
         autoplay = store.loadAutoplay()
         crossfade = store.loadCrossfade()
+        balance = PlaybackBalance.clamped(store.loadBalance())
         engine.setNormalization(normalization)
         engine.setEqualizer(equalizer)
+        engine.setBalance(balance)
 
         engine.onEvent = { [weak self] event in self?.receive(event) }
         audioSession.onEvent = { [weak self] event in self?.receive(event) }
@@ -518,6 +522,19 @@ final class PlaybackController: ObservableObject {
         self.equalizer = equalizer
         store.saveEqualizer(equalizer)
         engine.setEqualizer(equalizer)
+    }
+
+    func setBalance(_ value: Double) {
+        let clamped = PlaybackBalance.clamped(value)
+        guard clamped != balance else { return }
+        balance = clamped
+        store.saveBalance(clamped)
+        engine.setBalance(clamped)
+    }
+
+    /// Lets the visualizer see played audio while it is on screen.
+    func setAudioAnalysis(_ enabled: Bool) {
+        engine.setAudioAnalysis(enabled)
     }
 
     func setNormalization(_ preference: PlaybackNormalization) {

@@ -4,6 +4,17 @@ Historical record of Downtify iOS releases (version 0.1.2), newest first. Each b
 
 Builds 0.1.2-7 and earlier predate the curated release notes; their entries are reconstructed from git history.
 
+## Unreleased
+
+Release notes:
+- New iAmp theme: a dark, classic desktop-player look with an LED time display, a live spectrum analyzer and a playlist-style queue
+- Balance: shift playback left or right in Settings → Playback (and in the iAmp player)
+- Search looks and works the same in every theme: Browse tiles and suggestions before you type, category chips, and artwork on results
+
+Changes:
+- iAmp bundled theme (`themes/iamp.json`), the `"iamp"` screen style and `iamp…` named colors; bundled Pixelify Sans and DSEG7 Classic fonts (OFL) (#202)
+- Spectrum analysis of the played audio (FFT on the audio tap, only while a visualizer is on screen) and a constant-power balance control saved with playback settings (#202)
+
 ## 0.1.2 (21) — 2026-12-12
 
 Release notes:

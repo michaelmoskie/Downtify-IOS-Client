@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Dalok, előadók, albumok";
 "Songs, albums, artists" = "Dalok, albumok, előadók";
 "Search songs, albums, and artists" = "Dalok, albumok és előadók keresése";
-"Search your music" = "Zene keresése";
-"Search saved music and available catalog results." = "Keresés a mentett zenék és az elérhető katalógus találatai között.";
 "In your library" = "A könyvtáradban";
 "Library albums" = "Könyvtári albumok";
 "Library artists" = "Könyvtári előadók";
@@ -390,7 +388,6 @@
 "No songs found." = "Nem található dal.";
 "Queued" = "Várólistán";
 "Search Deezer's catalog for songs, albums, and artists." = "Dalok, albumok és előadók keresése a Deezer katalógusában.";
-"Search category" = "Keresési kategória";
 "Searching catalog…" = "Keresés a katalógusban…";
 "Songs appear in your Library after the server adds them and the library syncs." = "A dalok azután jelennek meg a könyvtárban, hogy a kiszolgáló hozzáadta őket és a könyvtár szinkronizálódott.";
 "This feature is unavailable on this server." = "Ez a funkció ezen a kiszolgálón nem érhető el.";
@@ -795,3 +792,39 @@
 "Rest of this album" = "Az album többi része";
 "Play Full Album" = "Teljes album lejátszása";
 "Add Missing" = "Hiányzók hozzáadása";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ balra";
+"%@ right" = "%@ jobbra";
+"%lld songs, %@" = "%lld dal, %@";
+"Balance" = "Balansz";
+"Center" = "Közép";
+"L" = "B";
+"R" = "J";
+"Nothing playing" = "Nincs lejátszás";
+"Pauses and returns to the start" = "Szüneteltet, és visszaugrik az elejére";
+"Resume" = "Folytatás";
+"Stop" = "Leállítás";
+"Switches between elapsed and remaining time" = "Vált az eltelt és a hátralévő idő között";
+"Time elapsed" = "Eltelt idő";
+"Time remaining" = "Hátralévő idő";
+"iAmp is a dark theme." = "Az iAmp sötét téma.";
+
+/* iAmp classic windows */
+"Edit queue" = "Lejátszási sor szerkesztése";
+"Options" = "Beállítások";
+"Oscilloscope" = "Oszcilloszkóp";
+"Remove from queue" = "Eltávolítás a sorból";
+"Select" = "Kijelölés";
+"Select current song" = "Aktuális dal kijelölése";
+"Select none" = "Kijelölés törlése";
+"Song info" = "Dal adatai";
+"Song options" = "Dal beállításai";
+"Spectrum analyzer" = "Spektrumanalizátor";
+"Visualizer" = "Vizualizáció";
+"Volume" = "Hangerő";
+"Equalizer window" = "Hangszínszabályzó ablak";
+"Playlist window" = "Lejátszási lista ablak";
+"Close equalizer window" = "Hangszínszabályzó ablak bezárása";
+"Close playlist window" = "Lejátszási lista ablak bezárása";
+"Close Now Playing" = "Most szól bezárása";
