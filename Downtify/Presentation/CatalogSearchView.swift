@@ -118,29 +118,23 @@ struct CatalogSearchView: View {
 
     var body: some View {
         VStack(alignment: category == .songs ? .leading : .center, spacing: 20) {
-            if !palette.redesign("search") { searchPicker }
-
             TextField("Songs, albums, artists", text: $query)
                 .textFieldStyle(.plain)
-                .padding(palette.redesign("search") ? 14 : 8)
-                .background(palette.redesign("search") ? palette.elevated : Color(uiColor: .secondarySystemBackground),
-                            in: RoundedRectangle(cornerRadius: palette.redesign("search") ? 8 : 5))
+                .padding(14)
+                .downtifySurface(palette, palette.elevated, radius: 8)
                 .submitLabel(.search)
                 .onSubmit(submitSearch)
                 .focused($searchFocused)
                 .accessibilityLabel("Search songs, albums, and artists")
                 .accessibilityIdentifier("catalog.searchField")
 
-            if palette.redesign("search") && !normalizedQuery.isEmpty { searchPicker }
+            if !normalizedQuery.isEmpty { searchPicker }
             if !normalizedQuery.isEmpty {
                 localResults
                 catalogResults
-            } else if palette.redesign("search") {
+            } else {
                 browseShortcuts
                 suggestions
-            } else {
-                ContentUnavailableView("Search your music", systemImage: "magnifyingglass",
-                                       description: Text("Search saved music and available catalog results."))
             }
 
             if catalog.externalCatalogAvailable {
@@ -169,10 +163,9 @@ struct CatalogSearchView: View {
             catalog.search(typed)
         }
         .onAppear { catalog.start() }
-        .task(id: "\(catalog.policyGeneration):\(catalog.supportsDiscover == true)") { if palette.redesign("search") { loadSuggestions() } }
+        .task(id: "\(catalog.policyGeneration):\(catalog.supportsDiscover == true)") { loadSuggestions() }
         .task(id: RecommendationRequest(session: catalog.session, generation: recommendationGeneration,
                                         supportsDiscover: catalog.supportsDiscover == true)) {
-            guard palette.redesign("search") else { return }
             await loadRecommendations()
         }
         .task(id: albumCountLookupKey) { loadAlbumTrackCounts() }
@@ -187,28 +180,18 @@ struct CatalogSearchView: View {
         }
     }
 
-    @ViewBuilder private var searchPicker: some View {
-            if palette.redesign("search") {
-                HStack(spacing: 8) {
-                    searchCategory("Songs", category: .songs)
-                    searchCategory("Artists", category: .artists)
-                    searchCategory("Albums", category: .albums)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Picker("Search category", selection: $category) {
-                    Text("Songs").tag(SearchCategory.songs)
-                    Text("Artists").tag(SearchCategory.artists)
-                    Text("Albums").tag(SearchCategory.albums)
-                }
-                .pickerStyle(.segmented)
-            }
-
+    private var searchPicker: some View {
+        HStack(spacing: 8) {
+            searchCategory("Songs", category: .songs)
+            searchCategory("Artists", category: .artists)
+            searchCategory("Albums", category: .albums)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var browseShortcuts: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Browse all").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text("Browse all").downtifyFont(.title2, bold: true).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 browseTile("For You", symbol: "sparkles")
                 browseTile("Charts", symbol: "chart.line.uptrend.xyaxis")
@@ -231,22 +214,22 @@ struct CatalogSearchView: View {
     private func browseTileLabel(_ title: String, symbol: String) -> some View {
             ZStack(alignment: .topLeading) {
                 palette.browseColor(title)
-                Text(LocalizedStringKey(title)).font(.headline).padding(12)
+                Text(LocalizedStringKey(title)).downtifyFont(.headline).padding(12)
                 Image(systemName: symbol).font(.system(size: 42, weight: .bold))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .offset(x: 8, y: 8).opacity(0.85)
             }
             .foregroundStyle(palette.browseTileText)
             .frame(height: 96)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: palette.isIAmp ? 0 : 8))
     }
 
     private func searchCategory(_ title: LocalizedStringKey, category option: SearchCategory) -> some View {
         Button { category = option } label: {
-            Text(title).font(.subheadline.weight(.medium))
+            Text(title).downtifyFont(.subheadline, bold: true)
                 .padding(.horizontal, 14).frame(minHeight: 40)
                 .foregroundStyle(category == option ? palette.onBrand : Color.primary)
-                .background(category == option ? palette.brand : palette.elevated, in: Capsule())
+                .downtifySurface(palette, category == option ? palette.brand : palette.elevated, radius: 20)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(category == option ? .isSelected : [])
@@ -261,16 +244,13 @@ struct CatalogSearchView: View {
                     let isCurrent = nowPlaying.isCurrent(track)
                     HStack(spacing: 0) {
                     Button { playback.replaceQueue(localSongs, startingAt: localSongs.firstIndex(of: track) ?? 0) } label: {
-                        HStack(spacing: palette.redesign("search") ? 12 : nil) {
-                            if palette.redesign("search") { TrackArtwork(track: track, size: 48).accessibilityHidden(true) }
+                        HStack(spacing: 12) {
+                            TrackArtwork(track: track, size: 48).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
                                 currentTitle(track.title, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
-                                Text(track.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(palette.redesign("search") ? 1 : nil)
+                                Text(track.artist).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            Spacer(minLength: palette.redesign("search") ? 4 : nil)
-                            if !palette.redesign("search") {
-                                Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
-                            }
+                            Spacer(minLength: 4)
                         }
                         .frame(minHeight: DowntifyStyle.minimumControlSize)
                         .contentShape(Rectangle())
@@ -287,29 +267,15 @@ struct CatalogSearchView: View {
         if category == .albums && !localAlbums.isEmpty {
             sectionHeader("Library albums")
             ForEach(localAlbums) { entry in
-                if palette.redesign("search") {
-                    NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
-                        .buttonStyle(.plain)
-                } else {
-                    NavigationLink(value: entry.context) {
-                        Label("\(entry.title) · \(entry.artist)", systemImage: "square.stack")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                }
+                NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
+                    .buttonStyle(.plain)
             }
         }
         if category == .artists && !localArtists.isEmpty {
             sectionHeader("Library artists")
             ForEach(localArtists) { entry in
-                if palette.redesign("search") {
-                    NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
-                        .buttonStyle(.plain)
-                } else {
-                    NavigationLink(value: entry.context) {
-                        Label(entry.title, systemImage: "person")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                }
+                NavigationLink(value: entry.context) { LibraryListRow(entry: entry) }
+                    .buttonStyle(.plain)
             }
         }
     }
@@ -317,7 +283,7 @@ struct CatalogSearchView: View {
     @ViewBuilder private var catalogResults: some View {
         if !catalogSearchEnabled {
             Text("Keep typing or press Search to search the catalog.")
-                .font(.footnote)
+                .downtifyFont(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("catalog.searchHint")
@@ -350,12 +316,7 @@ struct CatalogSearchView: View {
                     ForEach(albums) { album in
                         HStack {
                             NavigationLink { albumDetail(album) } label: {
-                                if palette.redesign("search") {
-                                    catalogAlbumRow(album)
-                                } else {
-                                    Label("\(album.title) · \(album.artist)", systemImage: "square.stack")
-                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                }
+                                catalogAlbumRow(album)
                             }.buttonStyle(.plain)
                             if canRequestAlbumDownload(album), let url = album.url {
                                 serverAlbumDownloadButton(url: url, album: album)
@@ -378,13 +339,9 @@ struct CatalogSearchView: View {
                         NavigationLink { artistDetail(artist) } label: {
                             HStack(spacing: 12) {
                                 artistArtwork(artist.coverURL)
-                                if palette.redesign("search") {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(artist.name).lineLimit(1)
-                                        Text("Artist").font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                } else {
-                                    Text(artist.name)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(artist.name).lineLimit(1)
+                                    Text("Artist").downtifyFont(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -402,7 +359,7 @@ struct CatalogSearchView: View {
     private func albumDetail(_ album: CatalogAlbum) -> AnyView {
         AnyView(ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text(album.artist).font(.headline).foregroundStyle(.secondary)
+                Text(album.artist).downtifyFont(.headline).foregroundStyle(.secondary)
                 if finderAlbumID(album) != nil {
                     switch catalog.finderAlbumState {
                     case .loaded(let details), .partial(let details, _):
@@ -436,7 +393,7 @@ struct CatalogSearchView: View {
                 if finderArtistID(artist) != nil {
                     switch catalog.finderArtistState {
                     case .loaded(let details), .partial(let details, _):
-                        if !details.bio.isEmpty { Text(details.bio).font(.subheadline) }
+                        if !details.bio.isEmpty { Text(details.bio).downtifyFont(.subheadline) }
                         if case .loaded(let songs) = catalog.finderArtistSongsState, !songs.isEmpty {
                             songResults(songs)
                         } else {
@@ -545,17 +502,14 @@ struct CatalogSearchView: View {
                             }
                             playback.replaceQueue([PlaybackItem.resolving(song, in: library.tracks)])
                         } label: {
-                            HStack(spacing: palette.redesign("search") ? 12 : nil) {
-                                if palette.redesign("search") { songArtwork(song) }
+                            HStack(spacing: 12) {
+                                songArtwork(song)
                                 VStack(alignment: .leading, spacing: 3) {
                                     currentTitle(song.title, isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
                                     Text([song.artist, song.albumName].filter { !$0.isEmpty }.joined(separator: " · "))
-                                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(palette.redesign("search") ? 1 : nil)
+                                        .downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 Spacer(minLength: 4)
-                                if !palette.redesign("search") {
-                                    Image(systemName: "play.fill").frame(minWidth: 44, minHeight: 44)
-                                }
                             }
                             .frame(minHeight: DowntifyStyle.minimumControlSize)
                             .contentShape(Rectangle())
@@ -582,7 +536,7 @@ struct CatalogSearchView: View {
     private func currentTitle(_ title: String, isCurrent: Bool, isPlaying: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if isCurrent { NowPlayingBadge(isPlaying: isPlaying) }
-            Text(title).font(.body.weight(.semibold))
+            Text(title).downtifyFont(.body, bold: true)
                 .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
         }
     }
@@ -603,7 +557,7 @@ struct CatalogSearchView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(album.title).lineLimit(1)
                 Text(album.artist.isEmpty ? String(localized: "Album") : String(localized: "Album · \(album.artist)"))
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    .downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
@@ -684,10 +638,10 @@ struct CatalogSearchView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Recommended for you").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Recommended for you").downtifyFont(.title3, bold: true).accessibilityAddTraits(.isHeader)
                         if !recommendationSeeds.isEmpty {
                             Text("Based on \(seedNames)")
-                                .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                                .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                         }
                     }
                     Spacer()
@@ -739,7 +693,7 @@ struct CatalogSearchView: View {
                                     .lineLimit(1)
                             }
                             Text(song.artists.isEmpty ? song.artist : song.artists.joined(separator: ", "))
-                                .font(.subheadline)
+                                .downtifyFont(.subheadline)
                                 .foregroundStyle(DowntifyStyle.secondaryText)
                                 .lineLimit(1)
                         }
@@ -834,7 +788,7 @@ struct CatalogSearchView: View {
 
     private func suggestionShelf<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+            Text(title).downtifyFont(.title3, bold: true).accessibilityAddTraits(.isHeader)
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) { content() }
                     .padding(.horizontal, 16)
@@ -861,8 +815,8 @@ struct CatalogSearchView: View {
             case .loading: ProgressView("Resolving link…")
             case .failed(let message), .unavailable(let message): Text(message).foregroundStyle(.secondary)
             case .loaded(let resolution), .partial(let resolution, _):
-                Text(resolution.name).font(.headline)
-                Text(resolution.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(resolution.name).downtifyFont(.headline)
+                Text(resolution.subtitle).downtifyFont(.subheadline).foregroundStyle(.secondary)
                 songResults(resolution.tracks)
                 if !resolution.albums.isEmpty {
                     sectionHeader("Albums in this link")
@@ -885,7 +839,7 @@ struct CatalogSearchView: View {
     }
 
     private func sectionHeader(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader).padding(.top, 8)
+        Text(title).downtifyFont(.title3, bold: true).accessibilityAddTraits(.isHeader).padding(.top, 8)
     }
 
     /// Catalog artist photo; only https covers load, anything else shows the person symbol.
@@ -906,12 +860,12 @@ struct CatalogSearchView: View {
     }
 
     private var artistArtworkPlaceholder: some View {
-        Image(systemName: "person.crop.circle").font(.title3).foregroundStyle(.secondary)
+        Image(systemName: "person.crop.circle").downtifyFont(.title3).foregroundStyle(.secondary)
             .frame(width: 48, height: 48).background(palette.background)
     }
 
     @ViewBuilder private var queueFeedback: some View {
-        if let queueMessage { Text(queueMessage).font(.subheadline).foregroundStyle(.secondary) }
+        if let queueMessage { Text(queueMessage).downtifyFont(.subheadline).foregroundStyle(.secondary) }
     }
 
     /// Library-sourced catalog results that no longer resolve to a library track cannot be queued.

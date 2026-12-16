@@ -388,6 +388,8 @@ protocol PlaybackStateStoring {
     func saveAutoplay(_ enabled: Bool)
     func loadCrossfade() -> TimeInterval
     func saveCrossfade(_ seconds: TimeInterval)
+    func loadBalance() -> Double
+    func saveBalance(_ balance: Double)
 }
 
 extension PlaybackStateStoring {
@@ -403,6 +405,8 @@ extension PlaybackStateStoring {
     func saveAutoplay(_ enabled: Bool) {}
     func loadCrossfade() -> TimeInterval { 0 }
     func saveCrossfade(_ seconds: TimeInterval) {}
+    func loadBalance() -> Double { 0 }
+    func saveBalance(_ balance: Double) {}
 }
 
 struct PlaybackStateStore: PlaybackStateStoring {
@@ -429,6 +433,9 @@ struct PlaybackStateStore: PlaybackStateStoring {
         min(max(defaults.double(forKey: "playback.crossfade"), 0), PlaybackCrossfade.maximum)
     }
     func saveCrossfade(_ seconds: TimeInterval) { defaults.set(seconds, forKey: "playback.crossfade") }
+    /// Stereo balance; 0 (centre) unless the listener moved it.
+    func loadBalance() -> Double { PlaybackBalance.clamped(defaults.double(forKey: "playback.balance")) }
+    func saveBalance(_ balance: Double) { defaults.set(balance, forKey: "playback.balance") }
 
     func removeAllSavedQueues() {
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix("playback.queue.") {

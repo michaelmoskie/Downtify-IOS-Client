@@ -226,16 +226,27 @@ final class EqualizerFilterBank {
 final class PlaybackAudioTap {
     let gain: Float
     let equalizer: EqualizerSettings?
+    /// Feeds the iAmp visualizer; nil when no visualizer is showing.
+    let analysis: PlaybackAnalysisBuffer?
+    /// Stereo balance; nil when balance is centred.
+    let balance: PlaybackBalanceSettings?
     var supportsFormat = false
+    var sampleRate: Double = 44_100
     var filters: EqualizerFilterBank?
+    /// Render-thread only.
+    var balanceRamp = PlaybackBalanceRamp()
 
-    init(gain: Float, equalizer: EqualizerSettings?) {
+    init(gain: Float, equalizer: EqualizerSettings?, analysis: PlaybackAnalysisBuffer? = nil,
+         balance: PlaybackBalanceSettings? = nil) {
         self.gain = gain
         self.equalizer = equalizer
+        self.analysis = analysis
+        self.balance = balance
     }
 
-    static func audioMix(for track: AVAssetTrack, gain: Float, equalizer: EqualizerSettings?) -> AVAudioMix? {
-        guard let tap = create(gain: gain, equalizer: equalizer) else { return nil }
+    static func audioMix(for track: AVAssetTrack, gain: Float, equalizer: EqualizerSettings?,
+                         analysis: PlaybackAnalysisBuffer? = nil, balance: PlaybackBalanceSettings? = nil) -> AVAudioMix? {
+        guard let tap = create(gain: gain, equalizer: equalizer, analysis: analysis, balance: balance) else { return nil }
         let parameters = AVMutableAudioMixInputParameters(track: track)
         parameters.audioTapProcessor = tap
         let mix = AVMutableAudioMix()
@@ -243,8 +254,10 @@ final class PlaybackAudioTap {
         return mix
     }
 
-    static func create(gain: Float, equalizer: EqualizerSettings?) -> MTAudioProcessingTap? {
-        let state = Unmanaged.passRetained(PlaybackAudioTap(gain: gain, equalizer: equalizer))
+    static func create(gain: Float, equalizer: EqualizerSettings?, analysis: PlaybackAnalysisBuffer? = nil,
+                       balance: PlaybackBalanceSettings? = nil) -> MTAudioProcessingTap? {
+        let state = Unmanaged.passRetained(PlaybackAudioTap(gain: gain, equalizer: equalizer, analysis: analysis,
+                                                            balance: balance))
         var callbacks = MTAudioProcessingTapCallbacks(
             version: kMTAudioProcessingTapCallbacksVersion_0,
             clientInfo: state.toOpaque(),
@@ -256,6 +269,7 @@ final class PlaybackAudioTap {
                 state.supportsFormat = format.mFormatID == kAudioFormatLinearPCM && format.mBitsPerChannel == 32
                     && format.mFormatFlags & kAudioFormatFlagIsFloat != 0
                     && format.mFormatFlags & kAudioFormatFlagIsBigEndian == 0
+                state.sampleRate = format.mSampleRate
                 state.filters = state.equalizer == nil ? nil : EqualizerFilterBank(sampleRate: format.mSampleRate)
             },
             unprepare: { tap in
@@ -284,7 +298,15 @@ final class PlaybackAudioTap {
                                                              count: min(capacity, countOut.pointee * channels))
                     filters?.process(samples, channels: channels, firstChannel: channel)
                     PlaybackLevelMeasurement.process(samples, gain: state.gain)
+                    // The visualizer shows what is heard, before balance; one buffer is enough for a mono mix.
+                    if channel == 0 { state.analysis?.write(UnsafeBufferPointer(samples), channels: channels,
+                                                            sampleRate: state.sampleRate) }
                     channel += channels
+                }
+                if let balance = state.balance {
+                    let target = balance.current(fallback: state.balanceRamp.balance)
+                    state.balanceRamp.process(UnsafeMutableAudioBufferListPointer(buffers), frames: countOut.pointee,
+                                              target: target)
                 }
             }
         )

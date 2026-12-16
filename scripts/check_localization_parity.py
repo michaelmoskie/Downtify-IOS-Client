@@ -78,7 +78,7 @@ for language, keys in key_sets.items():
         errors.append(f"{language}: missing={sorted(reference-keys)}, extra={sorted(keys-reference)}")
 
 patterns = (
-    r'(?:Text|Button|Label|Section|Picker|Toggle|LabeledContent|ProgressView|ContentUnavailableView)\(\s*"((?:[^"\\]|\\.)*)"',
+    r'(?:Text|Button|Label|Section|Picker|Toggle|LabeledContent|ProgressView|ContentUnavailableView|DowntifyUnavailableView|DowntifyHeading)\(\s*"((?:[^"\\]|\\.)*)"',
     r'\brow\(\s*"((?:[^"\\]|\\.)*)"',
     r'Link\(\s*"((?:[^"\\]|\\.)*)"',
     r'(?:navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint)\(\s*"((?:[^"\\]|\\.)*)"',
@@ -88,6 +88,7 @@ patterns = (
     r'(?:browsePage|shelf)\((?:title:\s*)?"((?:[^"\\]|\\.)*)"',
     r'(?:sectionHeader|sectionHeading|emptyMessage|heroCard|openProviderButton|aboutSectionHeader)\(\s*(?:title:\s*)?"((?:[^"\\]|\\.)*)"',
     r'openProviderButton\([^\n]*?label:\s*"((?:[^"\\]|\\.)*)"',
+    r'(?:\bcloseLabel|IAmp\w*\([^\n]*?\blabel):\s*"((?:[^"\\]|\\.)*)"',
     r'\b(?:detail|subtitle):\s*"((?:[^"\\]|\\.)*)"',
     r'suggestionShelf\(\s*"((?:[^"\\]|\\.)*)"',
     r'DowntifyUnavailableView\(title:\s*"((?:[^"\\]|\\.)*)"',
@@ -113,7 +114,7 @@ patterns = (
 # A ternary of two string literals is typed as `String`, so SwiftUI shows it verbatim and the
 # patterns above never see it. Require `cond ? String(localized: "A") : String(localized: "B")`.
 literal_ternary_pattern = re.compile(
-    r'\b(?:Text|Button|Label|Section|Picker|Toggle|LabeledContent|ProgressView|ContentUnavailableView|Link'
+    r'\b(?:Text|Button|Label|Section|Picker|Toggle|LabeledContent|ProgressView|ContentUnavailableView|DowntifyUnavailableView|Link'
     r'|navigationTitle|accessibilityLabel|accessibilityValue|accessibilityHint)'
     r'\(\s*[^"\n,:]*?(?<!\?)\?\s*"(?:[^"\\]|\\.)*"\s*:\s*"'
 )

@@ -112,13 +112,13 @@ struct CatalogDiscoverView: View {
                     }.accessibilityLabel("Clear search")
                 }
                 Button(action: searchFinder) {
-                    Image(systemName: "arrow.right.circle.fill").font(.title2)
+                    Image(systemName: "arrow.right.circle.fill").downtifyFont(.title2)
                 }
                 .disabled(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityLabel("Search")
             }
             .padding(12)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
+            .downtifySurface(palette, palette.surface, radius: 14)
 
             if isSearching || !query.isEmpty {
                 switch catalog.finderSearchState {
@@ -127,14 +127,14 @@ struct CatalogDiscoverView: View {
                 case .empty: emptyMessage("No Finder results", symbol: "magnifyingglass", detail: "Try another artist, album, or song.")
                 case .unavailable(let message): statusMessage(message, symbol: "wifi.slash")
                 case .failed(let message): statusMessage(message, symbol: "exclamationmark.triangle", retry: searchFinder)
-                case .partial(let results, let message): finderResults(results); Text(message).font(.caption).foregroundStyle(.secondary)
+                case .partial(let results, let message): finderResults(results); Text(message).downtifyFont(.caption).foregroundStyle(.secondary)
                 case .loaded(let results): finderResults(results)
                 }
             } else {
                 heroCard(title: "Find something new", subtitle: "Explore songs, albums, and artists from the catalog.", symbol: "sparkle.magnifyingglass")
                 if catalog.isLibraryOnly == true {
                     Text("Finder uses the server's local catalog in library-only mode. Provider artist and album details may be unavailable.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .downtifyFont(.footnote).foregroundStyle(.secondary)
                 }
             }
         }
@@ -168,9 +168,9 @@ struct CatalogDiscoverView: View {
         switch catalog.finderArtistState {
         case .loaded(let artist), .partial(let artist, _):
             sectionHeading(artist.artist.name, count: artist.topSongs.count)
-            if !artist.bio.isEmpty { Text(artist.bio).font(.subheadline).foregroundStyle(.secondary).lineLimit(5) }
+            if !artist.bio.isEmpty { Text(artist.bio).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(5) }
             if !artist.related.isEmpty {
-                Text("Related artists").font(.headline)
+                Text("Related artists").downtifyFont(.headline)
                 ForEach(artist.related) { related in
                     Button { selectFinderArtist(related) } label: {
                         entityRow(title: related.name, subtitle: "Related artist", artworkURL: related.coverURL, symbol: "person.2")
@@ -232,7 +232,7 @@ struct CatalogDiscoverView: View {
 
     private var chartsContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { Text("What's moving now").font(.title3.bold()); Spacer(); Button { catalog.loadCharts() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh charts") }
+            HStack { Text("What's moving now").downtifyFont(.title3, bold: true); Spacer(); Button { catalog.loadCharts() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh charts") }
             switch catalog.chartsState {
             case .idle, .loading: ProgressView("Loading charts…").frame(maxWidth: .infinity)
             case .empty: emptyMessage("Charts are empty", symbol: "chart.bar", detail: "There are no chart results right now.")
@@ -262,7 +262,7 @@ struct CatalogDiscoverView: View {
 
     private var discoverContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack { VStack(alignment: .leading, spacing: 4) { Text("Picked for your library").font(.title3.bold()); Text("Suggestions use this account's library context.").font(.subheadline).foregroundStyle(.secondary) }; Spacer(); Button { loadDiscover() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh recommendations") }
+            HStack { VStack(alignment: .leading, spacing: 4) { Text("Picked for your library").downtifyFont(.title3, bold: true); Text("Suggestions use this account's library context.").downtifyFont(.subheadline).foregroundStyle(.secondary) }; Spacer(); Button { loadDiscover() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Refresh recommendations") }
             switch catalog.discoverArtistsState {
             case .idle, .loading: ProgressView("Finding artists…").frame(maxWidth: .infinity)
             case .empty: emptyMessage("No suggestions yet", symbol: "sparkles", detail: "Add or like music, then refresh your recommendations.")
@@ -270,7 +270,7 @@ struct CatalogDiscoverView: View {
             case .loaded(let result), .partial(let result, _):
                 if !result.seeds.isEmpty {
                     let seeds = result.seeds.prefix(4).joined(separator: " · ")
-                    Text("Based on \(seeds)").font(.footnote).foregroundStyle(.secondary)
+                    Text("Based on \(seeds)").downtifyFont(.footnote).foregroundStyle(.secondary)
                 }
                 ForEach(result.artists.filter { !blockedArtistNames.contains($0.name.lowercased()) }) { artist in
                     HStack {
@@ -284,12 +284,12 @@ struct CatalogDiscoverView: View {
                         .accessibilityLabel("More options for \(artist.name)")
                     }
                 }
-                if case .partial(_, let message) = catalog.discoverArtistsState { Text(message).font(.caption).foregroundStyle(.secondary) }
+                if case .partial(_, let message) = catalog.discoverArtistsState { Text(message).downtifyFont(.caption).foregroundStyle(.secondary) }
             }
             collectionSection("Deezer collections", state: catalog.deezerCollectionsState)
             collectionSection("Spotify collections", state: catalog.spotifyCollectionsState)
             blockedArtistsSection
-            if catalog.isLibraryOnly == true { Text("External collections and actions are disabled in library-only mode.").font(.footnote).foregroundStyle(.secondary) }
+            if catalog.isLibraryOnly == true { Text("External collections and actions are disabled in library-only mode.").downtifyFont(.footnote).foregroundStyle(.secondary) }
         }
     }
 
@@ -302,7 +302,7 @@ struct CatalogDiscoverView: View {
                     HStack {
                         Text(artist.name).frame(maxWidth: .infinity, alignment: .leading)
                         Button("Unhide") { catalog.unblockArtist(artist.name) }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(.downtifyBordered)
                             .disabled(catalog.mutationState == .loading)
                     }
                 }
@@ -311,7 +311,7 @@ struct CatalogDiscoverView: View {
         default: EmptyView()
         }
         if case .failed(let message) = catalog.mutationState {
-            Text(message).font(.footnote).foregroundStyle(.red)
+            Text(message).downtifyFont(.footnote).foregroundStyle(.red)
         }
     }
 
@@ -340,7 +340,7 @@ struct CatalogDiscoverView: View {
                 TextField("Track", text: $similarTrack).textFieldStyle(.roundedBorder).accessibilityLabel("Similar track")
                     .focused($similarFocused).submitLabel(.search).onSubmit(loadSimilar)
             }
-            Button { loadSimilar() } label: { Label("Find similar tracks", systemImage: "waveform") }.buttonStyle(.borderedProminent)
+            Button { loadSimilar() } label: { Label("Find similar tracks", systemImage: "waveform") }.buttonStyle(.downtifyProminent)
                 .disabled(similarArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && similarTrack.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             switch catalog.similarState {
             case .idle: EmptyView()
@@ -362,7 +362,7 @@ struct CatalogDiscoverView: View {
                     similarFooter(feed)
                 }
             }
-            if catalog.isLibraryOnly == true { Text("Similar results use the server's local catalog in library-only mode.").font(.footnote).foregroundStyle(.secondary) }
+            if catalog.isLibraryOnly == true { Text("Similar results use the server's local catalog in library-only mode.").downtifyFont(.footnote).foregroundStyle(.secondary) }
         }
     }
 
@@ -373,15 +373,15 @@ struct CatalogDiscoverView: View {
                     .accessibilityIdentifier("similar.loadingMore")
             } else if let message = feed.failureMessage {
                 VStack(spacing: 8) {
-                    Text(message).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(message).downtifyFont(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button("Retry") { catalog.retrySimilarMore() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.downtifyBordered)
                         .accessibilityIdentifier("similar.retry")
                 }
                 .frame(maxWidth: .infinity)
             } else if !feed.hasMore {
                 Text("No more similar tracks")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("similar.end")
             }
@@ -506,18 +506,18 @@ struct CatalogDiscoverView: View {
     }
 
     private func artworkPlaceholder(_ symbol: String) -> some View {
-        Image(systemName: symbol).font(.title3).foregroundStyle(.secondary).frame(width: 48, height: 48).background(palette.background, in: RoundedRectangle(cornerRadius: 8))
+        Image(systemName: symbol).downtifyFont(.title3).foregroundStyle(.secondary).frame(width: 48, height: 48).background(palette.background, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func sectionHeading(_ title: String, count: Int) -> some View {
-        HStack { Text(title).font(.headline); Spacer(); Text("\(count)").font(.caption).foregroundStyle(.secondary) }.padding(.top, 6)
+        HStack { Text(title).downtifyFont(.headline); Spacer(); Text("\(count)").downtifyFont(.caption).foregroundStyle(.secondary) }.padding(.top, 6)
     }
 
     private func heroCard(title: String, subtitle: String, symbol: String) -> some View {
         DowntifyCard {
             HStack(spacing: 14) {
-                Image(systemName: symbol).font(.title2).foregroundStyle(palette.accent).frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
-                VStack(alignment: .leading, spacing: 4) { Text(title).font(.headline); Text(subtitle).font(.subheadline).foregroundStyle(.secondary) }
+                Image(systemName: symbol).downtifyFont(.title2).foregroundStyle(palette.accent).frame(width: 44, height: 44).background(palette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13))
+                VStack(alignment: .leading, spacing: 4) { Text(title).downtifyFont(.headline); Text(subtitle).downtifyFont(.subheadline).foregroundStyle(.secondary) }
             }
         }
     }
@@ -531,7 +531,7 @@ struct CatalogDiscoverView: View {
     }
 
     private func openProviderButton(_ value: String, label: String) -> some View {
-        Button(label, systemImage: "arrow.up.right.square") { openProviderURL(value) }.buttonStyle(.bordered)
+        Button(label, systemImage: "arrow.up.right.square") { openProviderURL(value) }.buttonStyle(.downtifyBordered)
     }
 
     private func openProviderURL(_ value: String) {

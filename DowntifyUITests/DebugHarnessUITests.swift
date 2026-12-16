@@ -73,6 +73,78 @@ final class DebugHarnessUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
     }
 
+    /// #202: the iAmp theme's player window, balance, Stop, queue and Equalizer window all work.
+    func testIAmpThemePlayerQueueAndEqualizer() throws {
+        let app = DowntifyUITestSupport.launch()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.sessionActive })
+        func openSettings() {
+            let drawer = app.buttons["Open navigation menu"].firstMatch
+            if drawer.waitForExistence(timeout: 3) { drawer.tap() } else {
+                let account = app.buttons["Account options"].firstMatch
+                XCTAssertTrue(account.waitForExistence(timeout: 10))
+                account.tap()
+            }
+            let settings = app.buttons["Settings"].firstMatch
+            XCTAssertTrue(settings.waitForExistence(timeout: 10))
+            settings.tap()
+        }
+        func chooseTheme(_ name: String) {
+            let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+            DowntifyUITestSupport.scroll(app, to: picker)
+            XCTAssertTrue(picker.waitForExistence(timeout: 10))
+            picker.tap()
+            let option = app.buttons[name].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 10))
+            option.tap()
+        }
+        openSettings()
+        chooseTheme("iAmp")
+
+        // The Equalizer opens as the iAmp EQ window and keeps its switch identifier.
+        // It sits above the Theme picker, so scroll back up.
+        let equalizer = DowntifyUITestSupport.element(app, "settings.equalizer")
+        for _ in 0..<6 where !equalizer.isHittable { app.swipeDown() }
+        XCTAssertTrue(equalizer.waitForExistence(timeout: 10))
+        equalizer.tap()
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "equalizer.toggle").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Presets"].firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.buttons["Done"].firstMatch.tap()
+
+        let album = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Fixture Album")).firstMatch
+        XCTAssertTrue(album.waitForExistence(timeout: 10))
+        album.tap()
+        let play = app.buttons["Play"].firstMatch
+        XCTAssertTrue(play.waitForExistence(timeout: 10))
+        play.tap()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 30) { $0.playerVisible })
+        let dock = DowntifyUITestSupport.element(app, "player.dock")
+        XCTAssertTrue(dock.waitForExistence(timeout: 10))
+        dock.tap()
+        XCTAssertTrue(DowntifyUITestSupport.element(app, "player.full").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Balance"))
+            .firstMatch.waitForExistence(timeout: 10))
+
+        // Stop pauses and returns to the start.
+        let stop = app.buttons["Stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        stop.tap()
+        XCTAssertNotNil(DowntifyUITestSupport.waitForState(app, timeout: 10) {
+            $0.playbackPhase != "playing" && ($0.position ?? 0) < 1
+        })
+
+        // Eject opens the queue as a playlist editor.
+        app.buttons["Queue"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Play Queue"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["Done"].firstMatch.tap()
+        app.buttons["Done"].firstMatch.tap()
+
+        app.buttons["Home"].firstMatch.tap()
+        openSettings()
+        chooseTheme("Original")
+        app.buttons["Done"].firstMatch.tap()
+    }
+
     /// #161: on iPhone, Podcasts sits behind More. Its page must load past the connection check.
     /// The fixture has no podcast routes, so the list itself reports a load failure.
     func testPodcastsTabLoadsPastConnectionCheck() throws {

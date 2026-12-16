@@ -105,9 +105,9 @@ struct DownloadsView: View {
             if !ready.isEmpty {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Downloaded songs").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Downloaded songs").downtifyFont(.title3, bold: true).accessibilityAddTraits(.isHeader)
                         Text(ready.count == 1 ? String(localized: "1 song") : String(localized: "\(ready.count) songs"))
-                            .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                            .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
                     }
                     Spacer()
                     Button {
@@ -156,7 +156,7 @@ struct DownloadsView: View {
         let fraction = used + free > 0 ? Double(used) / Double(used + free) : 0
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("Device storage", systemImage: "internaldrive").font(.headline)
+                Label("Device storage", systemImage: "internaldrive").downtifyFont(.headline)
                 Spacer()
             }
             GeometryReader { proxy in
@@ -177,13 +177,13 @@ struct DownloadsView: View {
                     Text("\(Self.byteText(freeBytes)) free")
                 }
             }
-            .font(.footnote.monospacedDigit())
+            .downtifyFont(.footnote, monospacedDigit: true)
             .foregroundStyle(DowntifyStyle.secondaryText)
             Text("Songs added to this device use its storage and can play without a server connection.")
-                .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
         }
         .padding(DowntifyStyle.Space.regular)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .downtifySurface(palette, palette.surface, radius: 12, continuous: true)
         .accessibilityElement(children: .combine)
     }
 
@@ -199,17 +199,17 @@ struct DownloadsView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
-                                Text(item.track.displayTitle).font(.body).lineLimit(1)
+                                Text(item.track.displayTitle).downtifyFont(.body).lineLimit(1)
                                     .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
                             }
-                            Text(item.track.displayArtist).font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                            Text(item.track.displayArtist).downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                             if item.state == .transferring, let expected = item.expectedBytes, expected > 0 {
                                 ProgressView(value: Double(item.receivedBytes), total: Double(expected))
                                     .tint(palette.brand)
                                     .accessibilityLabel("Adding to device progress for \(item.track.displayTitle)")
                                     .accessibilityValue("\(Int(Double(item.receivedBytes) / Double(expected) * 100)) percent")
                             } else if item.state != .ready {
-                                Text(localStatus(item)).font(.caption).foregroundStyle(statusColor(item))
+                                Text(localStatus(item)).downtifyFont(.caption).foregroundStyle(statusColor(item))
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -319,10 +319,10 @@ struct DownloadsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if kind == .playlist && collections.playlists == nil {
                     Text("Playlists appear here after your library syncs.")
-                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                 } else if kind == .playlist && groups.isEmpty {
                     Text("None of your playlists have songs on this device.")
-                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                 }
                 LazyVStack(spacing: 4) {
                     ForEach(groups) { group in groupRow(group) }
@@ -354,10 +354,10 @@ struct DownloadsView: View {
                 TrackArtwork(track: group.items.first(where: { $0.track.hasCover })?.track, size: 48)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(groupTitle(group)).font(.body).lineLimit(1)
+                    Text(groupTitle(group)).downtifyFont(.body).lineLimit(1)
                     Text([group.items.count == 1 ? String(localized: "1 song") : String(localized: "\(group.items.count) songs"),
                           group.subtitle].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
+                        .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
@@ -390,7 +390,7 @@ struct DownloadsView: View {
             .accessibilityLabel("Back to \(parent)")
             .accessibilityIdentifier("downloads.group.back")
             Text(group.map(groupTitle) ?? reference.title)
-                .font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                .downtifyFont(.title3, bold: true).accessibilityAddTraits(.isHeader)
             if let group {
                 groupPlayButtons(group)
                 if reference.kind == .artist {
@@ -405,10 +405,10 @@ struct DownloadsView: View {
                     }
                 }
                 Text("Each song is stored once on this device. Removing it removes it from every artist, album and playlist here.")
-                    .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                    .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
             } else {
                 Text("No songs from here are on this device anymore.")
-                    .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                    .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
             }
         }
     }
@@ -420,12 +420,12 @@ struct DownloadsView: View {
                 playback.setShuffle(false)
                 playback.replaceQueue(ready)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.downtifyProminent)
             Button("Shuffle", systemImage: "shuffle") {
                 playback.replaceQueue(ready, startingAt: Int.random(in: ready.indices))
                 playback.setShuffle(true)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.downtifyBordered)
         }
         .disabled(ready.isEmpty)
     }
@@ -445,13 +445,13 @@ struct DownloadsView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
-                                Text(item.track.displayTitle).font(.body).lineLimit(1)
+                                Text(item.track.displayTitle).downtifyFont(.body).lineLimit(1)
                                     .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
                             }
-                            Text(item.track.displayArtist).font(.subheadline)
+                            Text(item.track.displayArtist).downtifyFont(.subheadline)
                                 .foregroundStyle(DowntifyStyle.secondaryText).lineLimit(1)
                             if item.download.state != .ready {
-                                Text(localStatus(item.download)).font(.caption).foregroundStyle(statusColor(item.download))
+                                Text(localStatus(item.download)).downtifyFont(.caption).foregroundStyle(statusColor(item.download))
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -479,14 +479,14 @@ struct DownloadsView: View {
             Label("On This Device", systemImage: "iphone.gen3")
                 .font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             Text("Songs added to this device use its storage and can play without a server connection.")
-                .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
             if let localError {
                 Label(localError, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(DowntifyStyle.error).accessibilityAddTraits(.isStaticText)
             }
             let items = downloads.currentDownloads
             if items.isEmpty {
-                ContentUnavailableView("Nothing on this device", systemImage: "arrow.down.to.line.circle",
+                DowntifyUnavailableView("Nothing on this device", systemImage: "arrow.down.to.line.circle",
                                        description: Text("Songs you add to this device appear here."))
                     .frame(maxWidth: .infinity).padding(.vertical, 8)
             } else {
@@ -502,10 +502,10 @@ struct DownloadsView: View {
                 Spacer()
                 Text(ByteCountFormatter.string(fromByteCount: downloads.storedBytes, countStyle: .file))
                     .monospacedDigit()
-            }.font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+            }.downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
         }
         .padding(16)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.theme.map { CGFloat($0.cardCornerRadius) } ?? 20))
+        .downtifySurface(palette, palette.surface, radius: palette.theme.map { CGFloat($0.cardCornerRadius) } ?? 20)
     }
 
     private func localRow(_ item: OfflineDownload) -> some View {
@@ -552,7 +552,7 @@ struct DownloadsView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle").font(.title3).frame(minWidth: 44, minHeight: 44)
+                    Image(systemName: "ellipsis.circle").downtifyFont(.title3).frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel("Actions for \(item.track.displayTitle)")
                 .accessibilityIdentifier("downloads.actions.\(item.track.id)")
@@ -573,11 +573,11 @@ struct DownloadsView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if isCurrent { NowPlayingBadge(isPlaying: isPlaying) }
-                Text(item.track.displayTitle).font(.headline).lineLimit(2)
+                Text(item.track.displayTitle).downtifyFont(.headline).lineLimit(2)
                     .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
             }
-            Text(item.track.displayArtist).font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
-            Text(localStatus(item)).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+            Text(item.track.displayArtist).downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+            Text(localStatus(item)).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
         }
     }
 
@@ -591,19 +591,19 @@ struct DownloadsView: View {
             Label("Library Requests", systemImage: "server.rack")
                 .font(redesign ? .title3.bold() : .title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
             Text("These requests run on the server. Completed items become available through library sync; they are not added to this device.")
-                .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
             catalogDownloadActions
             if let queueStatus = serverDownloads.queueStatus {
                 Text("Queue \(queueStatus.paused ? "paused" : queueStatus.state) · \(queueStatus.active) active")
-                    .font(.subheadline).accessibilityLabel("Library Requests \(queueStatus.state), \(queueStatus.active) active jobs")
+                    .downtifyFont(.subheadline).accessibilityLabel("Library Requests \(queueStatus.state), \(queueStatus.active) active jobs")
             }
             if let queueError = serverDownloads.queueError {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(queueError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(DowntifyStyle.error)
                     Button("Retry Library Requests", systemImage: "arrow.clockwise") { Task { await refreshQueue() } }
-                }.font(.footnote)
+                }.downtifyFont(.footnote)
             } else if serverDownloads.jobs.isEmpty && !serverDownloads.isRefreshing {
-                ContentUnavailableView("No Library requests", systemImage: "tray",
+                DowntifyUnavailableView("No Library requests", systemImage: "tray",
                                        description: Text("Add a supported link to add it to your Library."))
                     .frame(maxWidth: .infinity).padding(.vertical, 4)
             }
@@ -611,9 +611,9 @@ struct DownloadsView: View {
             ForEach(serverDownloads.jobs) { job in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(job.song.title ?? job.filename ?? "Library request")
-                        .font(.headline).lineLimit(2)
+                        .downtifyFont(.headline).lineLimit(2)
                     if let artist = job.song.artist, !artist.isEmpty {
-                        Text(artist).font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                        Text(artist).downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
                     }
                     HStack {
                         Text(job.status.capitalized)
@@ -624,14 +624,14 @@ struct DownloadsView: View {
                                 .monospacedDigit()
                         }
                     }
-                    .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                    .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                     if let progress = job.progress, progress.isFinite, progress > 0, progress < 100 {
                         ProgressView(value: max(0, min(100, progress)), total: 100)
                             .accessibilityLabel("Library request progress")
                             .accessibilityValue("\(Int(max(0, min(100, progress)))) percent")
                     }
                     if let message = job.message, !message.isEmpty {
-                        Text(message).font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                        Text(message).downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                     }
                 }
                 .padding(.vertical, redesign ? 12 : 6)
@@ -654,7 +654,7 @@ struct DownloadsView: View {
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .padding(.top, 4)
             Text("Library Requests are managed by the server. This paired device can view requests and submit links.")
-                .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
         }
         .padding(redesign ? 0 : 16)
         .background(redesign ? AnyShapeStyle(Color.clear) : AnyShapeStyle(palette.surface),
@@ -664,7 +664,7 @@ struct DownloadsView: View {
     private var catalogDownloadActions: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Find music to add to your Library")
-                .font(.headline)
+                .downtifyFont(.headline)
             HStack(spacing: 8) {
                 TextField("Song or album", text: $catalogQuery)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -678,7 +678,7 @@ struct DownloadsView: View {
             }
             if catalog.isLibraryOnly == true {
                 Text("Adding to Library is unavailable in library-only mode.")
-                    .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                    .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
             } else {
                 let songs = catalogSongs
                 if !songs.isEmpty {
@@ -689,13 +689,13 @@ struct DownloadsView: View {
                                 else { selectedCatalogSongs.insert(song.id) }
                             } label: {
                                 Image(systemName: selectedCatalogSongs.contains(song.id) ? "checkmark.circle.fill" : "circle")
-                                    .font(.title3)
+                                    .downtifyFont(.title3)
                             }
                             .disabled(!canRequest(rowState(song)))
                             .accessibilityLabel(selectedCatalogSongs.contains(song.id) ? String(localized: "Deselect \(song.title)") : String(localized: "Select \(song.title)"))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(song.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                                Text(song.artists.joined(separator: ", ")).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                                Text(song.artists.joined(separator: ", ")).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                             }
                             Spacer(minLength: 4)
                             MediaActionButton(presentation: .library(rowState(song), itemTitle: song.title)) {
@@ -706,7 +706,7 @@ struct DownloadsView: View {
                         }
                         .padding(.vertical, 3)
                         if case .failed(let message) = serverDownloads.actionState(for: song) {
-                            Text(message).font(.caption).foregroundStyle(DowntifyStyle.error)
+                            Text(message).downtifyFont(.caption).foregroundStyle(DowntifyStyle.error)
                         }
                     }
                     if selectedCatalogSongs.count > 1 {
@@ -724,7 +724,7 @@ struct DownloadsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(album.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                                Text(album.artist).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                                Text(album.artist).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                             }
                             Spacer()
                             MediaActionButton(presentation: .library(serverDownloads.actionState(forAlbumURL: url), itemTitle: album.title)) {
@@ -738,21 +738,21 @@ struct DownloadsView: View {
                             .disabled(catalog.isLibraryOnly != false || !canRequest(serverDownloads.actionState(forAlbumURL: url)))
                         }
                         if case .failed(let message) = serverDownloads.actionState(forAlbumURL: url) {
-                            Text(message).font(.caption).foregroundStyle(DowntifyStyle.error)
+                            Text(message).downtifyFont(.caption).foregroundStyle(DowntifyStyle.error)
                         }
                     }
                 }
                 if songs.isEmpty, catalogAlbums.isEmpty, !catalogQuery.isEmpty {
                     switch catalog.searchSongsState {
                     case .loading: ProgressView("Searching catalog…")
-                    case .failed(let message), .unavailable(let message): Text(message).font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                    case .failed(let message), .unavailable(let message): Text(message).downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                     default: EmptyView()
                     }
                 }
             }
             if !selectedCatalogSongs.isEmpty {
                 Button("Clear selection") { selectedCatalogSongs.removeAll() }
-                    .font(.caption)
+                    .downtifyFont(.caption)
             }
         }
         .padding(12)
@@ -865,13 +865,13 @@ struct AdminTrashView: View {
     var body: some View {
         Group {
             if !isAdmin {
-                ContentUnavailableView("Administrator access required", systemImage: "lock", description: Text("Music trash is available only to administrator accounts."))
+                DowntifyUnavailableView("Administrator access required", systemImage: "lock", description: Text("Music trash is available only to administrator accounts."))
             } else if loading && capability == nil {
                 ProgressView("Checking music trash access…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityLabel("Checking music trash access")
             } else if !canManage {
-                ContentUnavailableView("Music trash unavailable", systemImage: "trash.slash", description: Text("This server has not enabled music trash, or this pairing cannot manage it."))
+                DowntifyUnavailableView("Music trash unavailable", systemImage: "trash.slash", description: Text("This server has not enabled music trash, or this pairing cannot manage it."))
             } else {
                 List {
                     Picker("Trash category", selection: $tab) {
@@ -885,7 +885,7 @@ struct AdminTrashView: View {
                         if loading && visibleItems.isEmpty {
                             ProgressView("Loading music trash…").frame(maxWidth: .infinity)
                         } else if let alert, visibleItems.isEmpty {
-                            ContentUnavailableView("Could not load music trash", systemImage: "exclamationmark.triangle", description: Text(alert.message))
+                            DowntifyUnavailableView("Could not load music trash", systemImage: "exclamationmark.triangle", description: Text(alert.message))
                             Button("Try again") { Task { await reload() } }
                         } else if visibleItems.isEmpty {
                             ContentUnavailableView(tab == .trash ? String(localized: "Trash is empty") : String(localized: "No expired songs"), systemImage: tab == .trash ? "trash" : "checkmark.circle", description: Text(tab == .trash ? String(localized: "Songs moved to trash will appear here.") : String(localized: "Expired songs that automatic downloads still skip appear here.")))
@@ -916,7 +916,7 @@ struct AdminTrashView: View {
                 .overlay(alignment: .top) {
                     if let alert, !visibleItems.isEmpty {
                         Label(alert.message, systemImage: "exclamationmark.triangle")
-                            .font(.footnote).padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+                            .downtifyFont(.footnote).padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
                             .accessibilityAddTraits(.updatesFrequently)
                     }
                 }
@@ -949,16 +949,16 @@ struct AdminTrashView: View {
     @ViewBuilder private func itemRow(_ item: TrashItemDTO) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(item.metadata.title?.isEmpty == false ? item.metadata.title! : URL(fileURLWithPath: item.file).lastPathComponent)
-                .font(.headline)
+                .downtifyFont(.headline)
             HStack {
                 Text([item.metadata.artist, item.metadata.codec?.uppercased(), item.state.replacingOccurrences(of: "_", with: " ")]
                     .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
                 Spacer()
                 if let expiry = item.expiresAt, tab == .trash {
-                    Text(Date(timeIntervalSince1970: expiry), style: .date).font(.caption)
+                    Text(Date(timeIntervalSince1970: expiry), style: .date).downtifyFont(.caption)
                 }
-            }.font(.caption).foregroundStyle(.secondary)
-            if let error = item.error, !error.isEmpty { Text(error).font(.caption).foregroundStyle(.red) }
+            }.downtifyFont(.caption).foregroundStyle(.secondary)
+            if let error = item.error, !error.isEmpty { Text(error).downtifyFont(.caption).foregroundStyle(.red) }
             HStack {
                 if tab == .trash {
                     Button("Restore") { Task { await mutate(item, action: .restore) } }
@@ -973,7 +973,7 @@ struct AdminTrashView: View {
                 }
                 if busyID == item.id { ProgressView().accessibilityLabel("Working on \(item.metadata.title ?? "song")") }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.downtifyBordered)
         }
         .padding(.vertical, 6)
         .accessibilityElement(children: .contain)
@@ -1102,15 +1102,15 @@ struct MoveToTrashConfirmationView: View {
             if loading {
                 ProgressView("Checking files on the server…").accessibilityLabel("Checking which files will move to trash")
             } else if let errorMessage {
-                ContentUnavailableView("Could not prepare trash request", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
+                DowntifyUnavailableView("Could not prepare trash request", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
                 Button("Try again") { Task { await preparePreview() } }
             } else if let preview {
                 Section("Files the server will move") {
                     ForEach(preview.items) { item in
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(item.metadata.title ?? track.displayTitle).font(.headline)
+                            Text(item.metadata.title ?? track.displayTitle).downtifyFont(.headline)
                             Text([item.metadata.artist, item.metadata.codec?.uppercased()].compactMap { $0 }.joined(separator: " · "))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .downtifyFont(.subheadline).foregroundStyle(.secondary)
                             Text(item.file).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                         }
                         .accessibilityElement(children: .combine)
@@ -1121,13 +1121,13 @@ struct MoveToTrashConfirmationView: View {
                 }
                 Section {
                     Text("After confirmation, the server starts the move in the background. Songs leave your library after the next successful sync and can be restored before retention expires.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .downtifyFont(.footnote).foregroundStyle(.secondary)
                 }
             }
             if let submittedCount {
                 Section {
                     Label("\(submittedCount) song request(s) accepted", systemImage: "checkmark.circle")
-                    Text("The files may still be moving. The library updates after sync.").font(.footnote).foregroundStyle(.secondary)
+                    Text("The files may still be moving. The library updates after sync.").downtifyFont(.footnote).foregroundStyle(.secondary)
                     Button("Done") { dismiss() }
                 }
             }

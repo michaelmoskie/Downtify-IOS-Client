@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Şarkılar, sanatçılar, albümler";
 "Songs, albums, artists" = "Şarkılar, albümler, sanatçılar";
 "Search songs, albums, and artists" = "Şarkı, albüm ve sanatçı ara";
-"Search your music" = "Müziğinde ara";
-"Search saved music and available catalog results." = "Kayıtlı müzikte ve katalog sonuçlarında ara.";
 "In your library" = "Kitaplığında";
 "Library albums" = "Kitaplık albümleri";
 "Library artists" = "Kitaplık sanatçıları";
@@ -390,7 +388,6 @@
 "No songs found." = "Şarkı bulunamadı.";
 "Queued" = "Kuyruğa alındı";
 "Search Deezer's catalog for songs, albums, and artists." = "Deezer kataloğunda şarkı, albüm ve sanatçı ara.";
-"Search category" = "Arama kategorisi";
 "Searching catalog…" = "Katalogda aranıyor…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Şarkılar, sunucu bunları ekledikten ve kitaplık eşzamanlandıktan sonra kitaplığınızda görünür.";
 "This feature is unavailable on this server." = "Bu özellik bu sunucuda kullanılamıyor.";
@@ -798,3 +795,39 @@
 "Rest of this album" = "Albümün geri kalanı";
 "Play Full Album" = "Tüm albümü çal";
 "Add Missing" = "Eksikleri ekle";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ sola";
+"%@ right" = "%@ sağa";
+"%lld songs, %@" = "%lld şarkı, %@";
+"Balance" = "Denge";
+"Center" = "Orta";
+"L" = "S";
+"R" = "Sğ";
+"Nothing playing" = "Çalan bir şey yok";
+"Pauses and returns to the start" = "Duraklatır ve başa döner";
+"Resume" = "Sürdür";
+"Stop" = "Durdur";
+"Switches between elapsed and remaining time" = "Geçen ve kalan süre arasında geçiş yapar";
+"Time elapsed" = "Geçen süre";
+"Time remaining" = "Kalan süre";
+"iAmp is a dark theme." = "iAmp koyu bir temadır.";
+
+/* iAmp classic windows */
+"Edit queue" = "Sırayı düzenle";
+"Options" = "Seçenekler";
+"Oscilloscope" = "Osiloskop";
+"Remove from queue" = "Sıradan kaldır";
+"Select" = "Seç";
+"Select current song" = "Çalan şarkıyı seç";
+"Select none" = "Seçimi kaldır";
+"Song info" = "Şarkı bilgisi";
+"Song options" = "Şarkı seçenekleri";
+"Spectrum analyzer" = "Spektrum analizörü";
+"Visualizer" = "Görselleştirici";
+"Volume" = "Ses düzeyi";
+"Equalizer window" = "Ekolayzer penceresi";
+"Playlist window" = "Çalma listesi penceresi";
+"Close equalizer window" = "Ekolayzer penceresini kapat";
+"Close playlist window" = "Çalma listesi penceresini kapat";
+"Close Now Playing" = "Şimdi Çalıyor’u kapat";

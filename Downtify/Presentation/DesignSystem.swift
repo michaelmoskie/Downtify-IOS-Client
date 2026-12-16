@@ -72,7 +72,7 @@ struct DowntifyTheme: Codable, Equatable {
     var colors: [String: String]? = nil
 
     /// Names a theme may set in `colors`.
-    static let colorTokens: Set<String> = [
+    static let colorTokens: Set<String> = Set<String>([
         "artworkShadow", "artworkPlaceholderStart", "artworkPlaceholderEnd", "artworkPlaceholderSymbol",
         "likedSongsStart", "likedSongsEnd", "likedSongsSymbol",
         "playerCardFallback", "playerProgressTrack", "playerProgressFill",
@@ -82,7 +82,18 @@ struct DowntifyTheme: Codable, Equatable {
         "signInBackdrop", "browseTileText", "drawerScrim",
         "collectionArtworkShadow", "avatarBackground", "avatarText",
         "searchFieldBackground", "searchFieldText", "searchFieldPlaceholder", "searchFieldBorder",
+    ]).union(iAmpColorTokens)
+
+    /// Named colors used only by the iAmp screen style (`componentStyles` value `"iamp"`).
+    static let iAmpColorTokens: Set<String> = [
+        "iampFrame", "iampFaceHighlight", "iampFaceShadow", "iampTitleBar", "iampTitleBarText",
+        "iampDisplay", "iampDisplayText", "iampDisplayDim",
+        "iampSpectrumLow", "iampSpectrumLower", "iampSpectrumMid", "iampSpectrumUpper", "iampSpectrumHigh", "iampSpectrumPeak",
+        "iampPlaylistBackground", "iampPlaylistText", "iampPlaylistCurrent", "iampPlaylistSelection",
+        "iampSlider", "iampSliderThumb",
     ]
+    /// Screen styles a theme may pick for each `componentStyles` key.
+    static let componentStyleValues = ["standard", "redesign", "iamp"]
 
     static let storageKey = "downtify.theme.json"
     /// Home sections every theme lists once, in its chosen order.
@@ -131,7 +142,7 @@ struct DowntifyTheme: Codable, Equatable {
         guard colors?.allSatisfy({ Self.colorTokens.contains($0.key) && Self.parseColor($0.value) != nil }) ?? true else {
             throw ThemeError.invalid
         }
-        guard componentStyles?.allSatisfy({ componentNames.contains($0.key) && ["standard", "redesign"].contains($0.value) }) ?? true,
+        guard componentStyles?.allSatisfy({ componentNames.contains($0.key) && Self.componentStyleValues.contains($0.value) }) ?? true,
               [nil, "system", "rounded", "serif", "monospaced"].contains(fontDesign) else { throw ThemeError.invalid }
         guard Set(Self.requiredHomeSections).isSubset(of: homeSections),
               Set(homeSections).isSubset(of: Self.requiredHomeSections + Self.optionalHomeSections),
@@ -163,7 +174,7 @@ struct DowntifyTheme: Codable, Equatable {
             (older ?? [:]).allSatisfy { current?[$0.key] == $0.value }
         }
         let candidate = recoloringEarlierRedesign(saved)
-        for name in ["original", "redesign"] {
+        for name in bundledNames {
             guard let current = try? bundled(name, bundle: bundle), current != saved else { continue }
             var stripped = current
             stripped.colors = candidate.colors
@@ -191,6 +202,9 @@ struct DowntifyTheme: Codable, Equatable {
         if ["1A6B3DBF", "115E59BF"].contains(theme.colors?["signInBackdrop"]) { theme.colors?["signInBackdrop"] = "155E75BF" }
         return theme
     }
+
+    /// File names of the themes shipped in `themes/`, in picker order.
+    static let bundledNames = ["original", "redesign", "iamp"]
 
     static func bundled(_ name: String, bundle: Bundle = .main) throws -> DowntifyTheme {
         guard let url = bundle.url(forResource: name, withExtension: "json", subdirectory: "themes") else {
@@ -282,7 +296,64 @@ struct DowntifyPalette {
     var theme: DowntifyTheme? = nil
 
     var accent: Color { theme.map { $0.color(light: $0.accentLight, dark: $0.accentDark) } ?? DowntifyStyle.accent }
-    func redesign(_ component: String) -> Bool { theme?.componentStyles?[component] == "redesign" }
+
+    /// The layout a screen uses: `componentStyles[component]`, standard when the theme leaves it out.
+    enum ComponentStyle { case standard, redesign, iamp }
+    func style(_ component: String) -> ComponentStyle {
+        switch theme?.componentStyles?[component] {
+        case "redesign": .redesign
+        case "iamp": .iamp
+        default: .standard
+        }
+    }
+    func redesign(_ component: String) -> Bool { style(component) == .redesign }
+    func iAmp(_ component: String) -> Bool { style(component) == .iamp }
+    /// True when any screen uses the iAmp style. iAmp is dark only, and shared components such as
+    /// `DowntifyCard` draw its beveled panels.
+    var isIAmp: Bool { theme?.componentStyles?.values.contains("iamp") ?? false }
+
+    // MARK: iAmp colors (see `DowntifyTheme.iAmpColorTokens`)
+    var iAmpFrame: Color { color("iampFrame", default: surface) }
+    var iAmpFaceHighlight: Color { color("iampFaceHighlight", default: elevated) }
+    var iAmpFaceShadow: Color { color("iampFaceShadow", default: .black) }
+    var iAmpTitleBar: Color { color("iampTitleBar", default: elevated) }
+    var iAmpTitleBarText: Color { color("iampTitleBarText", default: .primary) }
+    var iAmpDisplay: Color { color("iampDisplay", default: .black) }
+    var iAmpDisplayText: Color { color("iampDisplayText", default: accent) }
+    var iAmpDisplayDim: Color { color("iampDisplayDim", default: accent.opacity(0.35)) }
+    var iAmpSpectrumLow: Color { color("iampSpectrumLow", default: accent) }
+    var iAmpSpectrumMid: Color { color("iampSpectrumMid", default: .yellow) }
+    var iAmpSpectrumHigh: Color { color("iampSpectrumHigh", default: .red) }
+    var iAmpSpectrumPeak: Color { color("iampSpectrumPeak", default: .gray) }
+    /// Between low and mid (lime on the classic player); mid unless the theme sets it.
+    var iAmpSpectrumLower: Color { color("iampSpectrumLower", default: iAmpSpectrumMid) }
+    /// Between mid and high (orange on the classic player); high unless the theme sets it.
+    var iAmpSpectrumUpper: Color { color("iampSpectrumUpper", default: iAmpSpectrumHigh) }
+
+    /// The level colors from the top (high) to the bottom (low), as gradient stops.
+    var iAmpLevelGradient: Gradient {
+        Gradient(colors: [iAmpSpectrumHigh, iAmpSpectrumUpper, iAmpSpectrumMid, iAmpSpectrumLower, iAmpSpectrumLow])
+    }
+
+    /// The color of a level from 0 (low) to 1 (high), in 16 steps like the classic player's bars: equalizer bands,
+    /// volume and balance.
+    func iAmpLevelColor(_ level: Double) -> Color {
+        let stops = [iAmpSpectrumLow, iAmpSpectrumLower, iAmpSpectrumMid, iAmpSpectrumUpper, iAmpSpectrumHigh]
+            .map { UIColor($0).cgColor.converted(to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .defaultIntent, options: nil)?.components ?? [0, 0, 0, 1] }
+        let stepped = (min(max(level, 0), 1) * 15).rounded() / 15
+        let position = stepped * Double(stops.count - 1)
+        let index = min(Int(position), stops.count - 2)
+        let t = position - Double(index)
+        let a = stops[index], b = stops[index + 1]
+        guard a.count >= 3, b.count >= 3 else { return iAmpSpectrumMid }
+        return Color(.sRGB, red: a[0] + (b[0] - a[0]) * t, green: a[1] + (b[1] - a[1]) * t, blue: a[2] + (b[2] - a[2]) * t)
+    }
+    var iAmpPlaylistBackground: Color { color("iampPlaylistBackground", default: .black) }
+    var iAmpPlaylistText: Color { color("iampPlaylistText", default: accent) }
+    var iAmpPlaylistCurrent: Color { color("iampPlaylistCurrent", default: .white) }
+    var iAmpPlaylistSelection: Color { color("iampPlaylistSelection", default: .blue) }
+    var iAmpSlider: Color { color("iampSlider", default: elevated) }
+    var iAmpSliderThumb: Color { color("iampSliderThumb", default: .gray) }
     /// A named theme color from `colors`, or `fallback` when the theme does not set it.
     func color(_ token: String, default fallback: Color) -> Color {
         theme?.colors?[token].flatMap(DowntifyTheme.parseColor) ?? fallback
@@ -358,9 +429,16 @@ extension EnvironmentValues {
 extension View {
     func downtifyAppearance(_ appearance: DowntifyAppearance, theme: DowntifyTheme? = nil) -> some View {
         let palette = DowntifyPalette(oled: appearance == .oled, theme: theme)
+        // iAmp is dark only: it ignores System and Light without changing the saved choice.
         return environment(\.downtifyPalette, palette)
-            .preferredColorScheme(appearance.colorScheme)
-            .fontDesign(palette.fontDesign)
+            .preferredColorScheme(palette.isIAmp ? .dark : appearance.colorScheme)
+            // A font design also restyles custom fonts, so iAmp leaves it unset to keep its bundled pixel font.
+            .fontDesign(palette.isIAmp ? nil : palette.fontDesign)
+            // Text with no font of its own uses the pixel font under iAmp.
+            .font(palette.isIAmp ? IAmpFont.text(.body) : nil)
+            .scrollContentBackground(palette.isIAmp ? .hidden : .automatic)
+            .onAppear { IAmpUIKitAppearance.apply(palette.isIAmp) }
+            .onChange(of: palette.isIAmp) { _, isIAmp in IAmpUIKitAppearance.apply(isIAmp) }
             .tint(palette.accent)
     }
 
@@ -441,10 +519,67 @@ struct DowntifyCard<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        content
+        let padded = content
             .padding(palette.theme.map { CGFloat($0.cardPadding) } ?? DowntifyStyle.Space.regular)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.theme.map { CGFloat($0.cardCornerRadius) } ?? 20))
+        if palette.isIAmp {
+            padded.iAmpBevel(palette)
+        } else {
+            padded.background(palette.surface, in: RoundedRectangle(cornerRadius: palette.theme.map { CGFloat($0.cardCornerRadius) } ?? 20))
+        }
+    }
+}
+
+extension View {
+    /// The iAmp raised panel: frame color with a light top-left and dark bottom-right edge, square corners.
+    func iAmpBevel(_ palette: DowntifyPalette, raised: Bool = true) -> some View {
+        background {
+            ZStack {
+                palette.iAmpFrame
+                IAmpBevelEdges(light: raised ? palette.iAmpFaceHighlight : palette.iAmpFaceShadow,
+                               dark: raised ? palette.iAmpFaceShadow : palette.iAmpFaceHighlight)
+            }
+        }
+    }
+}
+
+extension View {
+    /// A rounded panel fill, or a square beveled iAmp panel in that fill.
+    @ViewBuilder
+    func downtifySurface(_ palette: DowntifyPalette, _ fill: Color, radius: CGFloat, continuous: Bool = false) -> some View {
+        if palette.isIAmp {
+            background {
+                ZStack {
+                    fill
+                    IAmpBevelEdges(light: palette.iAmpFaceHighlight, dark: palette.iAmpFaceShadow)
+                }
+            }
+        } else {
+            background(fill, in: RoundedRectangle(cornerRadius: radius, style: continuous ? .continuous : .circular))
+        }
+    }
+}
+
+/// Two-tone 1-point edges that make a flat rectangle look raised or sunken.
+struct IAmpBevelEdges: View {
+    let light: Color
+    let dark: Color
+    var width: CGFloat = 1
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            Path { path in
+                path.addRect(CGRect(x: 0, y: 0, width: size.width, height: width))
+                path.addRect(CGRect(x: 0, y: 0, width: width, height: size.height))
+            }.fill(light)
+            Path { path in
+                path.addRect(CGRect(x: 0, y: size.height - width, width: size.width, height: width))
+                path.addRect(CGRect(x: size.width - width, y: 0, width: width, height: size.height))
+            }.fill(dark)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -486,11 +621,13 @@ struct DowntifyMediaRow<Artwork: View, Accessory: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if isCurrent { NowPlayingBadge(isPlaying: isPlaying) }
                 Text(title).font(.body.weight(.semibold))
-                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isCurrent
+                                     ? AnyShapeStyle(palette.isIAmp ? palette.iAmpPlaylistCurrent : palette.accent)
+                                     : AnyShapeStyle(.primary))
             }
-            Text(subtitle).font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+            Text(subtitle).downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
             if let detail {
-                Text(detail).font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                Text(detail).downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
             }
         }
         .lineLimit(dynamicTypeSize.isAccessibilitySize ? accessibilityLineLimit : 1)
@@ -533,20 +670,41 @@ extension View {
 }
 
 struct DowntifyUnavailableView: View {
-    let title: LocalizedStringKey
+    private let title: Text
     let symbol: String
     var message: Text? = nil
     var retry: (() -> Void)? = nil
+    @Environment(\.downtifyPalette) private var palette
+
+    init(title: LocalizedStringKey, symbol: String, message: Text? = nil, retry: (() -> Void)? = nil) {
+        self.title = Text(title)
+        self.symbol = symbol
+        self.message = message
+        self.retry = retry
+    }
+
+    /// Same shape as `ContentUnavailableView(_:systemImage:description:)`, in the theme's font.
+    init(_ title: LocalizedStringKey, systemImage: String, description: Text? = nil) {
+        self.init(title: title, symbol: systemImage, message: description)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ title: S, systemImage: String, description: Text? = nil) {
+        self.title = Text(title)
+        self.symbol = systemImage
+        self.message = description
+    }
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: symbol)
+            Label { title } icon: { Image(systemName: symbol) }
+                .font(palette.isIAmp ? IAmpFont.text(.title2) : nil)
         } description: {
-            message
+            message?.font(palette.isIAmp ? IAmpFont.text(.body) : nil)
         } actions: {
             if let retry {
                 Button("Try again", action: retry)
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.downtifyBordered)
             }
         }
     }

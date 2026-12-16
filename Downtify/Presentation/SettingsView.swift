@@ -37,14 +37,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+          Group {
             if let account {
                 Section {
                     HStack(spacing: 14) {
                         ProfileAvatar(name: account.name, size: 52)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: account.name).font(.headline)
+                            Text(verbatim: account.name).downtifyFont(.headline)
                             Label { Text(verbatim: account.server) } icon: { Image(systemName: "server.rack") }
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .downtifyFont(.subheadline).foregroundStyle(.secondary)
                             if account.role?.lowercased() == "admin" {
                                 Text("Administrator").font(.caption.weight(.semibold)).foregroundStyle(palette.accent)
                             }
@@ -61,7 +62,7 @@ struct SettingsView: View {
                 Toggle("Autoplay", isOn: Binding(get: { playback.autoplay }, set: { playback.setAutoplay($0) }))
                     .tint(palette.brand)
                 Text("When your music ends, keep playing similar songs.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text("Crossfade")
@@ -80,13 +81,38 @@ struct SettingsView: View {
                                             : String(localized: "\(Int(playback.crossfade)) seconds"))
                 }
                 Text("Blends the end of each song into the next. Songs that follow each other on an album stay gapless.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Balance")
+                        Spacer()
+                        Text(PlaybackBalance.spokenDescription(playback.balance))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        Text("L").downtifyFont(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                        Slider(value: Binding(get: { playback.balance },
+                                              set: { playback.setBalance($0) }),
+                               in: -1...1)
+                            // No fill from the left: balance has no "amount", only a side.
+                            .tint(Color.secondary.opacity(0.35))
+                            .accessibilityLabel("Balance")
+                            .accessibilityValue(PlaybackBalance.spokenDescription(playback.balance))
+                        Text("R").downtifyFont(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }
+                    Button("Center") { playback.setBalance(0) }
+                        .buttonStyle(.borderless)
+                        .disabled(playback.balance == 0)
+                        .accessibilityIdentifier("settings.balance.centre")
+                }
+                .accessibilityIdentifier("settings.balance")
                 Toggle("Switch quality immediately", isOn: Binding(
                     get: { playback.immediateQualitySwitch },
                     set: { playback.setImmediateQualitySwitch($0) }
                 ))
                 Text("When off, the current song keeps its quality when possible. The next song uses the new network’s quality.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 NavigationLink {
                     EqualizerView(playback: playback)
                 } label: {
@@ -101,24 +127,29 @@ struct SettingsView: View {
             Section("Diagnostics") {
                 Toggle("Network debug overlay", isOn: $networkOverlayEnabled)
                 Text("Shows active and waiting network work, playback queue depth, and offline transfer state.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section("Advanced") {
                 Stepper("Concurrent network requests: \(networkOperationLimit)", value: $networkOperationLimit,
                         in: NetworkOperationCoordinator.allowedLimits)
                 Text("Limits simultaneous network activity, including offline downloads. Changes apply immediately.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Section("Appearance") {
-                Picker("Color mode", selection: $appearance) {
-                    ForEach(DowntifyAppearance.allCases) { option in
+                Picker("Color mode", selection: colorModeSelection) {
+                    ForEach(colorModeOptions) { option in
                         Text(option.label).tag(option)
                     }
                 }
                 .accessibilityHint("Choose the app color appearance")
+                if palette.isIAmp {
+                    Text("iAmp is a dark theme.")
+                        .downtifyFont(.footnote).foregroundStyle(.secondary)
+                }
                 Picker("Theme", selection: Binding(get: { selectedTheme }, set: selectTheme)) {
                     Text("Original").tag("original")
                     Text("Redesign").tag("redesign")
+                    Text(verbatim: "iAmp").tag("iamp")
                     if let importedTheme {
                         Text(importedTheme.name).tag("imported")
                     } else if selectedTheme == "imported", let currentTheme {
@@ -135,7 +166,7 @@ struct SettingsView: View {
                     } catch { themeError = "Could not prepare the theme file." }
                 }
                 Text("Import a JSON theme from Files. Changes apply immediately; OLED appearance keeps its black background.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary)
             }
             Section("Language") {
                 Picker("App language", selection: $language) {
@@ -145,7 +176,7 @@ struct SettingsView: View {
                 }
                 .accessibilityHint("Choose the language used in the app")
                 Text("Some server supplied content, including music titles and descriptions, stays in its original language.")
-                    .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let storage {
                 StorageSection(model: storage)
@@ -154,8 +185,10 @@ struct SettingsView: View {
                 Button("About Downtify") { showingAbout = true }
                 LabeledContent("Version", value: versionText)
             }
+          }
+          .iAmpFormRows(palette)
         }
-        .scrollContentBackground(palette.redesign("settings") ? .hidden : .automatic)
+        .scrollContentBackground(palette.redesign("settings") || palette.isIAmp ? .hidden : .automatic)
         .background(palette.background.ignoresSafeArea())
         .fileImporter(isPresented: $importingTheme, allowedContentTypes: [.json]) { result in
             do {
@@ -197,7 +230,17 @@ struct SettingsView: View {
         guard let currentTheme else { return "original" }
         if currentTheme == (try? DowntifyTheme.bundled("original")) { return "original" }
         if currentTheme == (try? DowntifyTheme.bundled("redesign")) { return "redesign" }
+        if currentTheme == (try? DowntifyTheme.bundled("iamp")) { return "iamp" }
         return "imported"
+    }
+    /// iAmp is dark only, so it offers Dark and OLED black; a saved System or Light shows as Dark
+    /// and is kept for the other themes.
+    private var colorModeOptions: [DowntifyAppearance] {
+        palette.isIAmp ? [.dark, .oled] : DowntifyAppearance.allCases
+    }
+    private var colorModeSelection: Binding<DowntifyAppearance> {
+        Binding(get: { palette.isIAmp && appearance != .oled ? .dark : appearance },
+                set: { appearance = $0 })
     }
     private func selectTheme(_ name: String) {
         do {
@@ -224,12 +267,15 @@ struct AboutView: View {
     let version: String
     var showsDoneButton = true
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.downtifyPalette) private var palette
 
     var body: some View {
         Form {
+          Group {
             Section {
                 VStack(alignment: .center, spacing: 8) {
-                    Text("Downtify").font(.title.bold())
+                    if palette.isIAmp { IAmpLogo(size: .large).accessibilityHidden(true) }
+                    Text("Downtify").downtifyFont(.title, bold: true)
                     Text("Version \(version)").foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
@@ -251,7 +297,7 @@ struct AboutView: View {
             }
             Section {
                 Text("Version \(version)")
-                    .font(.headline)
+                    .downtifyFont(.headline)
                     .frame(maxWidth: .infinity, alignment: .center)
                 ForEach(Array(releaseNotes.enumerated()), id: \.offset) { _, note in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -299,7 +345,11 @@ struct AboutView: View {
             } header: {
                 aboutSectionHeader("Disclaimer")
             }
+          }
+          .iAmpFormRows(palette)
         }
+        .scrollContentBackground(palette.isIAmp ? .hidden : .automatic)
+        .background(palette.isIAmp ? palette.background.ignoresSafeArea() : nil)
         .navigationTitle("About")
         .downtifyScrollEndClearance()
         .navigationBarTitleDisplayMode(.inline)

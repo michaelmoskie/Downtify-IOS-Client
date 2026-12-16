@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Τραγούδια, καλλιτέχνες, άλμπουμ";
 "Songs, albums, artists" = "Τραγούδια, άλμπουμ, καλλιτέχνες";
 "Search songs, albums, and artists" = "Αναζήτηση τραγουδιών, άλμπουμ και καλλιτεχνών";
-"Search your music" = "Αναζήτηση στη μουσική σας";
-"Search saved music and available catalog results." = "Αναζητήστε αποθηκευμένη μουσική και διαθέσιμα αποτελέσματα καταλόγου.";
 "In your library" = "Στη βιβλιοθήκη σας";
 "Library albums" = "Άλμπουμ βιβλιοθήκης";
 "Library artists" = "Καλλιτέχνες βιβλιοθήκης";
@@ -390,7 +388,6 @@
 "No songs found." = "Δεν βρέθηκαν τραγούδια.";
 "Queued" = "Στην ουρά";
 "Search Deezer's catalog for songs, albums, and artists." = "Αναζητήστε τραγούδια, άλμπουμ και καλλιτέχνες στον κατάλογο του Deezer.";
-"Search category" = "Κατηγορία αναζήτησης";
 "Searching catalog…" = "Αναζήτηση στον κατάλογο…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Τα τραγούδια εμφανίζονται στη βιβλιοθήκη σας αφού τα προσθέσει ο διακομιστής και συγχρονιστεί η βιβλιοθήκη.";
 "This feature is unavailable on this server." = "Αυτή η λειτουργία δεν είναι διαθέσιμη σε αυτόν τον διακομιστή.";
@@ -795,3 +792,39 @@
 "Rest of this album" = "Το υπόλοιπο άλμπουμ";
 "Play Full Album" = "Αναπαραγωγή ολόκληρου του άλμπουμ";
 "Add Missing" = "Προσθήκη όσων λείπουν";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ αριστερά";
+"%@ right" = "%@ δεξιά";
+"%lld songs, %@" = "%lld τραγούδια, %@";
+"Balance" = "Ισορροπία";
+"Center" = "Κέντρο";
+"L" = "Α";
+"R" = "Δ";
+"Nothing playing" = "Δεν παίζει τίποτα";
+"Pauses and returns to the start" = "Παύση και επιστροφή στην αρχή";
+"Resume" = "Συνέχιση";
+"Stop" = "Διακοπή";
+"Switches between elapsed and remaining time" = "Εναλλαγή μεταξύ χρόνου που πέρασε και χρόνου που απομένει";
+"Time elapsed" = "Χρόνος που πέρασε";
+"Time remaining" = "Χρόνος που απομένει";
+"iAmp is a dark theme." = "Το iAmp είναι σκούρο θέμα.";
+
+/* iAmp classic windows */
+"Edit queue" = "Επεξεργασία ουράς";
+"Options" = "Επιλογές";
+"Oscilloscope" = "Παλμογράφος";
+"Remove from queue" = "Αφαίρεση από την ουρά";
+"Select" = "Επιλογή";
+"Select current song" = "Επιλογή τρέχοντος τραγουδιού";
+"Select none" = "Καμία επιλογή";
+"Song info" = "Πληροφορίες τραγουδιού";
+"Song options" = "Επιλογές τραγουδιού";
+"Spectrum analyzer" = "Αναλυτής φάσματος";
+"Visualizer" = "Οπτικοποίηση";
+"Volume" = "Ένταση";
+"Equalizer window" = "Παράθυρο ισοσταθμιστή";
+"Playlist window" = "Παράθυρο λίστας αναπαραγωγής";
+"Close equalizer window" = "Κλείσιμο παραθύρου ισοσταθμιστή";
+"Close playlist window" = "Κλείσιμο παραθύρου λίστας αναπαραγωγής";
+"Close Now Playing" = "Κλείσιμο αναπαραγωγής";

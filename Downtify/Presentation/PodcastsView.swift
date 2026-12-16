@@ -44,7 +44,7 @@ struct PodcastsView: View {
         if let session {
             PodcastShowsList(api: api, session: session, connection: connection, playback: playback)
         } else if connectionFailed {
-            ContentUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
+            DowntifyUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
                                    description: Text("Could not read the saved server connection."))
         } else {
             ProgressView("Checking connection…")
@@ -65,7 +65,7 @@ private struct PodcastShowsList: View {
     var body: some View {
         Group {
             if unavailable {
-                ContentUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
+                DowntifyUnavailableView("Podcasts unavailable", systemImage: "mic.slash",
                                        description: Text("This server does not advertise podcast support."))
             } else if let shows, !shows.isEmpty {
                 List {
@@ -79,7 +79,7 @@ private struct PodcastShowsList: View {
                             } accessory: { EmptyView() }
                         }
                     }
-                    if loadFailed { Text("Could not refresh podcasts. Pull to retry.").font(.footnote) }
+                    if loadFailed { Text("Could not refresh podcasts. Pull to retry.").downtifyFont(.footnote) }
                 }
                 .refreshable { await load() }
             } else if loadFailed {
@@ -90,7 +90,7 @@ private struct PodcastShowsList: View {
                 }
             } else if shows != nil {
                 List {
-                    ContentUnavailableView("No subscribed shows", systemImage: "mic",
+                    DowntifyUnavailableView("No subscribed shows", systemImage: "mic",
                                            description: Text("Subscribe from the Downtify web app."))
                 }
                 .refreshable { await load() }
@@ -146,10 +146,10 @@ private struct PodcastEpisodesList: View {
                             PodcastArtwork(show: content.show, size: 64)
                             VStack(alignment: .leading, spacing: 4) {
                                 if let author = content.show.author, !author.isEmpty {
-                                    Text(author).font(.headline)
+                                    Text(author).downtifyFont(.headline)
                                 }
                                 if let description = content.show.description, !description.isEmpty {
-                                    Text(podcastDescription(description)).font(.subheadline)
+                                    Text(podcastDescription(description)).downtifyFont(.subheadline)
                                 }
                             }
                         }
@@ -167,17 +167,17 @@ private struct PodcastEpisodesList: View {
                                 }
                             } label: {
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text(episode.title).font(.headline)
+                                    Text(episode.title).downtifyFont(.headline)
                                     PodcastEpisodeMetadata(episode: episode)
                                     if episode.isDownloaded {
                                         Label(String(localized: "In Library"), systemImage: "checkmark.circle.fill")
-                                            .font(.caption).foregroundStyle(.secondary)
+                                            .downtifyFont(.caption).foregroundStyle(.secondary)
                                     }
                                 }
                             }
                         }
                     }
-                    if loadFailed { Text("Could not refresh episodes. Pull to retry.").font(.footnote) }
+                    if loadFailed { Text("Could not refresh episodes. Pull to retry.").downtifyFont(.footnote) }
                 }
                 .refreshable { await load() }
             } else if loadFailed {
@@ -231,20 +231,20 @@ private struct PodcastEpisodeView: View {
             VStack(alignment: .center, spacing: DowntifyStyle.Space.regular) {
                 PodcastArtwork(show: show, size: 120)
                     .accessibilityHidden(true)
-                Text(episode.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(show.name).font(.headline).foregroundStyle(.secondary)
+                Text(episode.title).downtifyFont(.title2, bold: true).accessibilityAddTraits(.isHeader)
+                Text(show.name).downtifyFont(.headline).foregroundStyle(.secondary)
                 PodcastEpisodeMetadata(episode: episode)
                 if isSelected, case .failed(let failure) = playback.phase {
                     Label(playbackFailureMessage(failure, isPodcast: true), systemImage: "exclamationmark.triangle")
-                        .font(.subheadline).foregroundStyle(DowntifyStyle.error)
+                        .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.error)
                 } else if isPlaying {
-                    Text("Current episode").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Current episode").downtifyFont(.subheadline).foregroundStyle(.secondary)
                 } else {
                     let progress = playback.podcastProgress(for: episode)
                     if progress.played == true {
-                        Text("Played").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Played").downtifyFont(.subheadline).foregroundStyle(.secondary)
                     } else if progress.position > 0 {
-                        Text("Resume at \(spokenDuration(progress.position))").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Resume at \(spokenDuration(progress.position))").downtifyFont(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 if episode.isDownloaded || episode.publisherAudioURL != nil {
@@ -252,10 +252,10 @@ private struct PodcastEpisodeView: View {
                         if isPlaying { playback.pause() }
                         else { playback.playEpisode(episode, from: show, session: session) }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.downtifyProminent)
                 } else {
                     Text("No supported audio source is available. Try adding the episode to your Library.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .downtifyFont(.subheadline).foregroundStyle(.secondary)
                 }
                 if episode.isDownloaded {
                     Label(String(localized: "In Library"), systemImage: "checkmark.circle.fill")
@@ -263,13 +263,13 @@ private struct PodcastEpisodeView: View {
                     ProgressView("Adding to Library…")
                 } else {
                     Button(String(localized: "Add to Library"), systemImage: "plus.circle") { download() }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.downtifyBordered)
                 }
                 if downloadFailed {
-                    Text("Could not add this episode to your Library. Try again.").font(.footnote).foregroundStyle(DowntifyStyle.error)
+                    Text("Could not add this episode to your Library. Try again.").downtifyFont(.footnote).foregroundStyle(DowntifyStyle.error)
                 }
                 if let description = episode.description, !description.isEmpty {
-                    Text("Episode notes").font(.headline).accessibilityAddTraits(.isHeader)
+                    Text("Episode notes").downtifyFont(.headline).accessibilityAddTraits(.isHeader)
                     Text(podcastDescription(description)).textSelection(.enabled)
                 }
             }
@@ -347,7 +347,7 @@ private struct PodcastEpisodeMetadata: View {
                 Text(spokenDuration(duration))
             }
         }
-        .font(.caption)
+        .downtifyFont(.caption)
         .foregroundStyle(.secondary)
     }
 

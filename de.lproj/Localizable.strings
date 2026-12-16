@@ -265,8 +265,6 @@
 "Songs, artists, albums" = "Songs, Künstler, Alben";
 "Songs, albums, artists" = "Songs, Alben, Künstler";
 "Search songs, albums, and artists" = "Suche Songs, Alben und Künstler";
-"Search your music" = "Durchsuche deine Musik";
-"Search saved music and available catalog results." = "Durchsuche deine Musik und verfügbare Katalogergebnisse.";
 "In your library" = "In deiner Bibliothek";
 "Library albums" = "Bibliotheksalben";
 "Library artists" = "Bibliothekskünstler";
@@ -389,7 +387,6 @@
 "No songs found." = "Keine Songs gefunden.";
 "Queued" = "In der Warteschlange";
 "Search Deezer's catalog for songs, albums, and artists." = "Durchsuche Deezers Katalog nach Songs, Alben und Künstlern.";
-"Search category" = "Suchkategorie";
 "Searching catalog…" = "Durchsuche Katalog…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Songs tauchen in deiner Bibliothek auf, nachdem der Server sie hinzugefügt und die Bibliothek synchronisiert hat.";
 "This feature is unavailable on this server." = "Diese Funktion ist auf diesem Server nicht verfügbar.";
@@ -788,3 +785,39 @@
 "Rest of this album" = "Rest dieses Albums";
 "Play Full Album" = "Ganzes Album abspielen";
 "Add Missing" = "Fehlende hinzufügen";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ links";
+"%@ right" = "%@ rechts";
+"%lld songs, %@" = "%lld Songs, %@";
+"Balance" = "Balance";
+"Center" = "Mitte";
+"L" = "L";
+"R" = "R";
+"Nothing playing" = "Keine Wiedergabe";
+"Pauses and returns to the start" = "Pausiert und springt an den Anfang";
+"Resume" = "Fortsetzen";
+"Stop" = "Stopp";
+"Switches between elapsed and remaining time" = "Wechselt zwischen verstrichener und verbleibender Zeit";
+"Time elapsed" = "Verstrichene Zeit";
+"Time remaining" = "Verbleibende Zeit";
+"iAmp is a dark theme." = "iAmp ist ein dunkles Design.";
+
+/* iAmp classic windows */
+"Edit queue" = "Warteschlange bearbeiten";
+"Options" = "Optionen";
+"Oscilloscope" = "Oszilloskop";
+"Remove from queue" = "Aus Warteschlange entfernen";
+"Select" = "Auswählen";
+"Select current song" = "Aktuellen Titel auswählen";
+"Select none" = "Auswahl aufheben";
+"Song info" = "Titelinfo";
+"Song options" = "Titeloptionen";
+"Spectrum analyzer" = "Spektrumanalysator";
+"Visualizer" = "Visualisierung";
+"Volume" = "Lautstärke";
+"Equalizer window" = "Equalizer-Fenster";
+"Playlist window" = "Wiedergabelisten-Fenster";
+"Close equalizer window" = "Equalizer-Fenster schließen";
+"Close playlist window" = "Wiedergabelisten-Fenster schließen";
+"Close Now Playing" = "„Wiedergabe“ schließen";
