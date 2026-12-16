@@ -83,6 +83,46 @@ final class LibraryPresentationModelTests: XCTestCase {
         continuation.finish()
     }
 
+    func testCancelSearchDiscardsLateResultForShortenedQuery() async throws {
+        let session = makeSession()
+        let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()
+        let gate = CatalogPresentationTestGate()
+        let model = CatalogPresentationModel(api: CatalogServingStub(libraryOnly: false, gate: gate),
+                                             sessionUpdates: { updates })
+        model.start()
+        continuation.yield(session)
+        await waitUntil { model.policyState == .ready }
+        model.search("old")
+        await gate.waitUntilStarted()
+        XCTAssertTrue(model.hasActiveSearch(for: "old"))
+
+        model.cancelSearch()
+        await gate.release()
+        try await Task.sleep(for: .milliseconds(20))
+        XCTAssertEqual(model.searchQuery, "")
+        XCTAssertEqual(model.searchSongsState, .idle)
+        XCTAssertFalse(model.hasActiveSearch(for: "old"))
+        continuation.finish()
+    }
+
+    func testHasActiveSearchMatchesOnlyTheLoadedQuery() async throws {
+        let session = makeSession()
+        let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()
+        let model = CatalogPresentationModel(api: CatalogServingStub(libraryOnly: false), sessionUpdates: { updates })
+        model.start()
+        continuation.yield(session)
+        await waitUntil { model.policyState == .ready }
+        model.search("Roads")
+        await waitUntil {
+            if case .loaded = model.searchSongsState { return true }
+            return false
+        }
+        XCTAssertTrue(model.hasActiveSearch(for: " Roads "))
+        XCTAssertFalse(model.hasActiveSearch(for: "Road"))
+        XCTAssertFalse(model.hasActiveSearch(for: ""))
+        continuation.finish()
+    }
+
     func testLibraryOnlyPolicyKeepsLocalSearchAndDisablesExternalFinderDetails() async throws {
         let session = makeSession()
         let (updates, continuation) = AsyncStream<DeviceSession?>.makeStream()
@@ -1012,6 +1052,31 @@ final class LibraryPresentationModelTests: XCTestCase {
         XCTAssertEqual(model.actionStates[other.id.description], .queued(jobID: "j-b"))
         XCTAssertNil(model.actionStates[duplicate.id.description])
         XCTAssertEqual(model.actionState(for: duplicate), .queued(jobID: "j-a"))
+        continuation.finish()
+    }
+
+    func testBatchSendsTheRestWhenOneSongIsAlreadyQueued() async throws {
+        let (model, transport, continuation) = await makeRecordingModel(batchBody: #"{"job_ids":["j-b"],"count":1}"#)
+        let queued = try versionSong(id: "q1", title: "Airbag", artist: "Radiohead")
+        let missing = try versionSong(id: "q2", title: "Lucky", artist: "Radiohead")
+        await model.request(song: queued)
+        await model.requestBatch(songs: [queued, missing])
+
+        let batch = try XCTUnwrap(transport.posts.first { $0.path.hasSuffix("/api/download/batch") })
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: batch.body) as? [String: Any])
+        let sent = try XCTUnwrap(object["songs"] as? [[String: Any]])
+        XCTAssertEqual(sent.compactMap { $0["song_id"] as? String }, ["q2"])
+        XCTAssertEqual(model.actionStates[missing.id.description], .queued(jobID: "j-b"))
+        continuation.finish()
+    }
+
+    func testBatchWithFewerJobsThanSongsReportsUnknownOutcome() async throws {
+        let (model, _, continuation) = await makeRecordingModel(batchBody: #"{"job_ids":["j-a"],"count":1}"#)
+        let first = try versionSong(id: "f1", title: "Creep", artist: "Radiohead")
+        let second = try versionSong(id: "f2", title: "Nude", artist: "Radiohead")
+        await model.requestBatch(songs: [first, second])
+        XCTAssertEqual(model.actionStates[first.id.description], .outcomeUnknown)
+        XCTAssertEqual(model.actionStates[second.id.description], .outcomeUnknown)
         continuation.finish()
     }
 

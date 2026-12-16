@@ -87,15 +87,15 @@ struct LibraryListRow: View {
                     .lineLimit(1)
                 HStack(spacing: 5) {
                     if isPinned {
-                        Image(systemName: "pin.fill").font(.caption2).foregroundStyle(palette.accent)
+                        Image(systemName: "pin.fill").downtifyFont(.caption2).foregroundStyle(palette.accent)
                             .accessibilityLabel("Pinned")
                     }
                     if isOnDevice {
-                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                        Image(systemName: "arrow.down.circle.fill").downtifyFont(.caption).foregroundStyle(palette.accent)
                             .accessibilityLabel("On this device")
                     }
                     Text(entry.kindSubtitle)
-                        .font(.subheadline)
+                        .downtifyFont(.subheadline)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                         .lineLimit(1)
                 }
@@ -122,7 +122,7 @@ struct CatalogCoverImage: View {
     }
 
     var body: some View {
-        AsyncImage(url: url) { phase in
+        CachedAsyncImage(url: url) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {
@@ -156,7 +156,7 @@ struct RemoteArtworkCard: View {
                 .lineLimit(1)
             if !subtitle.isEmpty {
                 Text(subtitle)
-                    .font(.caption)
+                    .downtifyFont(.caption)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                     .lineLimit(2)
             }
@@ -204,7 +204,7 @@ struct ShelfCard: View {
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
             Text(entry.isArtist ? String(localized: "Artist") : (entry.artist.isEmpty ? entry.kindSubtitle : entry.artist))
-                .font(.caption)
+                .downtifyFont(.caption)
                 .foregroundStyle(DowntifyStyle.secondaryText)
                 .lineLimit(2)
         }

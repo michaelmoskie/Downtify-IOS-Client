@@ -5,6 +5,33 @@
 	};
 	objectVersion = 56;
 	objects = {
+		000000000000000000001A00 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAmpKit.swift; sourceTree = "<group>"; };
+		000000000000000000001A01 = { isa = PBXBuildFile; fileRef = 000000000000000000001A00; };
+		000000000000000000001A02 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAmpVisualizer.swift; sourceTree = "<group>"; };
+		000000000000000000001A03 = { isa = PBXBuildFile; fileRef = 000000000000000000001A02; };
+		000000000000000000001A10 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IAmpClassicWindows.swift; sourceTree = "<group>"; };
+		000000000000000000001A11 = { isa = PBXBuildFile; fileRef = 000000000000000000001A10; };
+		000000000000000000001A04 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackSpectrum.swift; sourceTree = "<group>"; };
+		000000000000000000001A05 = { isa = PBXBuildFile; fileRef = 000000000000000000001A04; };
+		000000000000000000001A07 = { isa = PBXFileReference; lastKnownFileType = file; path = PixelifySans.ttf; sourceTree = "<group>"; };
+		000000000000000000001A08 = { isa = PBXBuildFile; fileRef = 000000000000000000001A07; };
+		000000000000000000001A09 = { isa = PBXFileReference; lastKnownFileType = file; path = DSEG7Classic-Bold.ttf; sourceTree = "<group>"; };
+		000000000000000000001A0A = { isa = PBXBuildFile; fileRef = 000000000000000000001A09; };
+		000000000000000000001A0B = { isa = PBXFileReference; lastKnownFileType = text; path = PixelifySans-OFL.txt; sourceTree = "<group>"; };
+		000000000000000000001A0C = { isa = PBXBuildFile; fileRef = 000000000000000000001A0B; };
+		000000000000000000001A0D = { isa = PBXFileReference; lastKnownFileType = text; path = DSEG-OFL.txt; sourceTree = "<group>"; };
+		000000000000000000001A0E = { isa = PBXBuildFile; fileRef = 000000000000000000001A0D; };
+		000000000000000000001A06 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000001A07,
+				000000000000000000001A09,
+				000000000000000000001A0B,
+				000000000000000000001A0D,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		00000000000000000000F100 = { isa = PBXFileReference; lastKnownFileType = folder; path = themes; sourceTree = "<group>"; };
 		00000000000000000000F101 = { isa = PBXBuildFile; fileRef = 00000000000000000000F100; };
 		000000000000000000000A08 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingDetailViews.swift; sourceTree = "<group>"; };
@@ -78,6 +105,10 @@
 		000000000000000000000096 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogAPI.swift; sourceTree = "<group>"; };
 		000000000000000000000097 = { isa = PBXBuildFile; fileRef = 000000000000000000000096; };
 		000000000000000000000094 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		00000000000000000000E004 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadGrouping.swift; sourceTree = "<group>"; };
+		00000000000000000000E005 = { isa = PBXBuildFile; fileRef = 00000000000000000000E004; };
+		00000000000000000000E000 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSearchTrigger.swift; sourceTree = "<group>"; };
+		00000000000000000000E001 = { isa = PBXBuildFile; fileRef = 00000000000000000000E000; };
 		000000000000000000000204 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMembership.swift; sourceTree = "<group>"; };
 		000000000000000000000205 = { isa = PBXBuildFile; fileRef = 000000000000000000000204; };
 		000000000000000000000095 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
@@ -105,6 +136,12 @@
 		000000000000000000000302 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageInspectorTests.swift; sourceTree = "<group>"; };
 		00000000000000000000006A = { isa = PBXBuildFile; fileRef = 000000000000000000000069; };
 		000000000000000000000206 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryMembershipTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E00A = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkDiskCacheTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E00B = { isa = PBXBuildFile; fileRef = 00000000000000000000E00A; };
+		00000000000000000000E006 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadGroupingTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E007 = { isa = PBXBuildFile; fileRef = 00000000000000000000E006; };
+		00000000000000000000E002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSearchTriggerTests.swift; sourceTree = "<group>"; };
+		00000000000000000000E003 = { isa = PBXBuildFile; fileRef = 00000000000000000000E002; };
 		000000000000000000000207 = { isa = PBXBuildFile; fileRef = 000000000000000000000206; };
 		000000000000000000000202 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaActionTests.swift; sourceTree = "<group>"; };
 		000000000000000000000208 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogActionWiringTests.swift; sourceTree = "<group>"; };
@@ -124,6 +161,8 @@
 		000000000000000000000065 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineDownloadAPI.swift; sourceTree = "<group>"; };
 		000000000000000000000066 = { isa = PBXBuildFile; fileRef = 000000000000000000000065; };
 		000000000000000000000063 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineDownloads.swift; sourceTree = "<group>"; };
+		00000000000000000000E008 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkDiskCache.swift; sourceTree = "<group>"; };
+		00000000000000000000E009 = { isa = PBXBuildFile; fileRef = 00000000000000000000E008; };
 		000000000000000000000064 = { isa = PBXBuildFile; fileRef = 000000000000000000000063; };
 		000000000000000000000061 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackNormalization.swift; sourceTree = "<group>"; };
 		000000000000000000000062 = { isa = PBXBuildFile; fileRef = 000000000000000000000061; };
@@ -180,6 +219,7 @@
 		000000000000000000000051 = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000001A04,
 				000000000000000000000045,
 				000000000000000000000047,
 				000000000000000000000049,
@@ -458,6 +498,8 @@
 				000000000000000000000035,
 				00000000000000000000006D,
 				000000000000000000000094,
+				00000000000000000000E004,
+				00000000000000000000E000,
 				000000000000000000000204,
 							00000000000000000000F001,
 							00000000000000000000F003,
@@ -469,6 +511,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000063,
+				00000000000000000000E008,
 				000000000000000000000039,
 				00000000000000000000003B,
 				00000000000000000000003F,
@@ -508,6 +551,9 @@
 		00000000000000000000000C = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000001A00,
+				000000000000000000001A02,
+				000000000000000000001A10,
 				000000000000000000000A08,
 				000000000000000000000005,
 				0000000000000000000000A2,
@@ -557,6 +603,7 @@
 		00000000000000000000000F = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000001A06,
 				000000000000000000000092,
 				000000000000000000000043,
 				000000000000000000000044,
@@ -578,6 +625,9 @@
 				00000000000000000000F202,
 				000000000000000000000069,
 				000000000000000000000206,
+				00000000000000000000E00A,
+				00000000000000000000E006,
+				00000000000000000000E002,
 				000000000000000000000202,
 				000000000000000000000208,
 				000000000000000000000400,
@@ -643,6 +693,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000001A01,
+				000000000000000000001A03,
+				000000000000000000001A11,
+				000000000000000000001A05,
+				00000000000000000000E009,
+				00000000000000000000E005,
+				00000000000000000000E001,
 				000000000000000000000A09,
 				000000000000000000000A05,
 				000000000000000000000A0B,
@@ -722,6 +779,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000001A08,
+				000000000000000000001A0A,
+				000000000000000000001A0C,
+				000000000000000000001A0E,
 				00000000000000000000F101,
 				000000000000000000000091,
 				000000000000000000000093,
@@ -762,6 +823,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				00000000000000000000E00B,
+				00000000000000000000E007,
+				00000000000000000000E003,
 				000000000000000000000A07,
 				000000000000000000000A0D,
 				000000000000000000000A03,
@@ -884,7 +948,7 @@
 				DEVELOPMENT_TEAM = 54XLEESNGA;
 				PRODUCT_BUNDLE_IDENTIFIER = app.downtify.ios;
 				MARKETING_VERSION = 0.1.2;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				CODE_SIGN_STYLE = Automatic;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 			};
@@ -902,7 +966,7 @@
 				DEVELOPMENT_TEAM = 54XLEESNGA;
 				PRODUCT_BUNDLE_IDENTIFIER = app.downtify.ios;
 				MARKETING_VERSION = 0.1.2;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 22;
 				CODE_SIGN_STYLE = Automatic;
 			};
 			name = Release;

@@ -199,11 +199,82 @@ final class DebugHarnessTests: XCTestCase {
     func testBundledThemesCarryTheirOwnColors() throws {
         let redesign = try DowntifyTheme.bundled("redesign")
         // avatarBackground is left out on purpose: Redesign gives each name its own pastel color.
-        XCTAssertEqual(Set(redesign.colors.map { Array($0.keys) } ?? []), DowntifyTheme.colorTokens.subtracting(["avatarBackground"]),
-                       "redesign.json sets every named color, so none of its look lives in Swift")
+        XCTAssertEqual(Set(redesign.colors.map { Array($0.keys) } ?? []), DowntifyTheme.colorTokens.subtracting(["avatarBackground"]).subtracting(DowntifyTheme.iAmpColorTokens),
+                       "redesign.json sets every named color outside iAmp, so none of its look lives in Swift")
         XCTAssertEqual(redesign.browseColors?.count, 8)
         let original = try DowntifyTheme.bundled("original")
         XCTAssertEqual(original.browseColors?["For You"], "203562")
+    }
+
+    func testBundledIAmpThemeUsesIAmpEverywhere() throws {
+        let data = try Data(contentsOf: XCTUnwrap(Bundle.main.url(forResource: "iamp", withExtension: "json", subdirectory: "themes")))
+        let iamp: DowntifyTheme
+        do { iamp = try JSONDecoder().decode(DowntifyTheme.self, from: data) } catch {
+            return XCTFail("iamp.json does not decode: \(error)")
+        }
+        XCTAssertNoThrow(try iamp.validate())
+        XCTAssertEqual(iamp.name, "iAmp")
+        XCTAssertEqual(Set(iamp.componentStyles?.values.map { $0 } ?? []), ["iamp"])
+        XCTAssertEqual(iamp.componentStyles?.count, 11)
+        XCTAssertTrue(DowntifyTheme.iAmpColorTokens.isSubset(of: Set(iamp.colors?.keys.map { $0 } ?? [])))
+        XCTAssertEqual(iamp.accentLight, iamp.accentDark, "iAmp is dark only")
+        XCTAssertEqual(iamp.backgroundLight, iamp.backgroundDark, "iAmp is dark only")
+        let palette = DowntifyPalette(theme: iamp)
+        XCTAssertTrue(palette.isIAmp)
+        XCTAssertEqual(palette.style("player"), .iamp)
+        XCTAssertFalse(palette.redesign("player"))
+        XCTAssertTrue(palette.iAmp("queue"))
+    }
+
+    func testBundledIAmpFontsAreRegistered() {
+        let families = UIFont.familyNames.filter { $0.localizedCaseInsensitiveContains("pixel") || $0.localizedCaseInsensitiveContains("dseg") }
+        let names = families.flatMap { UIFont.fontNames(forFamilyName: $0) }
+        XCTAssertNotNil(UIFont(name: IAmpFont.textFamily, size: 12), "families: \(families) names: \(names)")
+        XCTAssertNotNil(UIFont(name: IAmpFont.digitFamily, size: 12), "families: \(families) names: \(names)")
+    }
+
+    @MainActor
+    func testIAmpTextFontRendersDifferentlyFromSystemFont() {
+        func render(_ font: Font) -> Data? {
+            let renderer = ImageRenderer(content: Text(verbatim: "Hello iAmp 123").font(font).foregroundStyle(.black).padding(4).background(.white))
+            renderer.scale = 1
+            return renderer.uiImage?.pngData()
+        }
+        let custom = render(IAmpFont.text(.body, size: 16))
+        let system = render(.system(size: 16))
+        XCTAssertNotNil(custom)
+        XCTAssertNotEqual(custom, system, "Pixelify Sans should not render like the system font")
+        XCTAssertNotEqual(render(IAmpFont.digits(size: 16)), system)
+    }
+
+    func testComponentStylesAcceptIAmpAndMixedValues() throws {
+        var mixed = try DowntifyTheme.bundled("original")
+        mixed.componentStyles = ["player": "iamp", "library": "redesign", "home": "standard"]
+        let decoded = try DowntifyTheme.decode(JSONEncoder().encode(mixed))
+        let palette = DowntifyPalette(theme: decoded)
+        XCTAssertEqual(palette.style("player"), .iamp)
+        XCTAssertEqual(palette.style("library"), .redesign)
+        XCTAssertEqual(palette.style("home"), .standard)
+        XCTAssertEqual(palette.style("search"), .standard)
+        XCTAssertTrue(palette.isIAmp)
+        XCTAssertFalse(DowntifyPalette(theme: try DowntifyTheme.bundled("redesign")).isIAmp)
+
+        var bad = mixed
+        bad.componentStyles = ["player": "iamp2"]
+        XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
+        bad = mixed
+        bad.colors = ["iampNotAToken": "000000"]
+        XCTAssertThrowsError(try DowntifyTheme.decode(JSONEncoder().encode(bad)))
+    }
+
+    func testOutdatedSavedIAmpUpgradesButEditedCopyStays() throws {
+        let current = try DowntifyTheme.bundled("iamp")
+        var outdated = current
+        outdated.colors?.removeValue(forKey: "iampSpectrumPeak")
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(outdated), current)
+        var edited = current
+        edited.colors?["iampDisplayText"] = "FF00FF"
+        XCTAssertEqual(DowntifyTheme.upgradingBundledCopy(edited), edited)
     }
 
     func testEqualizerThemeColorsAreOptionalPairsWithPaletteFallbacks() throws {

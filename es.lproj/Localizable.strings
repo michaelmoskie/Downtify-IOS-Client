@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Canciones, artistas y álbumes";
 "Songs, albums, artists" = "Canciones, álbumes y artistas";
 "Search songs, albums, and artists" = "Buscar canciones, álbumes y artistas";
-"Search your music" = "Buscar tu música";
-"Search saved music and available catalog results." = "Busca música guardada y resultados disponibles del catálogo.";
 "In your library" = "En tu biblioteca";
 "Library albums" = "Álbumes de la biblioteca";
 "Library artists" = "Artistas de la biblioteca";
@@ -390,7 +388,6 @@
 "No songs found." = "No se encontraron canciones.";
 "Queued" = "En cola";
 "Search Deezer's catalog for songs, albums, and artists." = "Busca canciones, álbumes y artistas en el catálogo de Deezer.";
-"Search category" = "Categoría de búsqueda";
 "Searching catalog…" = "Buscando en el catálogo…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Las canciones aparecen en tu biblioteca después de que el servidor las añada y se sincronice la biblioteca.";
 "This feature is unavailable on this server." = "Esta función no está disponible en este servidor.";
@@ -769,18 +766,60 @@
 "Manage downloads" = "Gestionar descargas";
 "Nothing downloaded yet" = "Aún no hay descargas";
 "Use the download button on an album or playlist to listen offline." = "Usa el botón de descarga de un álbum o una lista para escuchar sin conexión.";
-"Swipe the mini player left or right to change songs" = "Desliza el minirreproductor a la izquierda o derecha para cambiar de canción";
-"Artwork tints now follow the cover's main color" = "Los tonos ahora siguen el color principal de la carátula";
-"A Similar search can now be started from the keyboard" = "La búsqueda de similares ahora se puede iniciar desde el teclado";
-"Redesign theme: a new teal color replaces the green" = "Tema Redesign: un nuevo verde azulado sustituye al verde";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Tema Redesign: la búsqueda muestra carátulas, canciones recomendadas y estantes de sugerencias";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Tema Redesign: el minirreproductor toma el color de la carátula y tiene un botón de me gusta";
-"Redesign theme: album, playlist and artist pages have new headers" = "Tema Redesign: las páginas de álbum, lista y artista tienen cabeceras nuevas";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Tema Redesign: Descargas tiene un nuevo aspecto y tu biblioteca puede mostrar solo la música descargada";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Tema Redesign: el inicio de sesión tiene dos pasos y Ajustes muestra tu cuenta";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Tema Redesign: Descargas está en Inicio y las páginas del menú se abren en la pestaña actual";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Corregido: al abrir Podcasts, la app podía cerrarse en iPad o quedarse comprobando la conexión";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Corregido: Reproducir podía no hacer nada después de que otra app o una llamada interrumpiera la reproducción";
-"Fixed: loading indicators in Search are centered" = "Corregido: los indicadores de carga de la búsqueda están centrados";
-"Fixed: the lyrics timing value no longer wraps" = "Corregido: el valor de sincronización de la letra ya no salta de línea";
 "Contributors" = "Colaboradores";
+"Keep typing or press Search to search the catalog." = "Sigue escribiendo o pulsa Buscar para buscar en el catálogo.";
+"Organize downloads" = "Organizar descargas";
+"Unknown album" = "Álbum desconocido";
+"Playlists appear here after your library syncs." = "Las listas de reproducción aparecen aquí cuando se sincroniza tu biblioteca.";
+"None of your playlists have songs on this device." = "Ninguna de tus listas de reproducción tiene canciones en este dispositivo.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Cada canción se guarda una sola vez en este dispositivo. Quitarla la quita de todos los artistas, álbumes y listas de reproducción de aquí.";
+"Back to %@" = "Volver a %@";
+"No songs from here are on this device anymore." = "Ya no hay canciones de aquí en este dispositivo.";
+"Rest of this album" = "Resto de este álbum";
+"Play Full Album" = "Reproducir álbum completo";
+"Add Missing" = "Añadir las que faltan";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ a la izquierda";
+"%@ right" = "%@ a la derecha";
+"%lld songs, %@" = "%lld canciones, %@";
+"Balance" = "Balance";
+"Center" = "Centro";
+"L" = "I";
+"R" = "D";
+"Nothing playing" = "No se está reproduciendo nada";
+"Pauses and returns to the start" = "Pausa y vuelve al inicio";
+"Resume" = "Reanudar";
+"Stop" = "Detener";
+"Switches between elapsed and remaining time" = "Alterna entre el tiempo transcurrido y el restante";
+"Time elapsed" = "Tiempo transcurrido";
+"Time remaining" = "Tiempo restante";
+"iAmp is a dark theme." = "iAmp es un tema oscuro.";
+
+/* iAmp classic windows */
+"Edit queue" = "Editar cola";
+"Options" = "Opciones";
+"Oscilloscope" = "Osciloscopio";
+"Remove from queue" = "Quitar de la cola";
+"Select" = "Seleccionar";
+"Select current song" = "Seleccionar la canción actual";
+"Select none" = "No seleccionar nada";
+"Song info" = "Información de la canción";
+"Song options" = "Opciones de la canción";
+"Spectrum analyzer" = "Analizador de espectro";
+"Visualizer" = "Visualizador";
+"Volume" = "Volumen";
+"Equalizer window" = "Ventana del ecualizador";
+"Playlist window" = "Ventana de la lista";
+"Close equalizer window" = "Cerrar la ventana del ecualizador";
+"Close playlist window" = "Cerrar la ventana de la lista";
+"Close Now Playing" = "Cerrar En reproducción";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Nuevo tema iAmp: el aspecto clásico de un reproductor de escritorio con reloj LED, analizador de espectro en vivo, ventana del ecualizador y ventana de la lista";
+"Balance: shift playback left or right in Settings → Playback" = "Balance: desplaza la reproducción a la izquierda o a la derecha en Ajustes → Reproducción";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "La búsqueda se ve igual en todos los temas, con mosaicos para explorar, sugerencias y portadas";
+"Catalog search starts when you press Search or type more than three letters" = "La búsqueda en el catálogo empieza al pulsar Buscar o al escribir más de tres letras";
+"On This Device can be browsed by artist, album and playlist" = "«En este dispositivo» se puede explorar por artista, álbum y lista";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Los álbumes de la biblioteca muestran el resto del álbum, con Reproducir álbum completo y Añadir los que faltan";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "Las portadas que ya viste se guardan y vuelven a aparecer sin conexión y después de reiniciar";

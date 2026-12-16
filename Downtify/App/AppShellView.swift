@@ -130,7 +130,7 @@ private struct PlaybackItemArtwork: View {
             TrackArtwork(track: track, size: size)
         } else if let url = item?.catalogSong?.coverURL.flatMap(URL.init(string:)),
                   url.scheme?.lowercased() == "https" {
-            AsyncImage(url: url) { image in
+            CachedAsyncImage(url: url) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 ArtworkPlaceholder(size: size)
@@ -145,6 +145,7 @@ private struct PlaybackItemArtwork: View {
 
 struct TrackRow: View {
     @Environment(\.downtifyPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let track: LibraryTrack
     var isCurrent = false
     var isPlaying = false
@@ -153,6 +154,33 @@ struct TrackRow: View {
     var isOnDevice = false
 
     var body: some View {
+        if palette.isIAmp && IAmpLayout.usesChrome(dynamicTypeSize) { iAmpLine } else { standardRow }
+    }
+
+    /// Playlist-editor line: artist – title and length; the current song in white.
+    private var iAmpLine: some View {
+        HStack(spacing: 8) {
+            if showsArtwork { TrackArtwork(track: track, size: 32).accessibilityHidden(true) }
+            if isCurrent { NowPlayingBadge(isPlaying: isPlaying) }
+            Text(verbatim: "\(track.displayArtist) – \(track.displayTitle)")
+                .foregroundStyle(isCurrent ? palette.iAmpPlaylistCurrent : palette.iAmpPlaylistText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if isOnDevice {
+                Image(systemName: "arrow.down.circle.fill").downtifyFont(.caption2).foregroundStyle(palette.iAmpPlaylistText)
+                    .accessibilityLabel("On this device")
+            }
+            Text(durationText(track.duration))
+                .foregroundStyle(isCurrent ? palette.iAmpPlaylistCurrent : palette.iAmpPlaylistText)
+                .accessibilityHidden(true)
+        }
+        .font(IAmpFont.text(.subheadline))
+        .padding(.horizontal, 8)
+        .frame(minHeight: DowntifyStyle.minimumControlSize)
+        .contentShape(Rectangle())
+    }
+
+    private var standardRow: some View {
         DowntifyMediaRow(title: track.displayTitle, subtitle: track.displayArtist,
                          detail: track.album.isEmpty ? nil : track.album,
                          isCurrent: isCurrent, isPlaying: isPlaying) {
@@ -160,11 +188,11 @@ struct TrackRow: View {
         } accessory: {
             HStack(spacing: 6) {
                 if isOnDevice {
-                    Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                    Image(systemName: "arrow.down.circle.fill").downtifyFont(.caption).foregroundStyle(palette.accent)
                         .accessibilityLabel("On this device")
                 }
                 Text(durationText(track.duration))
-                    .font(.caption.monospacedDigit())
+                    .downtifyFont(.caption, monospacedDigit: true)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                     .accessibilityHidden(true)
             }
@@ -278,7 +306,70 @@ private struct MiniPlayerView: View {
     }
 
     var body: some View {
-        if palette.redesign("player") { redesignBody } else { standardBody }
+        if palette.iAmp("player") && IAmpLayout.usesChrome(dynamicTypeSize) {
+            iAmpBody
+        } else if palette.redesign("player") { redesignBody } else { standardBody }
+    }
+
+    /// iAmp strip: LCD with LED time and scrolling title (swipe to skip), then beveled transport buttons.
+    private var iAmpBody: some View {
+        HStack(spacing: 6) {
+            Button(action: open) {
+                IAmpDisplay(padding: 4) {
+                    HStack(spacing: 6) {
+                        IAmpTimeDisplay(position: playback.position, duration: playback.duration, size: 14)
+                            .allowsHitTesting(false)
+                        IAmpMarquee(text: iAmpMarqueeText, font: IAmpFont.text(.subheadline))
+                            .offset(x: dragOffset)
+                    }
+                }
+                .clipped()
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { infoWidth = proxy.size.width }
+                            .onChange(of: proxy.size.width) { _, width in infoWidth = width }
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .highPriorityGesture(swipeGesture)
+            .sensoryFeedback(.selection, trigger: skips)
+            .accessibilityLabel(nowPlayingLabel)
+            .accessibilityHint("Open Now Playing")
+            .accessibilityAction(named: Text("Next track")) { playback.skipNext() }
+            .accessibilityAction(named: Text("Previous track")) { playback.goToPreviousSong() }
+            HStack(spacing: 2) {
+                if playback.podcast == nil {
+                    Button { playback.goToPreviousSong() } label: { Image(systemName: "backward.end.fill") }
+                        .accessibilityLabel("Previous track")
+                }
+                if case .failed = playback.phase {
+                    Button { playback.play() } label: { Image(systemName: "arrow.clockwise") }
+                        .accessibilityLabel("Retry playback")
+                } else {
+                    Button { playback.togglePlayback() } label: { Image(systemName: isActive ? "pause.fill" : "play.fill") }
+                        .accessibilityLabel(isActive ? String(localized: "Pause") : String(localized: "Play"))
+                        .accessibilityIdentifier("player.playPause")
+                }
+                if playback.podcast == nil {
+                    Button { playback.skipNext() } label: { Image(systemName: "forward.end.fill") }
+                        .accessibilityLabel("Next track")
+                        .disabled(playback.queue.next(automatic: false) == nil)
+                }
+            }
+            .font(.system(size: 11, weight: .bold))
+            .buttonStyle(IAmpButtonStyle())
+        }
+        .padding(4)
+        .iAmpBevel(palette)
+    }
+
+    private var iAmpMarqueeText: String {
+        if let podcast = playback.podcast { return "\(podcast.show.name) – \(podcast.episode.title)" }
+        guard let item else { return "" }
+        return "\(item.displayArtist) – \(item.displayTitle)"
     }
 
     /// Floating card in the cover's color: swipeable song info, a heart and play/pause, and a thin progress line.
@@ -334,7 +425,7 @@ private struct MiniPlayerView: View {
                 } else {
                     Button { playback.togglePlayback() } label: {
                         Image(systemName: isActive ? "pause.fill" : "play.fill")
-                            .font(.title3)
+                            .downtifyFont(.title3)
                             .downtifyControlTarget()
                     }
                     .accessibilityLabel(isActive ? String(localized: "Pause") : String(localized: "Play"))
@@ -394,7 +485,7 @@ private struct MiniPlayerView: View {
                 Text(verbatim: title)
                     .font(.subheadline.weight(.semibold))
                 Text(verbatim: subtitle)
-                    .font(.footnote)
+                    .downtifyFont(.footnote)
                     .foregroundStyle(DowntifyStyle.secondaryText)
             }
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -480,7 +571,7 @@ private struct MiniPlayerView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: palette.theme?.playerStyle == "compact" ? 8 : 16))
+        .downtifySurface(palette, palette.surface, radius: palette.theme?.playerStyle == "compact" ? 8 : 16)
         .overlay(alignment: .bottom) {
             if let duration = playback.duration, duration.isFinite, duration > 0 {
                 ProgressView(value: min(playback.position, duration), total: duration)
@@ -601,6 +692,13 @@ private struct NowPlayingView: View {
 
     private var item: PlaybackItem? { playback.queue.current?.item }
     private var track: LibraryTrack? { item?.libraryTrack }
+    /// iAmp main-window layout; accessibility text sizes use the standard layout in iAmp colors.
+    private var iAmpChrome: Bool { palette.iAmp("player") && IAmpLayout.usesChrome(dynamicTypeSize) }
+    @State private var iAmpScrub: Double?
+    @AppStorage("iamp.window.equalizer") private var iAmpShowsEqualizer = true
+    @AppStorage("iamp.window.playlist") private var iAmpShowsPlaylist = true
+    @AppStorage("iamp.visualizer.mode") private var iAmpVisualizerMode = IAmpVisualizer.Mode.spectrum
+    @State private var iAmpSelectedEntry: UUID?
     /// The library track behind the current item, including catalog songs already in the library.
     private var actionTrack: LibraryTrack? {
         if let track { return track }
@@ -622,6 +720,18 @@ private struct NowPlayingView: View {
                     : AnyLayout(VStackLayout(spacing: DowntifyStyle.Space.large))
                 VStack(spacing: DowntifyStyle.Space.regular) {
                 layout {
+                    if iAmpChrome {
+                        // Main, equalizer and playlist windows stacked, as the classic player opens.
+                        VStack(spacing: 0) {
+                            iAmpMainWindow
+                            if iAmpShowsEqualizer {
+                                IAmpEqualizerWindow(playback: playback) { iAmpShowsEqualizer = false }
+                            }
+                            if iAmpShowsPlaylist, playback.podcast == nil { iAmpPlaylistWindow }
+                            if playback.podcast != nil { podcastOrActions.padding(.top, DowntifyStyle.Space.regular) }
+                        }
+                        .frame(maxWidth: 660)
+                    } else {
                     Group {
                         if let podcast = playback.podcast {
                             PodcastArtwork(show: podcast.show, size: imageSize)
@@ -636,7 +746,7 @@ private struct NowPlayingView: View {
                     VStack(alignment: palette.redesign("player") ? .leading : .center, spacing: DowntifyStyle.Space.regular) {
                         trackMetadata
                         phaseDescription
-                            .font(.subheadline)
+                            .downtifyFont(.subheadline)
                             .foregroundStyle(DowntifyStyle.secondaryText)
                             .multilineTextAlignment(.center)
                         timeline
@@ -646,7 +756,7 @@ private struct NowPlayingView: View {
                         } else {
                             if playback.podcastProgressSaveFailed {
                                 Text("Could not save playback progress to the server.")
-                                    .font(.footnote)
+                                    .downtifyFont(.footnote)
                                     .foregroundStyle(DowntifyStyle.error)
                             }
                             if item != nil {
@@ -655,11 +765,14 @@ private struct NowPlayingView: View {
                         }
                     }
                     .frame(maxWidth: 400)
+                    }
                 }
                 if playback.podcast == nil {
                     VStack(spacing: DowntifyStyle.Space.regular) {
-                        queueControls
-                        upNextCard
+                        if !iAmpChrome {
+                            queueControls
+                            upNextCard
+                        }
                         if track != nil { lyricsSection }
                     }
                     .frame(maxWidth: 600)
@@ -759,11 +872,11 @@ private struct NowPlayingView: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                     .accessibilityAddTraits(.isHeader)
                 Text(playback.podcast?.show.name ?? item?.displayArtist ?? String(localized: "Unknown artist"))
-                    .font(.title3)
+                    .downtifyFont(.title3)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                 if let album = playback.podcast?.show.author, !album.isEmpty {
                     Text(album)
-                        .font(.subheadline)
+                        .downtifyFont(.subheadline)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                 }
             }
@@ -793,7 +906,7 @@ private struct NowPlayingView: View {
             .accessibilityIdentifier("player.title")
             Button { openArtist(item) } label: {
                 Text(item.displayArtist)
-                    .font(.title3)
+                    .downtifyFont(.title3)
                     .foregroundStyle(palette.redesign("player") ? DowntifyStyle.secondaryText : (hasArtist ? palette.accent : DowntifyStyle.secondaryText))
             }
             .disabled(!hasArtist)
@@ -803,7 +916,7 @@ private struct NowPlayingView: View {
             if hasAlbum {
                 Button { openAlbum(item) } label: {
                     Text(item.album)
-                        .font(.subheadline)
+                        .downtifyFont(.subheadline)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                         .underline()
                 }
@@ -837,12 +950,12 @@ private struct NowPlayingView: View {
             if palette.redesign("player") { Spacer(minLength: 0) }
             if playback.podcast != nil {
                 Button { playback.seek(to: playback.position - 15) } label: {
-                    Image(systemName: "gobackward.15").font(.title2).downtifyControlTarget()
+                    Image(systemName: "gobackward.15").downtifyFont(.title2).downtifyControlTarget()
                 }
                 .accessibilityLabel("Back 15 seconds")
             } else {
                 Button { playback.skipPrevious() } label: {
-                    Image(systemName: "backward.end.fill").font(.title2)
+                    Image(systemName: "backward.end.fill").downtifyFont(.title2)
                         .downtifyControlTarget()
                 }
                 .accessibilityLabel("Previous track")
@@ -872,12 +985,12 @@ private struct NowPlayingView: View {
             }
             if playback.podcast != nil {
                 Button { playback.seek(to: playback.position + 30) } label: {
-                    Image(systemName: "goforward.30").font(.title2).downtifyControlTarget()
+                    Image(systemName: "goforward.30").downtifyFont(.title2).downtifyControlTarget()
                 }
                 .accessibilityLabel("Forward 30 seconds")
             } else {
                 Button { playback.skipNext() } label: {
-                    Image(systemName: "forward.end.fill").font(.title2)
+                    Image(systemName: "forward.end.fill").downtifyFont(.title2)
                         .downtifyControlTarget()
                 }
                 .accessibilityLabel("Next track")
@@ -888,6 +1001,390 @@ private struct NowPlayingView: View {
         }
         .frame(maxWidth: .infinity)
         .buttonStyle(.borderless)
+    }
+
+    // MARK: iAmp main window
+
+    /// Stream quality on the LCD: bitrate and codec for a transcoded stream, "ORIGINAL" otherwise.
+    static func iAmpQualityText(_ quality: PlaybackQuality) -> String {
+        switch quality {
+        case .original: String(localized: "Original").uppercased()
+        case let .transcoded(codec, bitrate): "\(bitrate) KBPS \(codec.rawValue.uppercased())"
+        }
+    }
+
+    @ViewBuilder
+    private var podcastOrActions: some View {
+        if playback.podcast == nil {
+            actionRow
+        } else {
+            if playback.podcastProgressSaveFailed {
+                Text("Could not save playback progress to the server.")
+                    .downtifyFont(.footnote)
+                    .foregroundStyle(DowntifyStyle.error)
+            }
+            if item != nil {
+                Button("Back to music", systemImage: "music.note") { playback.returnToMusic() }
+                    .buttonStyle(IAmpButtonStyle())
+            }
+        }
+    }
+
+    private var iAmpMarqueeText: String {
+        if let podcast = playback.podcast { return "\(podcast.show.name) – \(podcast.episode.title)" }
+        guard let item else { return String(localized: "Nothing playing") }
+        var text = "\(item.displayArtist) – \(item.displayTitle)"
+        if let duration = playback.duration, duration.isFinite, duration > 0 { text += " (\(durationText(duration)))" }
+        return text
+    }
+
+    private var iAmpPlayState: IAmpSkinPlayState.State {
+        if activelyPlaying { return .playing }
+        return (iAmpScrub ?? playback.position) > 0.5 ? .paused : .stopped
+    }
+
+    /// Bitrate in kbps for the LCD: the transcode's, else the file's.
+    private var iAmpKbps: String {
+        if case let .transcoded(_, bitrate)? = playback.streamQuality { return "\(bitrate)" }
+        guard let bitrate = track?.bitrate, bitrate > 0 else { return "" }
+        return "\(bitrate >= 10_000 ? bitrate / 1000 : bitrate)"
+    }
+
+    private var iAmpKhz: String {
+        guard let rate = track?.sampleRate, rate > 0 else { return "" }
+        return "\(rate >= 1000 ? rate / 1000 : rate)"
+    }
+
+    /// The classic main window, laid out on the 275 × 116 skin grid: title bar; option letters; LCD with
+    /// play state, time and visualizer; scrolling title, kbps, kHz and mono/stereo; volume and balance;
+    /// EQ and PL window switches; position bar; transport and eject; shuffle and repeat.
+    private var iAmpMainWindow: some View {
+        IAmpSkinCanvas { k in
+            IAmpSkinFace().skinFrame(k, 0, 0, 275, 116)
+            IAmpSkinTitleBar(scale: k, caption: "iAMP", closeLabel: "Close Now Playing", close: close)
+                .skinFrame(k, 0, 0, 275, 14)
+            iAmpClutterBar(k).skinFrame(k, 10, 22, 8, 43)
+
+            IAmpSkinLCD().skinFrame(k, 24, 22, 78, 40)
+            IAmpSkinPlayState(state: iAmpPlayState).skinFrame(k, 27, 27, 8, 8)
+            IAmpTimeDisplay(position: iAmpScrub ?? playback.position, duration: playback.duration, size: k(13))
+                .skinFrame(k, 36, 24, 64, 17)
+            IAmpVisualizer().skinFrame(k, 24, 43, 76, 16)
+
+            IAmpSkinLCD().skinFrame(k, 109, 23, 157, 13)
+            IAmpMarquee(text: iAmpMarqueeText, font: IAmpFont.text(.caption2, size: k(7.5)))
+                .skinFrame(k, 112, 25, 151, 9)
+            IAmpSkinLCD().skinFrame(k, 109, 40, 20, 11)
+            IAmpSkinText(scale: k, text: iAmpKbps).skinFrame(k, 110, 41, 18, 9)
+            iAmpFaceLabel(k, "kbps").skinFrame(k, 131, 41, 20, 9)
+            IAmpSkinLCD().skinFrame(k, 154, 40, 15, 11)
+            IAmpSkinText(scale: k, text: iAmpKhz).skinFrame(k, 155, 41, 13, 9)
+            iAmpFaceLabel(k, "khz").skinFrame(k, 171, 41, 16, 9)
+            IAmpSkinText(scale: k, text: "mono", lit: track?.channels == 1).skinFrame(k, 212, 41, 26, 9)
+                .accessibilityHidden(true)
+            IAmpSkinText(scale: k, text: "stereo", lit: (track?.channels ?? 0) >= 2).skinFrame(k, 239, 41, 28, 9)
+                .accessibilityHidden(true)
+
+            IAmpSystemVolume(skinThumb: CGSize(width: k(14), height: k(11)), skinGroove: k(8))
+                .accessibilityLabel("Volume")
+                .skinFrame(k, 107, 57, 68, 13)
+            IAmpSlider(value: Binding(get: { playback.balance }, set: { playback.setBalance($0) }),
+                       range: -1...1, label: "Balance",
+                       valueText: PlaybackBalance.spokenDescription, resetValue: 0,
+                       thumbLength: k(14), thumbThickness: k(11), grooveThickness: k(8), enforcesMinimumSize: false,
+                       // Green at center, red at either side, as on the classic player.
+                       barColor: { palette.iAmpLevelColor(abs($0)) })
+                .skinFrame(k, 177, 57, 38, 13)
+            IAmpSkinToggle(scale: k, caption: "EQ", label: "Equalizer window", isOn: iAmpShowsEqualizer) {
+                iAmpShowsEqualizer.toggle()
+            }
+            .skinFrame(k, 219, 58, 23, 12)
+            IAmpSkinToggle(scale: k, caption: "PL", label: "Playlist window", isOn: iAmpShowsPlaylist) {
+                iAmpShowsPlaylist.toggle()
+            }
+            .skinFrame(k, 242, 58, 23, 12)
+
+            iAmpPosition(k).skinFrame(k, 16, 72, 248, 10)
+            iAmpTransport(k)
+            if playback.podcast == nil {
+                IAmpSkinToggle(scale: k, caption: "SHUFFLE", label: "Shuffle", isOn: playback.queue.shuffledIDs != nil) {
+                    playback.setShuffle(playback.queue.shuffledIDs == nil)
+                }
+                .skinFrame(k, 164, 89, 46, 15)
+                IAmpSkinToggle(scale: k, caption: playback.queue.repeatMode == .one ? "REP1" : "REP", label: "Repeat",
+                               isOn: playback.queue.repeatMode != .off) {
+                    playback.setRepeat(nextRepeatMode)
+                }
+                .accessibilityValue(Text(repeatDescription))
+                .accessibilityHint("Changes repeat mode")
+                .skinFrame(k, 211, 89, 28, 15)
+            }
+            IAmpBolt()
+                .fill(LinearGradient(colors: [palette.iAmpSpectrumMid, palette.iAmpSpectrumLow],
+                                     startPoint: .top, endPoint: .bottom))
+                .accessibilityHidden(true)
+                .skinFrame(k, 252, 90, 12, 16)
+        }
+    }
+
+    private func iAmpFaceLabel(_ k: IAmpSkinScale, _ text: String) -> some View {
+        Text(verbatim: text)
+            .font(IAmpFont.text(.caption2, size: k(6)))
+            .foregroundStyle(palette.iAmpTitleBarText)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+    }
+
+    /// The column of option letters left of the display: O (song options), A, I (song info), D, V (visualizer).
+    /// A and D are drawn for the look only and do nothing.
+    private func iAmpClutterBar(_ k: IAmpSkinScale) -> some View {
+        VStack(spacing: 0) {
+            Menu { iAmpOptionsMenu } label: { iAmpClutterLetter(k, "O") }
+                .accessibilityLabel("Song options")
+            iAmpClutterLetter(k, "A").opacity(0.5).accessibilityHidden(true)
+            Menu { iAmpInfoMenu } label: { iAmpClutterLetter(k, "I") }
+                .accessibilityLabel("Song info")
+                .disabled(item == nil)
+            iAmpClutterLetter(k, "D").opacity(0.5).accessibilityHidden(true)
+            Button { iAmpVisualizerMode = iAmpVisualizerMode.next } label: { iAmpClutterLetter(k, "V") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Visualizer")
+                .accessibilityValue(Text(iAmpVisualizerMode.spokenName))
+        }
+        .background(palette.iAmpFaceShadow.opacity(0.6))
+    }
+
+    private func iAmpClutterLetter(_ k: IAmpSkinScale, _ letter: String) -> some View {
+        Text(verbatim: letter)
+            .font(IAmpFont.text(.caption2, size: k(6)))
+            .foregroundStyle(palette.iAmpTitleBarText)
+            .frame(width: k(8), height: k(8.6))
+            .contentShape(Rectangle())
+    }
+
+    /// Everything the standard player's action row offers.
+    @ViewBuilder
+    private var iAmpOptionsMenu: some View {
+        if playback.podcast == nil {
+            let like = likePresentation
+            Button(like.title, systemImage: like.systemImage) {
+                guard let actionTrack else { return }
+                Task { await collections.toggleLike(actionTrack) }
+            }
+            .disabled(!like.isEnabled)
+            Button("Add to Playlist", systemImage: "text.badge.plus") { showingPlaylistPicker = true }
+                .disabled(!playlistPresentation.isEnabled)
+            if let libraryAction = libraryPresentation, let song = item?.catalogSong {
+                Button(libraryAction.title, systemImage: libraryAction.systemImage ?? "hourglass") {
+                    Task { await serverDownloads.request(song: song) }
+                }
+                .disabled(!libraryAction.isEnabled)
+            }
+            if let actionTrack, let link = library.shareLink(for: actionTrack) {
+                ShareLink(item: link.url, message: Text(verbatim: "\(actionTrack.title) – \(actionTrack.artist)")) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+            }
+            Button("Queue", systemImage: "list.bullet") { showingQueue = true }
+        } else if item != nil {
+            Button("Back to music", systemImage: "music.note") { playback.returnToMusic() }
+        }
+    }
+
+    @ViewBuilder
+    private var iAmpInfoMenu: some View {
+        if let item {
+            Text(verbatim: item.displayTitle)
+            Button(item.displayArtist, systemImage: "music.mic") { openArtist(item) }
+            if !item.album.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Button(item.album, systemImage: "square.stack") { openAlbum(item) }
+            }
+        }
+    }
+
+    private func iAmpPosition(_ k: IAmpSkinScale) -> some View {
+        let duration = playback.duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        return IAmpSlider(value: Binding(get: { min(iAmpScrub ?? playback.position, duration ?? 0) },
+                                         set: { iAmpScrub = $0 }),
+                          range: 0...(duration ?? 1), label: "Playback position",
+                          valueText: { "\(spokenDuration($0)) of \(spokenDuration(duration ?? 0))" },
+                          onEditingChanged: { editing in
+                              guard !editing, let target = iAmpScrub else { return }
+                              playback.seek(to: target)
+                              iAmpScrub = nil
+                          },
+                          thumbLength: k(29), thumbThickness: k(10), grooveThickness: k(10), enforcesMinimumSize: false,
+                          barColor: { _ in palette.iAmpSlider })
+            .disabled(duration == nil)
+    }
+
+    /// Previous, play, pause, stop and next on the skin grid, then eject (opens the queue).
+    @ViewBuilder
+    private func iAmpTransport(_ k: IAmpSkinScale) -> some View {
+        let nothing = item == nil && playback.podcast == nil
+        Group {
+            if playback.podcast != nil {
+                Button { playback.seek(to: playback.position - 15) } label: { Image(systemName: "gobackward.15") }
+                    .accessibilityLabel("Back 15 seconds")
+                    .skinFrame(k, 16, 88, 23, 18)
+            } else {
+                Button { playback.skipPrevious() } label: { Image(systemName: "backward.end.fill") }
+                    .accessibilityLabel("Previous track")
+                    .disabled(item == nil)
+                    .skinFrame(k, 16, 88, 23, 18)
+            }
+            if case .failed = playback.phase {
+                Button { playback.play() } label: { Image(systemName: "arrow.clockwise") }
+                    .accessibilityLabel("Retry playback")
+                    .skinFrame(k, 39, 88, 23, 18)
+            } else {
+                Button { if !activelyPlaying { playback.play() } } label: { Image(systemName: "play.fill") }
+                    .accessibilityLabel("Play")
+                    .accessibilityIdentifier("player.playPause")
+                    .disabled(nothing)
+                    .skinFrame(k, 39, 88, 23, 18)
+            }
+            Button { if activelyPlaying { playback.pause() } else { playback.play() } } label: { Image(systemName: "pause.fill") }
+                .accessibilityLabel(activelyPlaying ? String(localized: "Pause") : String(localized: "Resume"))
+                .disabled(nothing)
+                .skinFrame(k, 62, 88, 23, 18)
+            Button {
+                playback.pause()
+                playback.seek(to: 0)
+            } label: { Image(systemName: "stop.fill") }
+                .accessibilityLabel("Stop")
+                .accessibilityHint("Pauses and returns to the start")
+                .disabled(nothing)
+                .skinFrame(k, 85, 88, 23, 18)
+            if playback.podcast != nil {
+                Button { playback.seek(to: playback.position + 30) } label: { Image(systemName: "goforward.30") }
+                    .accessibilityLabel("Forward 30 seconds")
+                    .skinFrame(k, 108, 88, 22, 18)
+            } else {
+                Button { playback.skipNext() } label: { Image(systemName: "forward.end.fill") }
+                    .accessibilityLabel("Next track")
+                    .accessibilityValue(nextTrackValue)
+                    .disabled(playback.queue.next(automatic: false) == nil)
+                    .skinFrame(k, 108, 88, 22, 18)
+                Button { showingQueue = true } label: { Image(systemName: "eject.fill") }
+                    .accessibilityLabel("Queue")
+                    .accessibilityHint("Open queue")
+                    .skinFrame(k, 136, 89, 22, 16)
+            }
+        }
+        .buttonStyle(IAmpSkinButtonStyle(scale: k))
+    }
+
+    /// The classic playlist window: numbered lines, the current song in white; tap to select, double-tap to play.
+    /// ADD, REM, SEL and MISC menus and the LIST button use existing queue actions.
+    private var iAmpPlaylistWindow: some View {
+        // The whole queue, played songs included, as the classic playlist keeps them.
+        let entries = playback.queue.order
+        let current = playback.queue.currentIndex
+        let currentID = current.flatMap { entries.indices.contains($0) ? entries[$0].id : nil }
+        let rows = CGFloat(min(max(entries.count, 4), 9))
+        let listHeight = rows * 11 + 4
+        let height = 20 + listHeight + 38
+        let total = entries.compactMap(\.item.duration).reduce(0, +)
+        return IAmpSkinCanvas(height: height) { k in
+            IAmpSkinFace().skinFrame(k, 0, 0, 275, height)
+            IAmpSkinTitleBar(scale: k, caption: "iAMP PLAYLIST", closeLabel: "Close playlist window") {
+                iAmpShowsPlaylist = false
+            }
+            .skinFrame(k, 0, 0, 275, 14)
+            ZStack {
+                palette.iAmpPlaylistBackground
+                ScrollViewReader { reader in
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                                iAmpPlaylistRow(k, entry: entry, number: index + 1, isCurrent: index == current)
+                                    .id(entry.id)
+                            }
+                        }
+                    }
+                    // Keeps the playing song in view, with the songs before it a scroll away.
+                    .onAppear { if let currentID { reader.scrollTo(currentID, anchor: .center) } }
+                    .onChange(of: currentID) { _, id in
+                        guard let id else { return }
+                        withAnimation { reader.scrollTo(id, anchor: .center) }
+                    }
+                }
+                IAmpBevelEdges(light: palette.iAmpFaceShadow, dark: palette.iAmpFaceHighlight)
+            }
+            .skinFrame(k, 11, 20, 253, listHeight)
+
+            let bar = 20 + listHeight + 6
+            Group {
+                Menu {
+                    Button("Add to Playlist", systemImage: "text.badge.plus") { showingPlaylistPicker = true }
+                        .disabled(!playlistPresentation.isEnabled)
+                } label: { Text(verbatim: "ADD") }
+                    .accessibilityLabel("Add")
+                    .skinFrame(k, 14, bar, 25, 18)
+                Menu {
+                    Button("Remove from queue", systemImage: "minus.circle", role: .destructive) {
+                        if let selected = iAmpSelectedEntry { playback.remove(selected); iAmpSelectedEntry = nil }
+                    }
+                    .disabled(iAmpSelectedEntry == nil)
+                } label: { Text(verbatim: "REM") }
+                    .accessibilityLabel("Remove")
+                    .skinFrame(k, 43, bar, 25, 18)
+                Menu {
+                    Button("Select current song") { iAmpSelectedEntry = currentID }
+                    Button("Select none") { iAmpSelectedEntry = nil }
+                } label: { Text(verbatim: "SEL") }
+                    .accessibilityLabel("Select")
+                    .skinFrame(k, 72, bar, 25, 18)
+                Menu {
+                    Toggle("Shuffle", isOn: Binding(get: { playback.queue.shuffledIDs != nil },
+                                                    set: { playback.setShuffle($0) }))
+                    Toggle("Autoplay", isOn: Binding(get: { playback.autoplay }, set: { playback.setAutoplay($0) }))
+                    Button("Repeat", systemImage: "repeat") { playback.setRepeat(nextRepeatMode) }
+                } label: { Text(verbatim: "MISC") }
+                    .accessibilityLabel("Options")
+                    .skinFrame(k, 101, bar, 25, 18)
+                Button { showingQueue = true } label: { Text(verbatim: "LIST") }
+                    .accessibilityLabel("Edit queue")
+                    .skinFrame(k, 236, bar, 25, 18)
+            }
+            .font(IAmpFont.text(.caption2, size: k(6)))
+            .buttonStyle(IAmpSkinButtonStyle(scale: k))
+            .menuStyle(.button)
+
+            IAmpSkinLCD().skinFrame(k, 133, bar + 1, 96, 10)
+            Text(verbatim: "\(durationText(iAmpScrub ?? playback.position))/\(durationText(total))")
+                .font(IAmpFont.text(.caption2, size: k(6.5)))
+                .foregroundStyle(palette.iAmpDisplayText)
+                .accessibilityLabel(Text("\(Int(entries.count)) songs, \(spokenDuration(total))"))
+                .skinFrame(k, 133, bar + 1, 96, 10)
+        }
+    }
+
+    private func iAmpPlaylistRow(_ k: IAmpSkinScale, entry: PlaybackQueueEntry, number: Int, isCurrent: Bool) -> some View {
+        let selected = iAmpSelectedEntry == entry.id
+        let color = isCurrent ? palette.iAmpPlaylistCurrent : palette.iAmpPlaylistText
+        return HStack(spacing: k(3)) {
+            Text(verbatim: "\(number). \(entry.item.displayArtist) - \(entry.item.displayTitle)")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let duration = entry.item.duration { Text(durationText(duration)) }
+        }
+        .font(IAmpFont.text(.caption2, size: k(7)))
+        .foregroundStyle(color)
+        .padding(.horizontal, k(2))
+        .frame(height: k(11))
+        .background(selected ? palette.iAmpPlaylistSelection : .clear)
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { playback.select(entry.id) }
+        .onTapGesture { iAmpSelectedEntry = selected ? nil : entry.id }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(entry.item.accessibleMetadata))
+        .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { playback.select(entry.id) }
+        .accessibilityAction(named: Text("Remove from queue")) { playback.remove(entry.id) }
     }
 
     private var nextTrackValue: String {
@@ -926,7 +1423,7 @@ private struct NowPlayingView: View {
             .accessibilityHint("Changes repeat mode")
         }
         .buttonStyle(.borderless)
-        .font(.title3)
+        .downtifyFont(.title3)
     }
 
     private var likePresentation: NowPlayingLikePresentation {
@@ -1014,7 +1511,7 @@ private struct NowPlayingView: View {
             }
             if !explanations.isEmpty {
                 Text(verbatim: explanations.joined(separator: " · "))
-                    .font(.footnote)
+                    .downtifyFont(.footnote)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                     .multilineTextAlignment(.center)
                     .accessibilityHidden(true)
@@ -1028,7 +1525,7 @@ private struct NowPlayingView: View {
             HStack(spacing: DowntifyStyle.Space.small) {
                 VStack(alignment: .leading, spacing: DowntifyStyle.Space.small) {
                     Text("Up Next")
-                        .font(.headline)
+                        .downtifyFont(.headline)
                     if let upNext {
                         DowntifyMediaRow(title: upNext.entry.item.displayTitle, subtitle: upNext.entry.item.displayArtist,
                                          accessibilityLineLimit: 2) {
@@ -1036,10 +1533,10 @@ private struct NowPlayingView: View {
                         } accessory: { EmptyView() }
                         if upNext.wrapsToStart {
                             Text("Then back to the start")
-                                .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                                .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                         } else if upNext.laterCount > 0 {
                             Text("\(Int(upNext.laterCount)) more in queue")
-                                .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                                .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                         }
                     } else if autoplayContinues {
                         Label {
@@ -1048,10 +1545,10 @@ private struct NowPlayingView: View {
                         } icon: {
                             Image(systemName: "infinity").foregroundStyle(palette.accent)
                         }
-                        .font(.subheadline)
+                        .downtifyFont(.subheadline)
                     } else {
                         Text("Nothing up next")
-                            .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                            .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
                     }
                 }
                 Spacer(minLength: 0)
@@ -1061,7 +1558,13 @@ private struct NowPlayingView: View {
             }
             .padding(DowntifyStyle.Space.regular)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
+            .background {
+                if palette.iAmp("player") {
+                    Color.clear.iAmpBevel(palette)
+                } else {
+                    RoundedRectangle(cornerRadius: 18).fill(palette.surface)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
@@ -1135,7 +1638,7 @@ private struct NowPlayingView: View {
         return VStack(alignment: .leading, spacing: DowntifyStyle.Space.small) {
             HStack {
                 Label("Lyrics", systemImage: "quote.bubble")
-                    .font(.headline)
+                    .downtifyFont(.headline)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if mode == .synced {
@@ -1144,7 +1647,7 @@ private struct NowPlayingView: View {
                             Image(systemName: "minus").downtifyControlTarget()
                         }.accessibilityLabel("Lyrics earlier by half a second")
                         Text("\(lyricOffset, format: .number.precision(.fractionLength(1)))s")
-                            .font(.caption.monospacedDigit())
+                            .downtifyFont(.caption, monospacedDigit: true)
                             .lineLimit(1)
                             .fixedSize()
                             .accessibilityIdentifier("lyrics.offsetValue")
@@ -1199,14 +1702,14 @@ private struct NowPlayingView: View {
                     .accessibilityElement(children: .contain)
                 } else {
                     Text(displayedPlain(for: lyrics))
-                        .font(.body)
+                        .downtifyFont(.body)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("lyrics.plain")
                         .accessibilityLabel("Plain lyrics")
                 }
             } else {
                 Text(lyricsError ? String(localized: "Lyrics could not be loaded.") : String(localized: "Lyrics are unavailable for this track."))
-                    .font(.subheadline)
+                    .downtifyFont(.subheadline)
                     .foregroundStyle(DowntifyStyle.secondaryText)
                 if lyricsError {
                     Button("Retry") { Task { await loadLyrics() } }
@@ -1215,7 +1718,7 @@ private struct NowPlayingView: View {
         }
         .padding(DowntifyStyle.Space.regular)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 18))
+        .downtifySurface(palette, palette.surface, radius: 18)
     }
 
     @ViewBuilder
@@ -1241,7 +1744,7 @@ private struct NowPlayingView: View {
                 if let code = result.sourceLanguage?.languageCode?.identifier,
                    let name = locale.localizedString(forLanguageCode: code) {
                     Text("Translated from \(name)")
-                        .font(.footnote)
+                        .downtifyFont(.footnote)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                 }
             }
@@ -1249,11 +1752,11 @@ private struct NowPlayingView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if failure == .unsupported {
                     Text("Translation is not available for these lyrics.")
-                        .font(.footnote)
+                        .downtifyFont(.footnote)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                 } else {
                     Text("Lyrics could not be translated.")
-                        .font(.footnote)
+                        .downtifyFont(.footnote)
                         .foregroundStyle(DowntifyStyle.secondaryText)
                     Button("Retry") { translation.requestTranslation() }
                         .buttonStyle(.borderless)
@@ -1354,10 +1857,10 @@ private struct NowPlayingView: View {
                     Spacer()
                     Text("−\(durationText(max(0, duration - playback.position)))")
                 }
-                .font(.caption.monospacedDigit()).foregroundStyle(DowntifyStyle.secondaryText)
+                .downtifyFont(.caption, monospacedDigit: true).foregroundStyle(DowntifyStyle.secondaryText)
             } else {
                 Text("Duration unavailable")
-                    .font(.caption).foregroundStyle(DowntifyStyle.secondaryText)
+                    .downtifyFont(.caption).foregroundStyle(DowntifyStyle.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Slider(value: .constant(0), in: 0...1).disabled(true)
                     .accessibilityLabel("Playback position unavailable")
@@ -1373,7 +1876,7 @@ private struct NowPlayingActionLabel: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(systemName: systemImage).font(.title3).frame(height: 28)
+            Image(systemName: systemImage).downtifyFont(.title3).frame(height: 28)
             Text(verbatim: title)
                 .font(.caption.weight(.medium))
                 .multilineTextAlignment(.center)
@@ -1398,12 +1901,12 @@ private struct NowPlayingActionButton: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
-                    .font(.title3)
+                    .downtifyFont(.title3)
                     .frame(height: 28)
                     .overlay(alignment: .topTrailing) {
                         if showsPending {
                             Image(systemName: "clock.fill")
-                                .font(.caption2)
+                                .downtifyFont(.caption2)
                                 .offset(x: 8, y: -6)
                         }
                     }
@@ -1459,10 +1962,19 @@ private struct PlaybackQueueSheet: View {
                         DowntifyUnavailableView(title: "Queue is empty", symbol: "music.note.list")
                             .padding(.vertical, DowntifyStyle.Space.large)
                             .frame(maxWidth: .infinity)
-                            .background(palette.surface, in: RoundedRectangle(cornerRadius: cardRadius))
+                            .downtifySurface(palette, palette.surface, radius: cardRadius)
                     } else {
                         VStack(spacing: DowntifyStyle.Space.regular) {
-                            queueCard
+                            if palette.isIAmp {
+                                VStack(spacing: 0) {
+                                    IAmpTitleBar(title: "Playlist")
+                                    queueCard.padding(4)
+                                    iAmpQueueFooter
+                                }
+                                .iAmpBevel(palette)
+                            } else {
+                                queueCard
+                            }
                             if playback.podcast == nil { autoplayCard }
                         }
                     }
@@ -1477,7 +1989,7 @@ private struct PlaybackQueueSheet: View {
             }
             .scrollDisabled(drag != nil)
             .background(palette.background.ignoresSafeArea())
-            .toolbarBackground(palette.background, for: .navigationBar)
+            .toolbarBackground(palette.isIAmp ? palette.iAmpTitleBar : palette.background, for: .navigationBar)
             .navigationTitle("Play Queue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1491,13 +2003,13 @@ private struct PlaybackQueueSheet: View {
     private var queueCard: some View {
         LazyVStack(spacing: 0) {
             if let current = visibleEntries.first {
-                QueueEntryRow(entry: current, isCurrent: true, playback: playback)
+                QueueEntryRow(entry: current, isCurrent: true, playback: playback, number: 1)
                     .modifier(QueueRowChrome(showsSeparator: !upcomingEntries.isEmpty))
             }
             ForEach(Array(upcomingEntries.enumerated()), id: \.element.id) { offset, entry in
                 let isDragged = drag?.id == entry.id
                 QueueEntryRow(
-                    entry: entry, isCurrent: false, playback: playback,
+                    entry: entry, isCurrent: false, playback: playback, number: offset + 2,
                     reorder: QueueReorder(
                         position: offset, count: upcomingEntries.count,
                         move: { target in
@@ -1526,9 +2038,40 @@ private struct PlaybackQueueSheet: View {
                     .animation(reflowAnimation, value: placement?.target)
             }
         }
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
+        .background {
+            if palette.isIAmp {
+                palette.iAmpPlaylistBackground
+            } else {
+                RoundedRectangle(cornerRadius: cardRadius, style: .continuous).fill(palette.surface)
+            }
+        }
         // Drawn above the stack because a lazy stack does not honour zIndex between its rows.
         .overlay { GeometryReader { proxy in liftedRow(cardOrigin: proxy.frame(in: .global).origin) } }
+    }
+
+    /// Playlist-editor footer: song count and total time, with the shuffle and repeat switches.
+    private var iAmpQueueFooter: some View {
+        let seconds = visibleEntries.compactMap(\.item.duration).reduce(0, +)
+        return HStack(spacing: 6) {
+            IAmpDisplay(padding: 4) {
+                Text(verbatim: "\(visibleEntries.count) · \(durationText(seconds))")
+                    .font(IAmpFont.text(.caption))
+                    .foregroundStyle(palette.iAmpDisplayText)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("\(Int(visibleEntries.count)) songs, \(spokenDuration(seconds))"))
+            Spacer(minLength: 0)
+            if playback.podcast == nil {
+                IAmpToggleButton(caption: "SHUF", label: "Shuffle", isOn: playback.queue.shuffledIDs != nil) {
+                    playback.setShuffle(playback.queue.shuffledIDs == nil)
+                }
+                IAmpToggleButton(caption: "REP", label: "Repeat", isOn: playback.queue.repeatMode != .off) {
+                    playback.setRepeat(playback.queue.repeatMode == .off ? .all : playback.queue.repeatMode == .all ? .one : .off)
+                }
+            }
+        }
+        .padding(4)
     }
 
     /// After the last song: whether Autoplay will continue with similar songs, with a switch for it.
@@ -1545,14 +2088,20 @@ private struct PlaybackQueueSheet: View {
                     Text("Autoplay").font(.body.weight(.semibold))
                     Text(playback.queue.repeatMode != .off ? String(localized: "Paused while repeat is on.")
                          : String(localized: "When your music ends, keep playing similar songs."))
-                        .font(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
+                        .downtifyFont(.footnote).foregroundStyle(DowntifyStyle.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .tint(palette.brand)
         }
         .padding(palette.cardPadding(default: DowntifyStyle.Space.regular))
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
+        .background {
+            if palette.isIAmp {
+                palette.surface.iAmpBevel(palette)
+            } else {
+                RoundedRectangle(cornerRadius: cardRadius, style: .continuous).fill(palette.surface)
+            }
+        }
         .accessibilityIdentifier("queue.autoplay")
     }
 
@@ -1623,16 +2172,17 @@ private struct PlaybackQueueSheet: View {
 
 /// Row padding and an inset separator, standing in for grouped List row chrome.
 private struct QueueRowChrome: ViewModifier {
+    @Environment(\.downtifyPalette) private var palette
     let showsSeparator: Bool
 
     func body(content: Content) -> some View {
         content
-            .padding(.horizontal, DowntifyStyle.Space.regular)
-            .padding(.vertical, 6)
+            .padding(.horizontal, palette.isIAmp ? 4 : DowntifyStyle.Space.regular)
+            .padding(.vertical, palette.isIAmp ? 0 : 6)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .overlay(alignment: .bottom) {
-                if showsSeparator {
+                if showsSeparator && !palette.isIAmp {
                     Divider().padding(.leading, DowntifyStyle.Space.regular)
                 }
             }
@@ -1675,15 +2225,55 @@ private struct QueueEntryRow: View {
     let entry: PlaybackQueueEntry
     let isCurrent: Bool
     @ObservedObject var playback: PlaybackController
+    /// Position in the visible queue, shown on iAmp playlist lines.
+    var number: Int?
     var reorder: QueueReorder?
     /// Non-interactive copy drawn under the finger while this entry is dragged.
     var isLifted = false
     @GestureState private var isHandleDragging = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var iAmpLine: Bool { palette.isIAmp && IAmpLayout.usesChrome(dynamicTypeSize) }
 
     var body: some View {
         HStack(spacing: DowntifyStyle.Space.small) {
-            if let reorder { handle(reorder) } else if isLifted { handleIcon }
+            if let reorder { handle(reorder) } else if isLifted || iAmpLine { handleIcon.opacity(isLifted ? 1 : 0) }
             Button { playback.select(entry.id) } label: {
+                if iAmpLine { iAmpLabel } else { standardLabel }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(entry.item.accessibleMetadata))
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            .accessibilityHint(isCurrent ? String(localized: "Current queue entry") : String(localized: "Play this queue entry"))
+
+            Button(role: .destructive) { playback.remove(entry.id) } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(palette.isIAmp ? palette.iAmpDisplayDim : DowntifyStyle.secondaryText)
+                    .downtifyControlTarget()
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Remove \(entry.item.displayTitle) from queue")
+        }
+        .padding(.vertical, iAmpLine ? 0 : 3)
+        .background(isLifted && palette.isIAmp ? palette.iAmpPlaylistSelection : .clear)
+    }
+
+    /// "N. Artist – Title  m:ss": green, the current song in white.
+    private var iAmpLabel: some View {
+        let color = isCurrent ? palette.iAmpPlaylistCurrent : palette.iAmpPlaylistText
+        return HStack(spacing: 6) {
+            Text(verbatim: "\(number.map { "\($0). " } ?? "")\(entry.item.displayArtist) – \(entry.item.displayTitle)")
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let duration = entry.item.duration { Text(durationText(duration)) }
+        }
+        .font(IAmpFont.text(.subheadline))
+        .foregroundStyle(color)
+        .frame(minHeight: DowntifyStyle.minimumControlSize)
+        .contentShape(Rectangle())
+    }
+
+    private var standardLabel: some View {
                 DowntifyMediaRow(title: entry.item.displayTitle, subtitle: entry.item.displayArtist) {
                     PlaybackItemArtwork(item: entry.item, size: 44)
                 } accessory: {
@@ -1693,21 +2283,6 @@ private struct QueueEntryRow: View {
                             .foregroundStyle(palette.accent)
                     }
                 }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(entry.item.accessibleMetadata))
-            .accessibilityAddTraits(isCurrent ? .isSelected : [])
-            .accessibilityHint(isCurrent ? String(localized: "Current queue entry") : String(localized: "Play this queue entry"))
-
-            Button(role: .destructive) { playback.remove(entry.id) } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(DowntifyStyle.secondaryText)
-                    .downtifyControlTarget()
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Remove \(entry.item.displayTitle) from queue")
-        }
-        .padding(.vertical, 3)
     }
 
     private var handleIcon: some View {
@@ -1761,10 +2336,14 @@ final class ArtworkLoader: ObservableObject {
     private let transport: any HTTPDataLoading
     private let cache = NSCache<NSString, UIImage>()
     private var cachedSession: DeviceSession?
+    /// Covers already shown, kept per server across launches and used when the server cannot be reached (#163).
+    private let disk: ArtworkDiskCache
 
-    init(connection: ConnectionService, transport: any HTTPDataLoading = ConnectionHTTPTransport()) {
+    init(connection: ConnectionService, transport: any HTTPDataLoading = ConnectionHTTPTransport(),
+         disk: ArtworkDiskCache = .shared) {
         self.connection = connection
         self.transport = transport
+        self.disk = disk
         cache.countLimit = 200
         cache.totalCostLimit = 32 * 1024 * 1024
     }
@@ -1773,6 +2352,13 @@ final class ArtworkLoader: ObservableObject {
         cache.removeAllObjects()
         tints.removeAll()
         cachedSession = nil
+    }
+
+    /// Also deletes the saved covers on disk, for "Clear App Cache and Saved Data".
+    func removeAllIncludingDisk() async throws {
+        removeAll()
+        RemoteArtworkLoader.shared.removeAll()
+        try await disk.removeAll()
     }
 
     private var tints: [String: Color] = [:]
@@ -1812,7 +2398,7 @@ final class ArtworkLoader: ObservableObject {
         }
     }
 
-    private func image(key: String, route: (ServerAddress) -> (URL, URLQueryItem)) async -> UIImage? {
+    private func image(key: String, route: @escaping (ServerAddress) -> (URL, URLQueryItem)) async -> UIImage? {
         do {
             guard let session = try await connection.restoreSession() else {
                 cache.removeAllObjects()
@@ -1825,6 +2411,23 @@ final class ArtworkLoader: ObservableObject {
                 cachedSession = session
             }
             if let image = cache.object(forKey: key as NSString) { return image }
+            // A saved cover shows at once, even offline; an old one is refreshed in the background.
+            if let saved = await disk.entry(for: key, namespace: session.serverID), let image = UIImage(data: saved.data),
+               cachedSession == session {
+                cache.setObject(image, forKey: key as NSString, cost: saved.data.count)
+                if saved.isStale {
+                    Task { [weak self] in _ = try? await self?.fetch(key: key, route: route, session: session) }
+                }
+                return image
+            }
+            return try await fetch(key: key, route: route, session: session)
+        } catch {
+            return nil
+        }
+    }
+
+    private func fetch(key: String, route: (ServerAddress) -> (URL, URLQueryItem), session: DeviceSession) async throws -> UIImage? {
+        do {
             let address = try await LibraryAPIClient(transport: transport).verifiedAddress(for: session)
             let (url, query) = route(address)
             guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
@@ -1838,6 +2441,7 @@ final class ArtworkLoader: ObservableObject {
             guard !Task.isCancelled, try await connection.restoreSession() == session,
                   cachedSession == session, let image = UIImage(data: data) else { return nil }
             cache.setObject(image, forKey: key as NSString, cost: data.count)
+            await disk.store(data, for: key, namespace: session.serverID)
             #if DEBUG
             ArtworkLoader.debugLoadCount += 1
             #endif

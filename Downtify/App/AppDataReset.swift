@@ -196,7 +196,7 @@ extension PlaybackPreloadCache: ResettableStore {
 
 extension ArtworkLoader: @MainActor ResettableStore {
     var resetName: String { "artwork" }
-    func resetAll() async throws { removeAll() }
+    func resetAll() async throws { try await removeAllIncludingDisk() }
 }
 
 extension LibraryDatabase: ResettableStore {

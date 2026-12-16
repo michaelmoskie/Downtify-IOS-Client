@@ -267,3 +267,106 @@ final class AudioProcessingTests: XCTestCase {
 private func XCTUnwrapAsync<T>(_ value: T?, file: StaticString = #filePath, line: UInt = #line) async throws -> T {
     try XCTUnwrap(value, file: file, line: line)
 }
+
+/// Balance (pan law, ramp, persistence) and the iAmp spectrum analyzer.
+final class BalanceAndSpectrumTests: XCTestCase {
+    func testBalanceGainsKeepCentreAtUnityAndMuteTheFarSide() {
+        let centre = PlaybackBalance.gains(0)
+        XCTAssertEqual(centre.left, 1, accuracy: 1e-5)
+        XCTAssertEqual(centre.right, 1, accuracy: 1e-5)
+        let left = PlaybackBalance.gains(-1)
+        XCTAssertEqual(left.left, 1, accuracy: 1e-5)
+        XCTAssertEqual(left.right, 0, accuracy: 1e-5)
+        let right = PlaybackBalance.gains(1)
+        XCTAssertEqual(right.left, 0, accuracy: 1e-5)
+        XCTAssertEqual(right.right, 1, accuracy: 1e-5)
+        // Halfway: the near side stays at unity, the far side follows the constant-power curve.
+        let halfLeft = PlaybackBalance.gains(-0.5)
+        XCTAssertEqual(halfLeft.left, 1, accuracy: 1e-5)
+        XCTAssertEqual(halfLeft.right, sin(Float.pi / 8) * Float(2).squareRoot(), accuracy: 1e-5)
+        let halfRight = PlaybackBalance.gains(0.5)
+        XCTAssertEqual(halfRight.left, halfLeft.right, accuracy: 1e-5)
+        XCTAssertEqual(halfRight.right, 1, accuracy: 1e-5)
+        // Out of range clamps.
+        XCTAssertEqual(PlaybackBalance.gains(-3).right, 0, accuracy: 1e-5)
+    }
+
+    func testBalanceClampsAndSnapsToCentre() {
+        XCTAssertEqual(PlaybackBalance.clamped(2), 1)
+        XCTAssertEqual(PlaybackBalance.clamped(-2), -1)
+        XCTAssertEqual(PlaybackBalance.clamped(0.01), 0)
+        XCTAssertEqual(PlaybackBalance.clamped(-0.019), 0)
+        XCTAssertEqual(PlaybackBalance.clamped(0.3), 0.3)
+    }
+
+    func testBalanceSpokenDescriptionNamesTheSide() {
+        XCTAssertEqual(PlaybackBalance.spokenDescription(0.01), String(localized: "Center"))
+        XCTAssertTrue(PlaybackBalance.spokenDescription(-0.5).contains("50"))
+        XCTAssertNotEqual(PlaybackBalance.spokenDescription(-0.5), PlaybackBalance.spokenDescription(0.5))
+    }
+
+    @MainActor
+    func testBalancePersistsInThePlaybackStateStore() throws {
+        let suite = "balance-test-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PlaybackStateStore(defaults: defaults)
+        XCTAssertEqual(store.loadBalance(), 0)
+        store.saveBalance(-0.4)
+        XCTAssertEqual(PlaybackStateStore(defaults: defaults).loadBalance(), -0.4, accuracy: 1e-9)
+    }
+
+    func testBalanceRampPansStereoAndLeavesMonoAlone() throws {
+        let frames: AVAudioFrameCount = 256
+        let stereo = try XCTUnwrap(AVAudioPCMBuffer(
+            pcmFormat: try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)), frameCapacity: frames))
+        stereo.frameLength = frames
+        func fill() {
+            for channel in 0..<2 {
+                for frame in 0..<Int(frames) { stereo.floatChannelData![channel][frame] = 1 }
+            }
+        }
+        var ramp = PlaybackBalanceRamp()
+        let buffers = UnsafeMutableAudioBufferListPointer(stereo.mutableAudioBufferList)
+        fill()
+        ramp.process(buffers, frames: Int(frames), target: -1)
+        // The first buffer ramps from centre, so it starts unchanged and ends near the target.
+        XCTAssertEqual(stereo.floatChannelData![1][0], 1, accuracy: 1e-5)
+        XCTAssertLessThan(stereo.floatChannelData![1][Int(frames) - 1], 0.05)
+        fill()
+        ramp.process(buffers, frames: Int(frames), target: -1)
+        for frame in 0..<Int(frames) {
+            XCTAssertEqual(stereo.floatChannelData![0][frame], 1, accuracy: 1e-5)
+            XCTAssertEqual(stereo.floatChannelData![1][frame], 0, accuracy: 1e-5)
+        }
+
+        let mono = try XCTUnwrap(AVAudioPCMBuffer(
+            pcmFormat: try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)), frameCapacity: frames))
+        mono.frameLength = frames
+        for frame in 0..<Int(frames) { mono.floatChannelData![0][frame] = 0.5 }
+        var monoRamp = PlaybackBalanceRamp()
+        monoRamp.process(UnsafeMutableAudioBufferListPointer(mono.mutableAudioBufferList), frames: Int(frames), target: 1)
+        for frame in 0..<Int(frames) { XCTAssertEqual(mono.floatChannelData![0][frame], 0.5) }
+    }
+
+    func testSpectrumPutsAFullScaleToneInItsBandAndSilenceAtZero() {
+        let analyzer = SpectrumAnalyzer()
+        let rate = 44_100.0
+        let tone = (0..<SpectrumAnalyzer.size).map { Float(sin(2 * Double.pi * 1_000 * Double($0) / rate)) }
+        let bands = analyzer.bands(tone, sampleRate: rate)
+        XCTAssertEqual(bands.count, SpectrumAnalyzer.bandCount)
+        let loudest = bands.indices.max { bands[$0] < bands[$1] }!
+        XCTAssertGreaterThan(bands[loudest], 0.95, "a full-scale sine should read close to 0 dB")
+        XCTAssertLessThan(bands[0], 0.5, "60 Hz should stay well below a 1 kHz tone")
+        let quieter = analyzer.bands(tone.map { $0 * 0.1 }, sampleRate: rate)
+        XCTAssertEqual(quieter[loudest], bands[loudest] - 20 / 60, accuracy: 0.03, "−20 dB moves a third of the −60 dB scale")
+        let silence = analyzer.bands([Float](repeating: 0, count: SpectrumAnalyzer.size), sampleRate: rate)
+        XCTAssertEqual(silence.max(), 0)
+    }
+
+    func testWaveformResamplesToTheRequestedPointCount() {
+        let samples = (0..<1024).map { Float($0 % 2 == 0 ? 1 : -1) }
+        XCTAssertEqual(SpectrumAnalyzer.waveform(samples, points: 64).count, 64)
+        XCTAssertEqual(SpectrumAnalyzer.waveform([], points: 64), [])
+    }
+}

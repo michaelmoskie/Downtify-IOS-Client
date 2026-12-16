@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Şarkılar, sanatçılar, albümler";
 "Songs, albums, artists" = "Şarkılar, albümler, sanatçılar";
 "Search songs, albums, and artists" = "Şarkı, albüm ve sanatçı ara";
-"Search your music" = "Müziğinde ara";
-"Search saved music and available catalog results." = "Kayıtlı müzikte ve katalog sonuçlarında ara.";
 "In your library" = "Kitaplığında";
 "Library albums" = "Kitaplık albümleri";
 "Library artists" = "Kitaplık sanatçıları";
@@ -390,7 +388,6 @@
 "No songs found." = "Şarkı bulunamadı.";
 "Queued" = "Kuyruğa alındı";
 "Search Deezer's catalog for songs, albums, and artists." = "Deezer kataloğunda şarkı, albüm ve sanatçı ara.";
-"Search category" = "Arama kategorisi";
 "Searching catalog…" = "Katalogda aranıyor…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Şarkılar, sunucu bunları ekledikten ve kitaplık eşzamanlandıktan sonra kitaplığınızda görünür.";
 "This feature is unavailable on this server." = "Bu özellik bu sunucuda kullanılamıyor.";
@@ -772,18 +769,60 @@
 "Manage downloads" = "İndirmeleri yönet";
 "Nothing downloaded yet" = "Henüz bir şey indirilmedi";
 "Use the download button on an album or playlist to listen offline." = "Çevrimdışı dinlemek için albüm ya da çalma listesindeki indirme düğmesini kullan.";
-"Swipe the mini player left or right to change songs" = "Şarkı değiştirmek için mini oynatıcıyı sola veya sağa kaydırın";
-"Artwork tints now follow the cover's main color" = "Kapak tonları artık kapağın ana rengini izliyor";
-"A Similar search can now be started from the keyboard" = "Benzer araması artık klavyeden başlatılabiliyor";
-"Redesign theme: a new teal color replaces the green" = "Redesign teması: yeşilin yerini yeni bir turkuaz mavisi aldı";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Redesign teması: Arama kapak görsellerini, şarkı önerilerini ve öneri raflarını gösteriyor";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Redesign teması: mini oynatıcı rengini kapaktan alıyor ve bir beğen düğmesi var";
-"Redesign theme: album, playlist and artist pages have new headers" = "Redesign teması: albüm, çalma listesi ve sanatçı sayfalarının başlıkları yenilendi";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Redesign teması: İndirilenler yenilendi ve Kitaplığınız yalnızca indirilen müzikleri gösterebiliyor";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Redesign teması: oturum açma iki adımda ve Ayarlar hesabınızı gösteriyor";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Redesign teması: İndirilenler Ana Sayfa'da ve menüdeki sayfalar geçerli sekmede açılıyor";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Düzeltildi: Podcast'leri açmak iPad'de uygulamayı çökertebiliyor veya bağlantı denetiminde takılabiliyordu";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Düzeltildi: Başka bir uygulama veya arama çalmayı kestikten sonra Çal düğmesi tepki vermeyebiliyordu";
-"Fixed: loading indicators in Search are centered" = "Düzeltildi: Arama'daki yükleme göstergeleri ortalandı";
-"Fixed: the lyrics timing value no longer wraps" = "Düzeltildi: Şarkı sözü zamanlama değeri artık alt satıra geçmiyor";
 "Contributors" = "Katkıda bulunanlar";
+"Keep typing or press Search to search the catalog." = "Kataloğda aramak için yazmaya devam edin veya Ara'ya basın.";
+"Organize downloads" = "İndirmeleri düzenle";
+"Unknown album" = "Bilinmeyen albüm";
+"Playlists appear here after your library syncs." = "Çalma listeleri, kitaplığınız eşitlendikten sonra burada görünür.";
+"None of your playlists have songs on this device." = "Çalma listelerinizin hiçbirinde bu cihazda şarkı yok.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Her şarkı bu cihazda bir kez saklanır. Kaldırmak, onu buradaki tüm sanatçı, albüm ve çalma listelerinden kaldırır.";
+"Back to %@" = "%@ öğesine dön";
+"No songs from here are on this device anymore." = "Buradaki şarkıların hiçbiri artık bu cihazda değil.";
+"Rest of this album" = "Albümün geri kalanı";
+"Play Full Album" = "Tüm albümü çal";
+"Add Missing" = "Eksikleri ekle";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ sola";
+"%@ right" = "%@ sağa";
+"%lld songs, %@" = "%lld şarkı, %@";
+"Balance" = "Denge";
+"Center" = "Orta";
+"L" = "S";
+"R" = "Sğ";
+"Nothing playing" = "Çalan bir şey yok";
+"Pauses and returns to the start" = "Duraklatır ve başa döner";
+"Resume" = "Sürdür";
+"Stop" = "Durdur";
+"Switches between elapsed and remaining time" = "Geçen ve kalan süre arasında geçiş yapar";
+"Time elapsed" = "Geçen süre";
+"Time remaining" = "Kalan süre";
+"iAmp is a dark theme." = "iAmp koyu bir temadır.";
+
+/* iAmp classic windows */
+"Edit queue" = "Sırayı düzenle";
+"Options" = "Seçenekler";
+"Oscilloscope" = "Osiloskop";
+"Remove from queue" = "Sıradan kaldır";
+"Select" = "Seç";
+"Select current song" = "Çalan şarkıyı seç";
+"Select none" = "Seçimi kaldır";
+"Song info" = "Şarkı bilgisi";
+"Song options" = "Şarkı seçenekleri";
+"Spectrum analyzer" = "Spektrum analizörü";
+"Visualizer" = "Görselleştirici";
+"Volume" = "Ses düzeyi";
+"Equalizer window" = "Ekolayzer penceresi";
+"Playlist window" = "Çalma listesi penceresi";
+"Close equalizer window" = "Ekolayzer penceresini kapat";
+"Close playlist window" = "Çalma listesi penceresini kapat";
+"Close Now Playing" = "Şimdi Çalıyor’u kapat";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Yeni iAmp teması: LED saat, canlı spektrum analizörü, ekolayzer penceresi ve çalma listesi penceresiyle klasik masaüstü oynatıcı görünümü";
+"Balance: shift playback left or right in Settings → Playback" = "Denge: Ayarlar → Oynatma bölümünden sesi sola veya sağa kaydırın";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "Arama her temada aynı görünüyor: göz atma kutucukları, öneriler ve kapak görselleriyle";
+"Catalog search starts when you press Search or type more than three letters" = "Katalog araması Ara’ya bastığınızda veya üçten fazla harf yazdığınızda başlar";
+"On This Device can be browsed by artist, album and playlist" = "“Bu Cihazda” artık sanatçıya, albüme ve çalma listesine göre gezilebilir";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Kitaplıktaki albümler albümün geri kalanını gösterir; Tüm Albümü Çal ve Eksikleri Ekle seçenekleriyle";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "Gördüğünüz kapaklar kaydedilir; çevrimdışıyken ve yeniden başlattıktan sonra da görünür";

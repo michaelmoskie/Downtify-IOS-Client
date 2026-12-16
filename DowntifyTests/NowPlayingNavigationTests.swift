@@ -135,6 +135,32 @@ final class NowPlayingNavigationTests: XCTestCase {
                        [.owned(last, catalog: songs[0]), .owned(first, catalog: songs[1])])
     }
 
+    func testDuplicateTitlesWithoutDistinguishingDataStayUnmatched() throws {
+        let intro = makeTrack(id: "t1", title: "Intro", trackNumber: 0)
+        let songs = try [song("Intro", 1), song("Intro", 7)]
+        // Two catalog rows could own the one library track; neither claims it, so nothing is hidden or doubled.
+        XCTAssertEqual(AlbumTrackMerge.rows(catalogTracks: songs, libraryTracks: [intro]),
+                       [.catalogOnly(songs[0]), .catalogOnly(songs[1]), .libraryOnly(intro)])
+    }
+
+    func testStrongMatchIsNotTakenByAnEarlierWeakMatch() throws {
+        let numbered = makeTrack(id: "t2", title: "Reprise", trackNumber: 2)
+        let songs = try [song("Reprise", 9), song("Reprise", 2)]
+        let rows = AlbumTrackMerge.rows(catalogTracks: songs, libraryTracks: [numbered])
+        XCTAssertEqual(rows, [.catalogOnly(songs[0]), .owned(numbered, catalog: songs[1])])
+    }
+
+    func testVersionTagsAndDurationMatch() throws {
+        let remaster = makeTrack(id: "t1", title: "Roads (Remastered 2014)", trackNumber: 0)
+        let timed = makeTrack(id: "t2", title: "Glory Box", trackNumber: 0)
+        let songs = try [
+            song("Roads", 4),
+            decodeSong(#"{"source":"deezer","song_id":"g","name":"Glory Box","artist":"Portishead","duration":241.5}"#)
+        ]
+        XCTAssertEqual(AlbumTrackMerge.rows(catalogTracks: songs, libraryTracks: [remaster, timed]),
+                       [.owned(remaster, catalog: songs[0]), .owned(timed, catalog: songs[1])])
+    }
+
     func testArtistCatalogAlbumsExcludeLibraryAlbums() throws {
         let track = makeTrack(id: "t1", title: "Roads")
         let libraryAlbums = LibraryCatalog([track]).albums(for: "artist-1")

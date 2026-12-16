@@ -118,17 +118,17 @@ Text colors are not themed: primary text follows iOS, and secondary text uses iO
 | `headerStyle` | `"system"`, `"profile"` | `system` | `profile` uses a small inline title instead of the large iOS title. |
 | `recentStyle` | `"shelf"`, `"tiles"` | `shelf` | Jump back in as a shelf, or as a two-column grid of compact tiles (up to eight; the rest follow as a shelf). Falls back to the shelf at accessibility text sizes. |
 | `playerStyle` | `"standard"`, `"compact"` | `standard` | The mini player at the bottom: `compact` uses tighter corners. |
-| `fontDesign` | `"system"`, `"rounded"`, `"serif"`, `"monospaced"` | `system` | Font family for the whole app. Text sizes still follow Dynamic Type. |
+| `fontDesign` | `"system"`, `"rounded"`, `"serif"`, `"monospaced"` | `system` | Font family for the whole app. Text sizes still follow Dynamic Type. Ignored when any screen uses `"iamp"`, which brings its own font. |
 
 ## Screen styles (`componentStyles`)
 
-`componentStyles` picks the layout of individual screens. Each key is optional and is `"standard"` (default) or `"redesign"`:
+`componentStyles` picks the layout of individual screens. Each key is optional and is `"standard"` (default), `"redesign"` or `"iamp"`:
 
 | Key | `"redesign"` changes |
 | --- | --- |
 | `home` | Time-of-day greeting ("Good morning") as the Home title. |
 | `library` | Filter chips instead of the segmented control, an **All** category, and its own remembered list/grid choice. Selected chip uses brand/on brand; others use elevated. |
-| `search` | Full-width search field on elevated, Browse tiles, and category chips instead of the picker. |
+| `search` | No effect: every theme uses the same Search, with a full-width search field on elevated, Browse tiles and suggestions before you type, and category chips. The key is still accepted. |
 | `collection` | Album, playlist and artist pages with a large header: artwork, title, byline and song count, over a gradient from the artwork's color (elevated when there's no artwork) into the background. |
 | `downloads` | Left-aligned Downloads layout. |
 | `player` | Now Playing with a background gradient from the artwork's color (elevated when there's no artwork), left-aligned title and artist, and larger artwork. Its play button is always white with a black icon; it isn't themed. |
@@ -143,6 +143,18 @@ Example: the redesigned player and library with everything else standard:
 ```json
 "componentStyles": { "player": "redesign", "library": "redesign" }
 ```
+
+### iAmp screens
+
+`"iamp"` gives a screen the look of a classic desktop music player skin: beveled square panels, striped title bars, a green LCD display and a pixel font. If **any** key is `"iamp"`, the whole app also switches to the iAmp chrome: dark mode only (System and Light act as Dark; OLED still works), square beveled cards and buttons, the bundled Pixelify Sans font everywhere text has no font of its own, and playlist-style track lists. The keys that change a layout are:
+
+| Key | `"iamp"` changes |
+| --- | --- |
+| `player` | Mini player as an LCD strip with LED time and a scrolling title. Now Playing as a main window: LED time (tap for remaining time), a live spectrum analyzer or oscilloscope (tap to switch or turn it off), scrolling title, quality readout, position bar, system volume, balance, transport buttons (previous, play, pause, stop, next, eject to open the queue), and shuffle and repeat switches. The Equalizer becomes an EQ window with an ON switch, presets and six vertical band sliders. |
+| `home` | Home shelves as windows with title bars and numbered playlist lines. |
+| any | Track lists, the queue (as a playlist editor with total time) and section headings use the playlist and title bar colors. |
+
+At accessibility text sizes the player, mini player, Equalizer and track lines fall back to the standard layouts, still in iAmp colors, so nothing is cut off. With Reduce Motion the title stops scrolling and the visualizer is off.
 
 ## Home sections
 
@@ -209,6 +221,12 @@ The on/off switch uses brand, the value shown while dragging uses elevated, and 
 | `collectionArtworkShadow` | Black at 30 % | Shadow under the cover on redesigned album, playlist and artist pages. |
 | `avatarBackground`, `avatarText` | A pastel color per name, black | Profile avatar in the drawer layout. |
 | `searchFieldBackground`, `searchFieldText`, `searchFieldPlaceholder`, `searchFieldBorder` | Elevated, primary, secondary text, clear | Redesigned search field. |
+| `iampFrame`, `iampFaceHighlight`, `iampFaceShadow` | Surface, elevated, black | iAmp panel face and its light and dark bevel edges. |
+| `iampTitleBar`, `iampTitleBarText` | Elevated, primary text | iAmp window title bars (also the navigation bar) and slider labels. |
+| `iampDisplay`, `iampDisplayText`, `iampDisplayDim` | Black, accent, accent at 35 % | iAmp LCD: background, digits and text, unlit segments and quiet text. |
+| `iampSpectrumLow`, `iampSpectrumLower`, `iampSpectrumMid`, `iampSpectrumUpper`, `iampSpectrumHigh`, `iampSpectrumPeak` | Accent, mid, yellow, high, red, gray | Level colors from bottom to top: spectrum analyzer bars, equalizer bands and curve, and the volume and balance bars (in 16 steps). Peak is the analyzer's falling peak caps. |
+| `iampPlaylistBackground`, `iampPlaylistText`, `iampPlaylistCurrent`, `iampPlaylistSelection` | Black, accent, white, blue | Playlist-style lists: background, lines, the current song, a lifted or selected line. |
+| `iampSlider`, `iampSliderThumb` | Elevated, gray | Slider grooves (position, balance, EQ) and their thumbs. |
 
 ## What each feature uses
 
@@ -232,20 +250,20 @@ The on/off switch uses brand, the value shown while dragging uses elevated, and 
 
 ## Bundled themes
 
-| | Original | Redesign |
-| --- | --- | --- |
-| Accent | `17623E` / `72D9A0` | `0E7490` / `22D3EE` |
-| Background | `F2F3F5` / `141618` | `FFFFFF` / `121212` |
-| Surface | iOS grouped (`surfaceStyle: system`) | `F3F3F3` / `1E1E1E` |
-| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `06B6D4`, `000000` |
-| Cards | Radius 20, padding 16 | Radius 8, padding 16 |
-| Shelves | Grid | Carousel |
-| Navigation | iOS tab bar, large titles | Drawer, inline profile header |
-| Jump back in | Shelf | Tiles |
-| Screens | All standard | All redesigned |
-| Home | Recent, new, favorites, then discover, artists, downloaded | Recent, new, discover, favorites, artists, downloaded |
+| | Original | Redesign | iAmp |
+| --- | --- | --- | --- |
+| Accent | `17623E` / `72D9A0` | `0E7490` / `22D3EE` | `00E000` (dark only) |
+| Background | `F2F3F5` / `141618` | `FFFFFF` / `121212` | `1C1C28` |
+| Surface | iOS grouped (`surfaceStyle: system`) | `F3F3F3` / `1E1E1E` | `2A2A3A` |
+| Elevated, brand, on brand | Defaults | `E8E8E8`/`2A2A2A`, `06B6D4`, `000000` | `3A3A4E`, `00B000`, `000000` |
+| Cards | Radius 20, padding 16 | Radius 8, padding 16 | Square, padding 8 |
+| Shelves | Grid | Carousel | List |
+| Navigation | iOS tab bar, large titles | Drawer, inline profile header | iOS tab bar |
+| Jump back in | Shelf | Tiles | Shelf |
+| Screens | All standard | All redesigned | All iAmp |
+| Home | Recent, new, favorites, then discover, artists, downloaded | Recent, new, discover, favorites, artists, downloaded | As Original |
 
-Both bundled themes are only JSON files in [`themes/`](../themes); the app has no Swift copy of either. `redesign.json` sets every name in [`colors`](#named-colors-colors) except `avatarBackground`, and `original.json` sets the For You tile color and `browseTileText` (the same as the built-in defaults). Without a saved theme the app uses its built-in standard look, which matches Original. When a bundled theme is updated, a copy saved by an earlier build keeps its old values until it's selected again in Settings. The exception is a saved copy from before `colors` existed: it is upgraded to the current file the next time the app starts.
+All bundled themes are only JSON files in [`themes/`](../themes); the app has no Swift copy of any. `redesign.json` sets every name in [`colors`](#named-colors-colors) except `avatarBackground`, `iamp.json` sets every name, and `original.json` sets the For You tile color and `browseTileText` (the same as the built-in defaults). Without a saved theme the app uses its built-in standard look, which matches Original. When a bundled theme is updated, a copy saved by an earlier build keeps its old values until it's selected again in Settings. The exception is a saved copy from before `colors` existed: it is upgraded to the current file the next time the app starts.
 
 ## Testing a theme
 
@@ -258,20 +276,24 @@ narrow window it opens as a sheet, as it does on iPhone.
 
 On a device, import the file from Files.
 
-In the iOS Simulator you can apply a theme without the file picker by writing it straight into the app's saved settings, then relaunching:
+In the iOS Simulator you can apply a theme without the file picker by writing it straight into the app's saved settings, then relaunching. Write into the app's own data container: `defaults write app.downtify.ios` without a path can land in a different preferences file that the installed app doesn't read. The app must be installed first.
 
 ```bash
-xcrun simctl spawn booted defaults write app.downtify.ios downtify.theme.json -string "$(cat docs/theme-examples/full.json)"
+C=$(xcrun simctl get_app_container booted app.downtify.ios data)
 ```
 
 ```bash
-xcrun simctl spawn booted defaults write app.downtify.ios downtify.appearance -string dark
+xcrun simctl spawn booted defaults write "$C/Library/Preferences/app.downtify.ios" downtify.theme.json -string "$(cat docs/theme-examples/full.json)"
+```
+
+```bash
+xcrun simctl spawn booted defaults write "$C/Library/Preferences/app.downtify.ios" downtify.appearance -string dark
 ```
 
 To go back to the default theme:
 
 ```bash
-xcrun simctl spawn booted defaults delete app.downtify.ios downtify.theme.json
+xcrun simctl spawn booted defaults delete "$C/Library/Preferences/app.downtify.ios" downtify.theme.json
 ```
 
 Passing the theme as a launch argument (`-downtify.theme.json '{…}'`) doesn't work: iOS reads the JSON as a dictionary instead of a string, and the app ignores it. An invalid theme written this way is also ignored, and the app falls back to the default.
@@ -286,7 +308,9 @@ The unit tests decode every file in `docs/theme-examples/` and check that `full.
 | Colors don't change in OLED black | OLED keeps its black background and surface; switch Color mode to Dark to see the theme's dark colors. |
 | Surface colors have no effect | `surfaceStyle` is `"system"`. |
 | A Home section is missing | It's left out of `homeSections`, or it has nothing to show (Your artists needs two artists; Downloaded needs downloaded songs). |
-| The theme shows as an imported theme after an update | It was saved from an older copy of a bundled theme; select Original or Redesign again. |
+| The theme shows as an imported theme after an update | It was saved from an older copy of a bundled theme; select Original, Redesign or iAmp again. |
+| Light mode has no effect | A screen uses `"iamp"`, which is dark only. |
+| Navigation bar titles aren't in the pixel font | iOS draws them itself; iAmp styles their colors but not their font. |
 | Brand buttons are hard to read | Set `onBrandLight`/`onBrandDark` to contrast with `brandLight`/`brandDark`. |
 
 ## Example files

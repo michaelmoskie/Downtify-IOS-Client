@@ -121,18 +121,21 @@ final class ServerDownloadPresentationModel: ObservableObject {
         let songs = songs.filter { song in
             guard seenIDs.insert(song.id.description).inserted else { return false }
             if let songKey = Self.songKey(for: song), !seenSongKeys.insert(songKey).inserted { return false }
-            return activeStateViaOtherVersion(of: song) == nil
+            // Songs already being added are left out so the rest of the batch still goes through (#136).
+            return activeStateViaOtherVersion(of: song) == nil && canBeginAction(song.id.description)
         }
         let keys = songs.map { $0.id.description }
-        guard !songs.isEmpty, keys.allSatisfy({ canBeginAction($0) }) else { return }
+        guard !songs.isEmpty else { return }
         keys.forEach { actionStates[$0] = .submitting }
         songs.forEach { registerSongKey(for: $0) }
         do {
             let response = try await queue.requestBatch(songs: songs, options: options, session: active)
             guard isCurrent(active) else { return }
             let jobIDs = response.jobIDs
+            // Fewer jobs than songs means the server took only some of them, and the response does not say which.
+            let complete = jobIDs.count >= keys.count
             for (index, key) in keys.enumerated() {
-                actionStates[key] = .queued(jobID: jobIDs.indices.contains(index) ? jobIDs[index] : nil)
+                actionStates[key] = complete ? .queued(jobID: jobIDs[index]) : .outcomeUnknown
             }
             await refreshQueue()
         } catch is CancellationError {

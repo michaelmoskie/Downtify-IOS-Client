@@ -99,7 +99,7 @@ struct LibraryHomeView: View {
 
                 NavigationStack {
                     DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                                  playback: playback, membership: library.membership)
+                                  playback: playback, membership: library.membership, libraryTracks: library.catalog.tracksByID)
                 }
                     .playbackDock(playback: playback, library: library, serverDownloads: serverDownloads)
                     .tabItem { Label("Downloads", systemImage: "arrow.down.circle") }.tag(Tab.downloads)
@@ -225,8 +225,8 @@ struct LibraryHomeView: View {
                         HStack(spacing: 12) {
                             profileAvatar(size: 52)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(server.username ?? server.name).font(.headline).lineLimit(1)
-                                Text(server.name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                Text(server.username ?? server.name).downtifyFont(.headline).lineLimit(1)
+                                Text(server.name).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer(minLength: 0)
                             Button { showingDrawer = false } label: { Image(systemName: "xmark").downtifyControlTarget() }
@@ -281,7 +281,7 @@ struct LibraryHomeView: View {
         switch route {
         case .downloads:
             DownloadsView(connection: connection, queue: serverDownloadQueue, serverDownloads: serverDownloads,
-                          playback: playback, membership: library.membership)
+                          playback: playback, membership: library.membership, libraryTracks: library.catalog.tracksByID)
         case .discover:
             // Not `browsePage`, which declares the destinations itself.
             ScrollView {
@@ -365,7 +365,7 @@ struct LibraryHomeView: View {
     private func profileAvatar(size: CGFloat) -> some View {
         let name = server.username.flatMap { $0.isEmpty ? nil : $0 } ?? server.name
         return Text(String(name.prefix(1)).uppercased())
-            .font(.headline.bold())
+            .downtifyFont(.headline, bold: true)
             .foregroundStyle(palette.background)
             .frame(width: size, height: size)
             .background(palette.accent, in: Circle())
@@ -418,6 +418,7 @@ struct LibraryHomeView: View {
         })
         .refreshable { await refresh() }
         .background(palette.background.ignoresSafeArea())
+        .iAmpScreenIfNeeded(palette)
         .navigationTitle(palette.redesign("home") && tab == .home ? greeting : title)
         .navigationBarTitleDisplayMode(palette.theme?.headerStyle == "profile" ? .inline : .automatic)
         .toolbarBackground(palette.background, for: .navigationBar)
@@ -535,10 +536,20 @@ struct LibraryHomeView: View {
         }
     }
 
+    @ViewBuilder
     private func shelf(_ title: LocalizedStringKey, entries: [LibraryBrowseEntry]) -> some View {
         let carousel = palette.theme?.shelfLayout == "carousel" && !dynamicTypeSize.isAccessibilitySize
-        return VStack(alignment: carousel ? .leading : .center, spacing: 8) {
-            Text(title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+        if palette.iAmp("home") {
+            LibraryEntryList(entries: entries, grid: false, carousel: false)
+                .iAmpWindow(palette, title: title)
+        } else {
+            standardShelf(title, entries: entries, carousel: carousel)
+        }
+    }
+
+    private func standardShelf(_ title: LocalizedStringKey, entries: [LibraryBrowseEntry], carousel: Bool) -> some View {
+        VStack(alignment: carousel ? .leading : .center, spacing: 8) {
+            Text(title).downtifyFont(.title2, bold: true).accessibilityAddTraits(.isHeader)
             LibraryEntryList(entries: entries, grid: !dynamicTypeSize.isAccessibilitySize && palette.theme?.shelfLayout != "list",
                              carousel: carousel)
         }
@@ -566,8 +577,8 @@ struct LibraryHomeView: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Made for you").font(.caption.weight(.semibold)).foregroundStyle(DowntifyStyle.secondaryText)
-                    Text("Discover something new").font(.headline)
-                    Text("Suggestions, charts and similar songs").font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                    Text("Discover something new").downtifyFont(.headline)
+                    Text("Suggestions, charts and similar songs").downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -593,13 +604,13 @@ struct LibraryHomeView: View {
                 Button { tab = .downloads } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "arrow.down.circle.fill")
-                            .font(.title)
+                            .downtifyFont(.title)
                             .foregroundStyle(palette.accent)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Downloaded to this device").font(.headline)
+                            Text("Downloaded to this device").downtifyFont(.headline)
                             Text(ready.count == 1 ? String(localized: "1 song") : String(localized: "\(ready.count) songs"))
-                                .font(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
+                                .downtifyFont(.subheadline).foregroundStyle(DowntifyStyle.secondaryText)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -663,7 +674,7 @@ struct LibraryHomeView: View {
         Button("Shuffle Library", systemImage: "shuffle") {
             playback.shuffleLibrary(library.tracks)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.downtifyBordered)
         .disabled(library.tracks.isEmpty)
         .accessibilityIdentifier("library.shuffle")
 
@@ -704,7 +715,7 @@ struct LibraryHomeView: View {
             $0.title.localizedStandardContains(query) || $0.artist.localizedStandardContains(query)
         }
         Button("Manage downloads", systemImage: "arrow.down.circle") { tab = .downloads }
-            .buttonStyle(.bordered)
+            .buttonStyle(.downtifyBordered)
         if tracks.isEmpty && !query.isEmpty {
             ContentUnavailableView.search(text: searchText)
         } else if tracks.isEmpty {
@@ -858,7 +869,7 @@ struct LibraryHomeView: View {
         let filtered = matching(entries)
         if library.tracks.isEmpty { emptyTracks }
         else if filtered.isEmpty && !query.isEmpty { ContentUnavailableView.search(text: searchText) }
-        else if filtered.isEmpty { ContentUnavailableView(emptyTitle, systemImage: "music.note") }
+        else if filtered.isEmpty { DowntifyUnavailableView(emptyTitle, systemImage: "music.note") }
         else {
             LibraryEntryList(entries: sort.ordered(filtered, descending: descending),
                              grid: currentGrid && !dynamicTypeSize.isAccessibilitySize)
@@ -893,18 +904,18 @@ struct LibraryHomeView: View {
         let useGrid = currentGrid && !dynamicTypeSize.isAccessibilitySize
         if !pinned.isEmpty { LibraryEntryList(entries: pinned, grid: useGrid) }
         if !shared.isEmpty {
-            Text("Shared with me").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Shared with me").downtifyFont(.headline).accessibilityAddTraits(.isHeader)
             LibraryEntryList(entries: shared, grid: useGrid)
         }
         if !others.isEmpty {
-            Text("Public playlists").font(.headline).accessibilityAddTraits(.isHeader)
+            Text("Public playlists").downtifyFont(.headline).accessibilityAddTraits(.isHeader)
             LibraryEntryList(entries: others, grid: useGrid)
         }
         if pinned.isEmpty && shared.isEmpty && others.isEmpty && collections.playlistState == .ready {
             if !query.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
-                ContentUnavailableView("No playlists", systemImage: "music.note.list")
+                DowntifyUnavailableView("No playlists", systemImage: "music.note.list")
             }
         }
     }
@@ -915,7 +926,7 @@ struct LibraryHomeView: View {
             ProgressView("Loading playlists and likes…")
         } else if state == .unavailable {
             Label(title, systemImage: "exclamationmark.arrow.triangle.2.circlepath")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .downtifyFont(.subheadline).foregroundStyle(.secondary)
             Button("Retry") { Task { await collections.refresh() } }
         }
     }
@@ -927,8 +938,8 @@ struct LibraryHomeView: View {
             switch library.state {
             case .cachedError(let message), .storageFailure(let message):
                 Label(LocalizedStringKey(message), systemImage: "exclamationmark.arrow.triangle.2.circlepath")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Text("Showing saved music.").font(.caption).foregroundStyle(.secondary)
+                    .downtifyFont(.subheadline).foregroundStyle(.secondary)
+                Text("Showing saved music.").downtifyFont(.caption).foregroundStyle(.secondary)
             default: EmptyView()
             }
         }
@@ -1101,6 +1112,7 @@ struct NetworkDebugOverlay: View {
 
 private struct LibraryEntryList: View {
     @Environment(\.downtifyPalette) private var palette
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var downloads: OfflineDownloads
     @EnvironmentObject private var collections: LibraryCollectionsModel
     let entries: [LibraryBrowseEntry]
@@ -1119,7 +1131,7 @@ private struct LibraryEntryList: View {
                             Spacer(minLength: 0)
                         }
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .background(palette.surface, in: RoundedRectangle(cornerRadius: 6))
+                        .downtifySurface(palette, palette.surface, radius: 6)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -1132,8 +1144,8 @@ private struct LibraryEntryList: View {
                         NavigationLink(value: entry.context) {
                             VStack(alignment: .leading, spacing: 6) {
                                 artwork(entry, size: 142)
-                                Text(entry.title).font(.headline).lineLimit(2)
-                                Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                                Text(entry.title).downtifyFont(.headline).lineLimit(2)
+                                Text(subtitle(entry)).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             }
                             .frame(width: 142, alignment: .leading)
                             .contentShape(Rectangle())
@@ -1149,8 +1161,8 @@ private struct LibraryEntryList: View {
                     NavigationLink(value: entry.context) {
                         VStack(alignment: .center, spacing: 6) {
                             artwork(entry, size: 108)
-                            Text(entry.title).font(.headline).lineLimit(2)
-                            Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                            Text(entry.title).downtifyFont(.headline).lineLimit(2)
+                            Text(subtitle(entry)).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             Spacer(minLength: 0)
                         }
                         .multilineTextAlignment(.center)
@@ -1161,6 +1173,40 @@ private struct LibraryEntryList: View {
                     .buttonStyle(.plain)
                 }
             }
+        } else if palette.isIAmp {
+            // Playlist-editor lines: numbered green text on black.
+            LazyVStack(spacing: 0) {
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    NavigationLink(value: entry.context) {
+                        HStack(spacing: 8) {
+                            artwork(entry, size: 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: "\(index + 1). \(entry.title)")
+                                    .foregroundStyle(palette.iAmpPlaylistText)
+                                HStack(spacing: 4) {
+                                    if isFullyOnDevice(entry) {
+                                        Image(systemName: "arrow.down.circle.fill").downtifyFont(.caption2)
+                                            .accessibilityLabel("On this device")
+                                    }
+                                    Text(subtitle(entry))
+                                }
+                                .font(IAmpFont.text(.caption))
+                                .foregroundStyle(palette.iAmpDisplayDim)
+                            }
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                            Spacer(minLength: 0)
+                        }
+                        .font(IAmpFont.text(.body))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .frame(maxWidth: .infinity, minHeight: DowntifyStyle.minimumControlSize, alignment: .leading)
+                        .background(IAmpListRowBackground())
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .background(palette.iAmpPlaylistBackground)
         } else if palette.redesign("library") {
             LazyVStack(spacing: 0) {
                 ForEach(entries) { entry in
@@ -1171,10 +1217,10 @@ private struct LibraryEntryList: View {
                                 Text(entry.title).font(.body.weight(.semibold)).lineLimit(1)
                                 HStack(spacing: 5) {
                                     if isFullyOnDevice(entry) {
-                                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(palette.accent)
+                                        Image(systemName: "arrow.down.circle.fill").downtifyFont(.caption).foregroundStyle(palette.accent)
                                             .accessibilityLabel("On this device")
                                     }
-                                    Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(subtitle(entry)).downtifyFont(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                 }
                             }
                             Spacer(minLength: 0)
@@ -1190,8 +1236,8 @@ private struct LibraryEntryList: View {
                     NavigationLink(value: entry.context) {
                         VStack(spacing: 6) {
                             artwork(entry, size: 54)
-                            Text(entry.title).font(.headline)
-                            Text(subtitle(entry)).font(.subheadline).foregroundStyle(.secondary)
+                            Text(entry.title).downtifyFont(.headline)
+                            Text(subtitle(entry)).downtifyFont(.subheadline).foregroundStyle(.secondary)
                         }
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
@@ -1243,7 +1289,7 @@ private struct LibraryEntryList: View {
             case .liked: "heart.fill"
             }
             Image(systemName: symbol)
-                .font(.title2)
+                .downtifyFont(.title2)
                 .foregroundStyle(.secondary)
                 .frame(width: size, height: size)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
@@ -1287,6 +1333,21 @@ private struct LibraryContextView: View {
     @State private var showsBarTitle = false
 
     private var isAlbum: Bool { if case .album = context { true } else { false } }
+
+    /// The catalog album to complete this library album with (#136).
+    private var albumCatalogTarget: NowPlayingAlbumTarget? {
+        guard case .album(let id) = context, let album = library.catalog.albumsByID[id] else { return nil }
+        return NowPlayingAlbumTarget(title: album.title, artist: album.artist, libraryAlbumID: id)
+    }
+
+    @ViewBuilder
+    private func albumCatalogSection(_ tracks: [LibraryTrack]) -> some View {
+        if let target = albumCatalogTarget {
+            LibraryAlbumCatalogSection(target: target, libraryTracks: tracks, library: library,
+                                       playback: playback, serverDownloads: serverDownloads)
+                .padding(.top, DowntifyStyle.Space.small)
+        }
+    }
     private var isArtist: Bool { if case .artist = context { true } else { false } }
 
     var body: some View {
@@ -1403,27 +1464,27 @@ private struct LibraryContextView: View {
                     TrackArtwork(track: tracks.first(where: \.hasCover), size: 160, playlistCover: cover)
                 }
                 actions(tracks)
-                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                if let downloadMessage { Text(downloadMessage).downtifyFont(.subheadline).foregroundStyle(.secondary) }
                 PlaylistMutationFeedbackRow()
                 status(tracks)
                 if case .artist(let id) = context {
                     let albums = library.catalog.albums(for: id)
                     if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
                         NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library, playback: playback,
                                                     serverDownloads: serverDownloads, catalog: catalog)
                         } label: {
                             Label("Find more albums", systemImage: "plus.circle")
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.downtifyBordered)
                     }
                     if !albums.isEmpty {
-                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        DowntifyHeading("Albums")
                         LibraryEntryList(entries: albums, grid: false)
                     }
                 }
                 if !tracks.isEmpty {
-                    Text("Songs").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    DowntifyHeading("Songs")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     LibraryTrackList(tracks: tracks, context: context, playback: playback,
                                      onMoveToTrash: onMoveToTrash)
@@ -1431,6 +1492,7 @@ private struct LibraryContextView: View {
                     Text(error).foregroundStyle(.secondary)
                     Button("Dismiss") { collections.clearError() }
                 }
+                albumCatalogSection(tracks)
             }
             .padding(DowntifyStyle.Space.regular)
             .frame(maxWidth: 760)
@@ -1487,12 +1549,12 @@ private struct LibraryContextView: View {
             VStack(alignment: .leading, spacing: DowntifyStyle.Space.regular) {
                 header(tracks)
                 redesignActions(tracks)
-                if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+                if let downloadMessage { Text(downloadMessage).downtifyFont(.subheadline).foregroundStyle(.secondary) }
                 PlaylistMutationFeedbackRow()
                 status(tracks)
                 if !tracks.isEmpty {
                     if isArtist {
-                        Text("Popular").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        Text("Popular").downtifyFont(.title2, bold: true).accessibilityAddTraits(.isHeader)
                     }
                     LibraryTrackList(tracks: tracks, context: context, playback: playback,
                                      onMoveToTrash: onMoveToTrash, showsArtwork: !isAlbum)
@@ -1500,10 +1562,11 @@ private struct LibraryContextView: View {
                     Text(error).foregroundStyle(.secondary)
                     Button("Dismiss") { collections.clearError() }
                 }
+                albumCatalogSection(tracks)
                 if case .artist(let id) = context {
                     let albums = library.catalog.albums(for: id)
                     if !albums.isEmpty {
-                        Text("Albums").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        DowntifyHeading("Albums")
                             .padding(.top, DowntifyStyle.Space.small)
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(alignment: .top, spacing: 14) {
@@ -1518,7 +1581,7 @@ private struct LibraryContextView: View {
                     }
                     if catalog.externalCatalogAvailable, let artist = library.catalog.artistsByID[id] {
                         NavigationLink {
-                            ArtistCatalogAlbumsView(artist: artist.title, library: library,
+                            ArtistCatalogAlbumsView(artist: artist.title, library: library, playback: playback,
                                                     serverDownloads: serverDownloads, catalog: catalog)
                         } label: {
                             Label("Find more albums", systemImage: "plus.circle")
@@ -1560,7 +1623,7 @@ private struct LibraryContextView: View {
         .toolbarBackground(artworkTint ?? palette.background, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                Text(verbatim: title).font(.headline).lineLimit(1).opacity(showsBarTitle ? 1 : 0)
+                Text(verbatim: title).downtifyFont(.headline).lineLimit(1).opacity(showsBarTitle ? 1 : 0)
                     .accessibilityHidden(!showsBarTitle)
             }
         }
@@ -1603,7 +1666,7 @@ private struct LibraryContextView: View {
                 })
             byline(tracks)
             Text(verbatim: metadata(tracks))
-                .font(.subheadline)
+                .downtifyFont(.subheadline)
                 .foregroundStyle(DowntifyStyle.secondaryText)
         }
     }
@@ -1658,10 +1721,10 @@ private struct LibraryContextView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: favorite ? "pin.circle.fill" : "pin.circle")
-                            .font(.title)
+                            .downtifyFont(.title)
                             .foregroundStyle(favorite ? palette.accent : DowntifyStyle.secondaryText)
                         if collections.hasPendingFavorite(playlist.name) {
-                            Text("Queued").font(.caption)
+                            Text("Queued").downtifyFont(.caption)
                         }
                     }
                     .downtifyControlTarget()
@@ -1674,7 +1737,7 @@ private struct LibraryContextView: View {
             if !tracks.isEmpty {
                 Button { if !allOnDevice { confirmingDownload = true } } label: {
                     Image(systemName: allOnDevice ? "arrow.down.circle.fill" : "arrow.down.circle")
-                        .font(.title)
+                        .downtifyFont(.title)
                         .foregroundStyle(allOnDevice ? palette.accent : DowntifyStyle.secondaryText)
                         .downtifyControlTarget()
                 }
@@ -1738,7 +1801,7 @@ private struct LibraryContextView: View {
                     playback.setShuffle(false)
                     playback.replaceQueue(tracks)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.downtifyProminent)
                 Button {
                     collections.record(context)
                     playback.replaceQueue(tracks, startingAt: Int.random(in: tracks.indices))
@@ -1756,7 +1819,7 @@ private struct LibraryContextView: View {
                     HStack(spacing: 4) {
                         Image(systemName: favorite ? "star.fill" : "star").downtifyControlTarget()
                         if collections.hasPendingFavorite(playlist.name) {
-                            Text("Queued").font(.caption)
+                            Text("Queued").downtifyFont(.caption)
                         }
                     }
                 }
@@ -1810,13 +1873,13 @@ private struct LibraryContextView: View {
         switch library.state {
         case .cachedError(let message), .storageFailure(let message):
             Label(LocalizedStringKey(message), systemImage: "exclamationmark.arrow.triangle.2.circlepath")
-                .font(.subheadline).foregroundStyle(.secondary)
+                .downtifyFont(.subheadline).foregroundStyle(.secondary)
             Button("Retry library refresh") { Task { await library.refresh() } }
         case .loading, .refreshing:
             if tracks.isEmpty { ProgressView("Loading songs…") }
         case .empty, .ready:
             if tracks.isEmpty && (collectionState == nil || collectionState == .ready || hasCache) {
-                ContentUnavailableView("No songs available", systemImage: "music.note")
+                DowntifyUnavailableView("No songs available", systemImage: "music.note")
             }
         }
     }
@@ -1827,6 +1890,7 @@ private struct LibraryContextView: View {
 private struct ArtistCatalogAlbumsView: View {
     let artist: String
     @ObservedObject var library: LibraryPresentationModel
+    let playback: PlaybackController
     @ObservedObject var serverDownloads: ServerDownloadPresentationModel
     @ObservedObject var catalog: CatalogPresentationModel
     @State private var albums: [CatalogAlbum] = []
@@ -1842,11 +1906,12 @@ private struct ArtistCatalogAlbumsView: View {
             }
             ForEach(albums) { album in
                 NavigationLink {
-                    ArtistCatalogAlbumView(album: album, library: library, serverDownloads: serverDownloads, catalog: catalog)
+                    ArtistCatalogAlbumView(album: album, library: library, playback: playback,
+                                           serverDownloads: serverDownloads, catalog: catalog)
                 } label: {
                     VStack(alignment: .leading) {
                         Text(album.title)
-                        Text(album.artist).font(.caption).foregroundStyle(.secondary)
+                        Text(album.artist).downtifyFont(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -1863,7 +1928,7 @@ private struct ArtistCatalogAlbumsView: View {
             }
             isLoading = true
             do {
-                let results = try await CatalogAPI().searchAlbums(query: artist, limit: 50, session: session)
+                let results = try await catalog.service.searchAlbums(query: artist, limit: 50, session: session)
                 guard !Task.isCancelled else { return }
                 albums = results.filter { $0.artist.localizedCaseInsensitiveCompare(artist) == .orderedSame }
             } catch is CancellationError { return }
@@ -1907,7 +1972,7 @@ private struct PlaylistTrackSelectionSheet: View {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(track.title)
-                                Text(track.artist).font(.caption).foregroundStyle(.secondary)
+                                Text(track.artist).downtifyFont(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if selectedTrackIDs.contains(track.id) {
@@ -1937,6 +2002,7 @@ private struct ArtistCatalogAlbumView: View {
     @Environment(\.downtifyPalette) private var palette
     let album: CatalogAlbum
     @ObservedObject var library: LibraryPresentationModel
+    let playback: PlaybackController
     @ObservedObject var serverDownloads: ServerDownloadPresentationModel
     @ObservedObject var catalog: CatalogPresentationModel
     @State private var songs: [CatalogSong] = []
@@ -1955,11 +2021,6 @@ private struct ArtistCatalogAlbumView: View {
         }
     }
 
-    private func status(_ song: CatalogSong) -> String {
-        if isInLibrary(song) || song.source == "library" { return String(localized: "In Library") }
-        return MediaActionPresentation.library(serverDownloads.actionState(for: song), itemTitle: song.title).title
-    }
-
     var body: some View {
         List {
             if isLoading { ProgressView("Loading album…") }
@@ -1967,35 +2028,16 @@ private struct ArtistCatalogAlbumView: View {
             if !isLoading && error == nil && songs.isEmpty { Text("No songs found.").foregroundStyle(.secondary) }
             let missing = songs.filter(canRequest)
             if !missing.isEmpty {
-                Button(String(localized: "Add Missing Songs to Library"), systemImage: "plus.circle") {
+                Button(String(localized: "Add Missing"), systemImage: "plus.circle") {
                     Task { await serverDownloads.requestBatch(songs: missing) }
                 }
+                .accessibilityLabel(String(localized: "Add Missing Songs to Library"))
             }
-            ForEach(songs) { song in
-                VStack(alignment: .leading) {
-                    HStack {
-                        NowPlayingReader { nowPlaying in
-                            let isCurrent = nowPlaying.isCurrent(song)
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                if isCurrent { NowPlayingBadge(isPlaying: nowPlaying.isPlaying) }
-                                Text(song.title)
-                                    .foregroundStyle(isCurrent ? AnyShapeStyle(palette.accent) : AnyShapeStyle(.primary))
-                            }
-                            .accessibilityElement(children: .combine)
-                            .downtifyCurrentRowAccessibility(isCurrent: isCurrent, isPlaying: nowPlaying.isPlaying)
-                        }
-                        Spacer()
-                        Button(status(song)) { Task { await serverDownloads.request(song: song) } }
-                            .disabled(!canRequest(song))
-                    }
-                    if case .failed(let message) = serverDownloads.actionState(for: song) {
-                        Text(message).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
+            // Each song plays right away, from the library copy when there is one (#136).
+            CatalogSongRows(songs: songs, library: library, playback: playback, serverDownloads: serverDownloads)
             if !songs.isEmpty {
                 Text("Songs appear in your Library after the server adds them and the library syncs.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .downtifyFont(.footnote).foregroundStyle(.secondary)
             }
         }
         .navigationTitle(album.title)
@@ -2012,9 +2054,9 @@ private struct ArtistCatalogAlbumView: View {
             do {
                 let id = album.deezerAlbumID ?? (album.source.lowercased() == "deezer" ? album.albumID : nil)
                 if let id, !id.isEmpty, id.utf8.allSatisfy({ (48...57).contains($0) }), catalog.supportsDiscover == true {
-                    songs = try await CatalogAPI().finderAlbum(id: id, session: session).tracks
+                    songs = try await catalog.service.finderAlbum(id: id, session: session).tracks
                 } else if let url = album.url {
-                    songs = try await CatalogAPI().resolve(url: url, session: session).tracks
+                    songs = try await catalog.service.resolve(url: url, session: session).tracks
                 } else {
                     error = String(localized: "Album details are unavailable.")
                 }
@@ -2136,7 +2178,7 @@ private struct PlaylistOccurrenceRemovalSheet: View {
                         VStack(alignment: .leading) {
                             Text(row.track?.title ?? String(localized: "Unavailable track"))
                             Text(row.track?.artist ?? row.occurrence.trackID)
-                                .font(.caption).foregroundStyle(.secondary)
+                                .downtifyFont(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button("Remove", systemImage: "minus.circle", role: .destructive) {
@@ -2186,7 +2228,7 @@ private struct PlaylistReorderSheet: View {
                     VStack(alignment: .leading) {
                         Text(catalog.tracksByID[occurrence.trackID]?.title ?? String(localized: "Unavailable track"))
                         Text(catalog.tracksByID[occurrence.trackID]?.artist ?? occurrence.trackID)
-                            .font(.caption).foregroundStyle(.secondary)
+                            .downtifyFont(.caption).foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityValue(Text("Occurrence \(Int((occurrences.firstIndex(of: occurrence) ?? 0) + 1))"))
@@ -2242,18 +2284,18 @@ struct PlaylistMutationFeedbackRow: View {
                     .foregroundStyle(.secondary)
                 if error == .conflictRequiresReview {
                     Text("The latest playlist order is loaded. Review the updated list before saving again.")
-                        .font(.caption)
+                        .downtifyFont(.caption)
                         .foregroundStyle(.secondary)
                 }
                 if error == .conflictRefreshFailed || error == .acceptedResponseUnreadable {
                     Button("Refresh") { Task { await collections.refreshPlaylistAfterConflict() } }
-                        .font(.caption)
+                        .downtifyFont(.caption)
                 } else if error == .conflictRequiresReview {
                     Button("Review Updated Order") { collections.clearPlaylistMutationError() }
-                        .font(.caption)
+                        .downtifyFont(.caption)
                 } else {
                     Button("Dismiss") { collections.clearPlaylistMutationError() }
-                        .font(.caption)
+                        .downtifyFont(.caption)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -2327,7 +2369,7 @@ private struct LibraryTrackList: View {
             Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
             Button("Dismiss") { collections.clearError() }
         }
-        if let downloadMessage { Text(downloadMessage).font(.subheadline).foregroundStyle(.secondary) }
+        if let downloadMessage { Text(downloadMessage).downtifyFont(.subheadline).foregroundStyle(.secondary) }
         LazyVStack(spacing: 0) {
             ForEach(tracks.indices, id: \.self) { index in
                 let track = tracks[index]
@@ -2380,10 +2422,10 @@ private struct LibraryTrackList: View {
                     } label: {
                         HStack(spacing: 0) {
                             if liked {
-                                Image(systemName: "heart.fill").font(.caption).foregroundStyle(palette.accent)
+                                Image(systemName: "heart.fill").downtifyFont(.caption).foregroundStyle(palette.accent)
                             }
                             if collections.hasPendingLike(track.id) {
-                                Image(systemName: "clock").font(.caption).accessibilityLabel("Queued")
+                                Image(systemName: "clock").downtifyFont(.caption).accessibilityLabel("Queued")
                             }
                             Image(systemName: "ellipsis")
                         }
@@ -2393,10 +2435,20 @@ private struct LibraryTrackList: View {
                     .accessibilityIdentifier("library.menu.\(track.id)")
                     .accessibilityValue(liked ? Text("Liked") : Text(""))
                 }
-                if index < tracks.count - 1 { Divider().padding(.leading, 80) }
+                if index < tracks.count - 1, !palette.isIAmp { Divider().padding(.leading, 80) }
             }
         }
-        .background(palette.surface, in: RoundedRectangle(cornerRadius: 20))
+        .background {
+            if palette.isIAmp {
+                ZStack {
+                    palette.iAmpPlaylistBackground
+                    IAmpBevelEdges(light: palette.iAmpFaceShadow, dark: palette.iAmpFaceHighlight)
+                }
+            } else {
+                RoundedRectangle(cornerRadius: 20).fill(palette.surface)
+            }
+        }
+        .foregroundStyle(palette.isIAmp ? AnyShapeStyle(palette.iAmpPlaylistText) : AnyShapeStyle(.primary))
         .sheet(item: $playlistTrack) { track in
             AddToPlaylistSheet(track: track) { title in
                 downloadMessage = "Added to \(title)"

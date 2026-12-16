@@ -4,6 +4,29 @@ Historical record of Downtify iOS releases (version 0.1.2), newest first. Each b
 
 Builds 0.1.2-7 and earlier predate the curated release notes; their entries are reconstructed from git history.
 
+## 0.1.2 (22) — 2026-12-15
+
+Release notes:
+- New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window
+- Balance: shift playback left or right in Settings → Playback
+- Search looks the same in every theme, with Browse tiles, suggestions and cover art
+- Catalog search starts when you press Search or type more than three letters
+- On This Device can be browsed by artist, album and playlist
+- Library albums show the rest of the album, with Play Full Album and Add Missing
+- Covers you've seen are saved, so they appear again offline and after a restart
+
+Changes:
+- iAmp bundled theme (`themes/iamp.json`), the `"iamp"` screen style and `iamp…` named colors; bundled Pixelify Sans and DSEG7 Classic fonts (OFL). Now Playing is a classic main window with stacked equalizer and playlist windows (#202; PR #203)
+- Spectrum analysis of the played audio (FFT on the audio tap, only while a visualizer is on screen) and a constant-power balance control saved with playback settings (#202; PR #203)
+- Search uses the redesigned layout in every theme; the `search` screen style no longer changes anything (PR #203)
+- Server catalog search waits for Search or more than three letters or digits; shorter queries cancel a search in flight. Library results still filter on every keystroke (#199)
+- On This Device groups downloads into Songs, Artists, Albums and Playlists from synced metadata, with Unknown groups and cached playlist membership for offline use. Each song is still stored once (#201)
+- Library album pages load the full catalog album: "Rest of this album", Play Full Album and Add Missing, with stronger catalog-to-library track matching (#136)
+- Bounded on-disk artwork cache (150 MB, 5,000 images, per server) for library, catalog, chart, podcast and Lock Screen covers; cleared with the app cache (#163)
+
+Contributors:
+- Michael Moskie (@michaelmoskie)
+
 ## 0.1.2 (21) — 2026-12-12
 
 Release notes:

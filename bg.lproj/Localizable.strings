@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Песни, изпълнители, албуми";
 "Songs, albums, artists" = "Песни, албуми, изпълнители";
 "Search songs, albums, and artists" = "Търсене на песни, албуми и изпълнители";
-"Search your music" = "Търсене в музиката";
-"Search saved music and available catalog results." = "Търсете запазена музика и налични резултати от каталога.";
 "In your library" = "В библиотеката ви";
 "Library albums" = "Албуми в библиотеката";
 "Library artists" = "Изпълнители в библиотеката";
@@ -390,7 +388,6 @@
 "No songs found." = "Няма намерени песни.";
 "Queued" = "В опашката";
 "Search Deezer's catalog for songs, albums, and artists." = "Търсете песни, албуми и изпълнители в каталога на Deezer.";
-"Search category" = "Категория на търсенето";
 "Searching catalog…" = "Търсене в каталога…";
 "Songs appear in your Library after the server adds them and the library syncs." = "Песните се появяват във вашата библиотека, след като сървърът ги добави и библиотеката се синхронизира.";
 "This feature is unavailable on this server." = "Тази функция не е достъпна на този сървър.";
@@ -769,18 +766,60 @@
 "Manage downloads" = "Управление на изтеглянията";
 "Nothing downloaded yet" = "Още няма изтеглени";
 "Use the download button on an album or playlist to listen offline." = "Използвай бутона за изтегляне на албум или плейлист, за да слушаш офлайн.";
-"Swipe the mini player left or right to change songs" = "Плъзнете мини плейъра наляво или надясно, за да смените песента";
-"Artwork tints now follow the cover's main color" = "Оттенъците от обложката вече следват основния ѝ цвят";
-"A Similar search can now be started from the keyboard" = "Търсенето на подобни вече може да се стартира от клавиатурата";
-"Redesign theme: a new teal color replaces the green" = "Тема Redesign: нов тюркоазен цвят заменя зеления";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Тема Redesign: търсенето показва обложки, препоръчани песни и рафтове с предложения";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Тема Redesign: мини плейърът взема цвета си от обложката и има бутон за харесване";
-"Redesign theme: album, playlist and artist pages have new headers" = "Тема Redesign: страниците на албуми, плейлисти и изпълнители имат нови заглавни части";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Тема Redesign: изтеглянията имат нов вид, а библиотеката може да показва само изтеглената музика";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Тема Redesign: влизането става в две стъпки, а настройките показват профила ви";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Тема Redesign: изтеглянията са на началния екран, а страниците от менюто се отварят в текущия раздел";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Поправено: отварянето на подкастите можеше да срине приложението на iPad или да остане на проверка на връзката";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Поправено: „Пускане“ можеше да не прави нищо, след като друго приложение или обаждане прекъсне възпроизвеждането";
-"Fixed: loading indicators in Search are centered" = "Поправено: индикаторите за зареждане в търсенето са центрирани";
-"Fixed: the lyrics timing value no longer wraps" = "Поправено: стойността за синхронизиране на текста вече не се пренася на нов ред";
 "Contributors" = "Сътрудници";
+"Keep typing or press Search to search the catalog." = "Продължете да пишете или натиснете „Търсене“, за да търсите в каталога.";
+"Organize downloads" = "Подреждане на изтеглянията";
+"Unknown album" = "Неизвестен албум";
+"Playlists appear here after your library syncs." = "Плейлистите се показват тук, след като библиотеката се синхронизира.";
+"None of your playlists have songs on this device." = "Нито един от плейлистите ви няма песни на това устройство.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Всяка песен се съхранява веднъж на това устройство. Премахването ѝ я премахва от всеки изпълнител, албум и плейлист тук.";
+"Back to %@" = "Назад към %@";
+"No songs from here are on this device anymore." = "Вече няма песни оттук на това устройство.";
+"Rest of this album" = "Останалата част от албума";
+"Play Full Album" = "Пусни целия албум";
+"Add Missing" = "Добави липсващите";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ наляво";
+"%@ right" = "%@ надясно";
+"%lld songs, %@" = "%lld песни, %@";
+"Balance" = "Баланс";
+"Center" = "Център";
+"L" = "Л";
+"R" = "Д";
+"Nothing playing" = "Нищо не се възпроизвежда";
+"Pauses and returns to the start" = "Поставя на пауза и връща в началото";
+"Resume" = "Продължаване";
+"Stop" = "Стоп";
+"Switches between elapsed and remaining time" = "Превключва между изминалото и оставащото време";
+"Time elapsed" = "Изминало време";
+"Time remaining" = "Оставащо време";
+"iAmp is a dark theme." = "iAmp е тъмна тема.";
+
+/* iAmp classic windows */
+"Edit queue" = "Редактиране на опашката";
+"Options" = "Опции";
+"Oscilloscope" = "Осцилоскоп";
+"Remove from queue" = "Премахване от опашката";
+"Select" = "Избор";
+"Select current song" = "Избор на текущата песен";
+"Select none" = "Без избор";
+"Song info" = "Информация за песента";
+"Song options" = "Опции на песента";
+"Spectrum analyzer" = "Спектрален анализатор";
+"Visualizer" = "Визуализатор";
+"Volume" = "Сила на звука";
+"Equalizer window" = "Прозорец на еквалайзера";
+"Playlist window" = "Прозорец на плейлиста";
+"Close equalizer window" = "Затваряне на прозореца на еквалайзера";
+"Close playlist window" = "Затваряне на прозореца на плейлиста";
+"Close Now Playing" = "Затваряне на „Сега звучи“";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Нова тема iAmp: класически вид на настолен плейър с LED часовник, спектрален анализатор на живо, прозорец на еквалайзера и прозорец на плейлиста";
+"Balance: shift playback left or right in Settings → Playback" = "Баланс: изместете звука наляво или надясно от Настройки → Възпроизвеждане";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "Търсенето изглежда еднакво във всяка тема, с плочки за разглеждане, предложения и обложки";
+"Catalog search starts when you press Search or type more than three letters" = "Търсенето в каталога започва, когато натиснете „Търсене“ или въведете повече от три букви";
+"On This Device can be browsed by artist, album and playlist" = "„На това устройство“ може да се разглежда по изпълнител, албум и плейлист";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Албумите в библиотеката показват останалата част от албума с „Пусни целия албум“ и „Добави липсващите“";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "Обложките, които сте виждали, се запазват и се показват отново офлайн и след рестартиране";

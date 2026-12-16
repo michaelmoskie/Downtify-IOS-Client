@@ -62,6 +62,8 @@ final class CatalogPresentationModel: ObservableObject {
     private static let maxConcurrentAlbumCountLookups = 3
 
     private let api: any CatalogServing
+    /// The catalog service this model talks to, for screens that load their own catalog details.
+    var service: any CatalogServing { api }
     private let sessionUpdates: @Sendable () async throws -> AsyncStream<DeviceSession?>
     private var observation: Task<Void, Never>?
     private var policyTask: Task<Void, Never>?
@@ -149,6 +151,22 @@ final class CatalogPresentationModel: ObservableObject {
                      isEmpty: \.isEmpty) { self.searchAlbumsState = $0 }
         startRequest("search_artists", session: session, operation: { try await api.searchArtists(query: normalized, session: session) },
                      isEmpty: \.isEmpty) { self.searchArtistsState = $0 }
+    }
+
+    /// Stops any catalog search in flight and clears its results; late responses are ignored.
+    func cancelSearch() {
+        search("")
+    }
+
+    /// True when `query` already has catalog results loaded or loading, so submitting it again would only repeat them.
+    func hasActiveSearch(for query: String) -> Bool {
+        let normalized = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty,
+              searchQuery.trimmingCharacters(in: .whitespacesAndNewlines) == normalized else { return false }
+        switch searchSongsState {
+        case .loading, .loaded, .partial, .empty: return true
+        case .idle, .failed, .unavailable: return false
+        }
     }
 
     func resolveURL(_ url: String) {

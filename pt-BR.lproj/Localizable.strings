@@ -266,8 +266,6 @@
 "Songs, artists, albums" = "Músicas, artistas e álbuns";
 "Songs, albums, artists" = "Músicas, álbuns e artistas";
 "Search songs, albums, and artists" = "Buscar músicas, álbuns e artistas";
-"Search your music" = "Buscar suas músicas";
-"Search saved music and available catalog results." = "Busque músicas salvas e resultados disponíveis do catálogo.";
 "In your library" = "Na sua biblioteca";
 "Library albums" = "Álbuns da biblioteca";
 "Library artists" = "Artistas da biblioteca";
@@ -390,7 +388,6 @@
 "No songs found." = "Nenhuma música encontrada.";
 "Queued" = "Na fila";
 "Search Deezer's catalog for songs, albums, and artists." = "Pesquise músicas, álbuns e artistas no catálogo da Deezer.";
-"Search category" = "Categoria de pesquisa";
 "Searching catalog…" = "Pesquisando no catálogo…";
 "Songs appear in your Library after the server adds them and the library syncs." = "As músicas aparecem na sua biblioteca depois que o servidor as adiciona e a biblioteca sincroniza.";
 "This feature is unavailable on this server." = "Este recurso está indisponível neste servidor.";
@@ -769,18 +766,60 @@
 "Manage downloads" = "Gerenciar downloads";
 "Nothing downloaded yet" = "Nada baixado ainda";
 "Use the download button on an album or playlist to listen offline." = "Use o botão de download de um álbum ou playlist para ouvir offline.";
-"Swipe the mini player left or right to change songs" = "Deslize o miniplayer para a esquerda ou direita para trocar de música";
-"Artwork tints now follow the cover's main color" = "Os tons agora seguem a cor principal da capa";
-"A Similar search can now be started from the keyboard" = "A busca por similares agora pode ser iniciada pelo teclado";
-"Redesign theme: a new teal color replaces the green" = "Tema Redesign: um novo azul-petróleo substitui o verde";
-"Redesign theme: Search shows cover art, song recommendations and suggestion shelves" = "Tema Redesign: a busca mostra capas, músicas recomendadas e prateleiras de sugestões";
-"Redesign theme: the mini player takes its color from the cover and has a like button" = "Tema Redesign: o miniplayer usa a cor da capa e tem um botão de curtir";
-"Redesign theme: album, playlist and artist pages have new headers" = "Tema Redesign: as páginas de álbum, playlist e artista têm novos cabeçalhos";
-"Redesign theme: Downloads has a new look, and Your Library can show only downloaded music" = "Tema Redesign: Downloads tem novo visual, e sua biblioteca pode mostrar só as músicas baixadas";
-"Redesign theme: signing in takes two steps, and Settings shows your account" = "Tema Redesign: o login tem duas etapas e os Ajustes mostram sua conta";
-"Redesign theme: Downloads is on Home, and pages from the menu open in the current tab" = "Tema Redesign: Downloads fica no Início e as páginas do menu abrem na aba atual";
-"Fixed: opening Podcasts could crash on iPad or stay on \"Checking connection\"" = "Corrigido: abrir Podcasts podia fechar o app no iPad ou travar na verificação da conexão";
-"Fixed: Play could do nothing after another app or a call interrupted playback" = "Corrigido: Reproduzir podia não fazer nada depois que outro app ou uma ligação interrompia a reprodução";
-"Fixed: loading indicators in Search are centered" = "Corrigido: os indicadores de carregamento na Busca agora ficam centralizados";
-"Fixed: the lyrics timing value no longer wraps" = "Corrigido: o valor de sincronização da letra não quebra mais de linha";
 "Contributors" = "Colaboradores";
+"Keep typing or press Search to search the catalog." = "Continue digitando ou toque em Buscar para pesquisar no catálogo.";
+"Organize downloads" = "Organizar downloads";
+"Unknown album" = "Álbum desconhecido";
+"Playlists appear here after your library syncs." = "As playlists aparecem aqui depois que sua biblioteca sincronizar.";
+"None of your playlists have songs on this device." = "Nenhuma das suas playlists tem músicas neste dispositivo.";
+"Each song is stored once on this device. Removing it removes it from every artist, album and playlist here." = "Cada música é armazenada uma vez neste dispositivo. Removê-la a remove de todos os artistas, álbuns e playlists aqui.";
+"Back to %@" = "Voltar para %@";
+"No songs from here are on this device anymore." = "Nenhuma música daqui está mais neste dispositivo.";
+"Rest of this album" = "Restante deste álbum";
+"Play Full Album" = "Tocar álbum completo";
+"Add Missing" = "Adicionar faltantes";
+
+/* iAmp theme and balance */
+"%@ left" = "%@ à esquerda";
+"%@ right" = "%@ à direita";
+"%lld songs, %@" = "%lld músicas, %@";
+"Balance" = "Balanço";
+"Center" = "Centro";
+"L" = "E";
+"R" = "D";
+"Nothing playing" = "Nada tocando";
+"Pauses and returns to the start" = "Pausa e volta ao início";
+"Resume" = "Retomar";
+"Stop" = "Parar";
+"Switches between elapsed and remaining time" = "Alterna entre tempo decorrido e restante";
+"Time elapsed" = "Tempo decorrido";
+"Time remaining" = "Tempo restante";
+"iAmp is a dark theme." = "iAmp é um tema escuro.";
+
+/* iAmp classic windows */
+"Edit queue" = "Editar fila";
+"Options" = "Opções";
+"Oscilloscope" = "Osciloscópio";
+"Remove from queue" = "Remover da fila";
+"Select" = "Selecionar";
+"Select current song" = "Selecionar a música atual";
+"Select none" = "Desmarcar tudo";
+"Song info" = "Informações da música";
+"Song options" = "Opções da música";
+"Spectrum analyzer" = "Analisador de espectro";
+"Visualizer" = "Visualizador";
+"Volume" = "Volume";
+"Equalizer window" = "Janela do equalizador";
+"Playlist window" = "Janela da playlist";
+"Close equalizer window" = "Fechar a janela do equalizador";
+"Close playlist window" = "Fechar a janela da playlist";
+"Close Now Playing" = "Fechar Tocando agora";
+
+/* About page release notes 0.1.2 (22) */
+"New iAmp theme: a classic desktop-player look with an LED clock, a live spectrum analyzer, an equalizer window and a playlist window" = "Novo tema iAmp: o visual clássico de um player de computador com relógio de LED, analisador de espectro ao vivo, janela do equalizador e janela da playlist";
+"Balance: shift playback left or right in Settings → Playback" = "Balanço: desloque a reprodução para a esquerda ou para a direita em Ajustes → Reprodução";
+"Search looks the same in every theme, with Browse tiles, suggestions and cover art" = "A busca tem a mesma aparência em todos os temas, com blocos para explorar, sugestões e capas";
+"Catalog search starts when you press Search or type more than three letters" = "A busca no catálogo começa quando você toca em Buscar ou digita mais de três letras";
+"On This Device can be browsed by artist, album and playlist" = "“Neste dispositivo” pode ser navegado por artista, álbum e playlist";
+"Library albums show the rest of the album, with Play Full Album and Add Missing" = "Os álbuns da biblioteca mostram o resto do álbum, com Tocar álbum completo e Adicionar faltantes";
+"Covers you've seen are saved, so they appear again offline and after a restart" = "As capas que você já viu são salvas e aparecem de novo offline e depois de reiniciar";
